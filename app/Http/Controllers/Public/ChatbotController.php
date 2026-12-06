@@ -44,10 +44,10 @@ class ChatbotController extends Controller
         $result = $this->aiService->chat($validated['messages'], $requestedModel);
 
         if (! $result['status']) {
+            \Illuminate\Support\Facades\Log::warning('[Chatbot AI Error] ' . ($result['error'] ?? 'Service unavailable'));
             return response()->json([
                 'status' => false,
                 'message' => 'Mohon maaf, layanan sedang ramai atau terjadi gangguan koneksi. Silakan coba beberapa saat lagi atau hubungi kontak kantor kecamatan.',
-                'error' => $result['error'] ?? 'Service unavailable',
             ], 503);
         }
 

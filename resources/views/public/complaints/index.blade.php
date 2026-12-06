@@ -267,14 +267,53 @@
                     return this.requiredCategories.includes(this.selectedCategory);
                 },
                 fileName: '',
+                fileSize: '',
+                isImage: false,
+                previewUrl: '',
+                attachmentError: '',
+                setFile(file) {
+                    if (!file) {
+                        this.clearFile();
+                        return;
+                    }
+                    this.attachmentError = '';
+                    this.fileName = file.name;
+                    this.fileSize = (file.size / 1024 / 1024).toFixed(2) + ' MB';
+                    this.isImage = file.type.startsWith('image/');
+                    if (this.isImage) {
+                        const reader = new FileReader();
+                        reader.onload = (e) => { this.previewUrl = e.target.result; };
+                        reader.readAsDataURL(file);
+                    } else {
+                        this.previewUrl = '';
+                    }
+                },
                 handleFileChange(event) {
-                    const file = event.target.files[0];
-                    this.fileName = file ? file.name : '';
+                    this.setFile(event.target.files[0]);
+                },
+                handleDrop(event) {
+                    const file = event.dataTransfer.files[0];
+                    if (!file) return;
+                    const dt = new DataTransfer();
+                    dt.items.add(file);
+                    if (this.$refs.evidenceInput) {
+                        this.$refs.evidenceInput.files = dt.files;
+                    }
+                    this.setFile(file);
+                },
+                clearFile() {
+                    this.fileName = '';
+                    this.fileSize = '';
+                    this.isImage = false;
+                    this.previewUrl = '';
+                    if (this.$refs.evidenceInput) {
+                        this.$refs.evidenceInput.value = '';
+                    }
                 }
             }"
         >
             
-            <form action="{{ route('complaints.store') }}" method="POST" enctype="multipart/form-data" @submit="isSubmitting = true" data-loading data-loading-title="Mengirim Pengaduan Aspirasi..." data-loading-message="Pengaduan Anda sedang dikirim ke sistem verifikator Kecamatan Mallusetasi..." class="space-y-8">
+            <form action="{{ route('complaints.store') }}" method="POST" enctype="multipart/form-data" @submit="if (isAttachmentRequired() && !fileName) { $event.preventDefault(); attachmentError = 'Untuk kategori &quot;' + selectedCategory + '&quot;, Anda wajib mengunggah foto atau dokumen bukti pendukung.'; if (window.showFloatingAlert) { window.showFloatingAlert('warning', attachmentError, 'Lampiran Wajib Diisi'); } else { alert(attachmentError); } $refs.uploadBox?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; } attachmentError = ''; isSubmitting = true" data-loading data-loading-title="Mengirim Pengaduan Aspirasi..." data-loading-message="Pengaduan Anda sedang dikirim ke sistem verifikator Kecamatan Mallusetasi..." class="space-y-8">
                 @csrf
 
                 @if ($errors->any())
@@ -389,47 +428,72 @@
                 </div>
 
                 <!-- ================= 3. LAMPIRAN BUKTI PENDUKUNG ================= -->
-                <div class="space-y-4">
+                <div class="space-y-3">
                     <div>
-                        <h2 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
+                        <h2 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight flex items-center gap-2">
                             <span>Lampiran Bukti Pendukung</span>
                             <span x-show="isAttachmentRequired()" x-cloak class="text-rose-500 font-bold">*</span>
                         </h2>
-                        <p class="text-xs text-slate-500 mt-1">
+                        <p class="text-[11px] text-slate-500 mt-0.5">
                             Format berkas yang didukung: JPG, PNG, WEBP, PDF (Maksimal 5 MB).
                         </p>
                     </div>
 
                     <div 
-                        class="border-2 border-dashed rounded-2xl p-6 sm:p-7 text-center transition-all cursor-pointer relative"
-                        :class="isAttachmentRequired() ? (fileName ? 'border-emerald-400 bg-emerald-50/40' : 'border-blue-300 bg-blue-50/40 hover:bg-blue-50/70') : (fileName ? 'border-emerald-400 bg-emerald-50/40' : 'border-slate-200 bg-slate-50/50 hover:bg-slate-50')"
+                        x-ref="uploadBox"
+                        class="border-2 border-dashed rounded-2xl p-4 text-center transition-all relative"
+                        :class="attachmentError ? 'border-rose-400 bg-rose-50/50 cursor-pointer' : (isAttachmentRequired() ? (fileName ? 'border-emerald-400 bg-emerald-50/40' : 'border-blue-300 bg-blue-50/40 hover:bg-blue-50/70 cursor-pointer') : (fileName ? 'border-emerald-400 bg-emerald-50/40' : 'border-slate-200 bg-slate-50/50 hover:bg-slate-50 cursor-pointer'))"
+                        @dragover.prevent=""
+                        @drop.prevent="handleDrop($event)"
                     >
                         <input 
                             type="file" 
                             name="evidence_photo" 
                             id="evidence_photo" 
+                            x-ref="evidenceInput"
                             accept=".jpg,.jpeg,.png,.webp,.pdf" 
-                            :required="isAttachmentRequired()"
                             @change="handleFileChange($event)"
                             class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
                         >
-                        <div class="flex items-center gap-4 text-left">
-                            <div 
-                                class="w-14 h-14 rounded-2xl flex items-center justify-center text-2xl shrink-0 transition-colors"
-                                :class="fileName ? 'bg-emerald-100 text-emerald-600' : 'bg-blue-100 text-blue-600'"
-                            >
-                                <i :class="fileName ? 'fa-solid fa-file-circle-check' : 'fa-solid fa-cloud-arrow-up'"></i>
-                            </div>
-                            <div class="flex-1 min-w-0">
-                                <div class="text-sm sm:text-base font-bold text-slate-900 truncate" x-text="fileName ? ('Berkas Dipilih: ' + fileName) : 'Klik untuk unggah foto atau dokumen bukti pendukung'">
-                                    Klik untuk unggah foto atau dokumen bukti pendukung
+                        <template x-if="!fileName">
+                            <div class="flex items-center gap-3 text-left">
+                                <div class="w-11 h-11 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center text-lg shrink-0 transition-colors">
+                                    <i class="fa-solid fa-cloud-arrow-up"></i>
                                 </div>
-                                <div class="text-xs text-slate-500 mt-1">Format berkas: JPG, PNG, WEBP, PDF (Maksimal 5 MB)</div>
+                                <div class="flex-1 min-w-0">
+                                    <div class="text-xs sm:text-sm font-bold text-slate-900 truncate">
+                                        Pilih berkas atau tarik ke sini
+                                    </div>
+                                    <div class="text-[11px] text-slate-500 mt-0.5">Format berkas: JPG, PNG, WEBP, PDF (Maksimal 5 MB)</div>
+                                </div>
                             </div>
-                            <div x-show="fileName" x-cloak class="shrink-0 hidden sm:block">
-                                <span class="px-3 py-1 rounded-lg bg-emerald-600 text-white font-bold text-xs">Terpilih</span>
+                        </template>
+                        <template x-if="fileName">
+                            <div class="flex items-center justify-between gap-3 relative z-20 text-left">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <template x-if="isImage && previewUrl">
+                                        <img :src="previewUrl" alt="Pratinjau lampiran" class="w-11 h-11 rounded-xl object-cover border border-emerald-200 shrink-0 bg-white">
+                                    </template>
+                                    <template x-if="!isImage">
+                                        <div class="w-11 h-11 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-lg shrink-0">
+                                            <i class="fa-solid fa-file-pdf"></i>
+                                        </div>
+                                    </template>
+                                    <div class="min-w-0">
+                                        <div class="text-xs sm:text-sm font-bold text-emerald-900 truncate" x-text="fileName"></div>
+                                        <div class="text-[11px] text-emerald-700 mt-0.5" x-text="'Siap diunggah • ' + fileSize"></div>
+                                    </div>
+                                </div>
+                                <button type="button" @click.stop="clearFile()" class="px-3 py-1.5 rounded-xl bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-bold shrink-0 cursor-pointer">
+                                    <i class="fa-solid fa-xmark mr-1"></i> Hapus
+                                </button>
                             </div>
-                        </div>
+                        </template>
+                    </div>
+
+                    <div x-show="attachmentError && isAttachmentRequired()" x-cloak class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700 flex items-center gap-2">
+                        <i class="fa-solid fa-circle-exclamation text-rose-600 shrink-0"></i>
+                        <span x-text="attachmentError"></span>
                     </div>
 
                     @error('evidence_photo')
@@ -445,8 +509,8 @@
                 </div>
 
                 <!-- Tombol Kirim Pengaduan Solid Blue -->
-                <div class="pt-2">
-                    <button type="submit" :disabled="isSubmitting" class="w-full py-4 px-6 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm sm:text-base shadow-md shadow-blue-500/20 transition-all flex items-center justify-center gap-2">
+                <div class="pt-1">
+                    <button type="submit" :disabled="isSubmitting" class="w-full py-3 px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm shadow-md shadow-blue-500/20 transition-all flex items-center justify-center gap-2 cursor-pointer">
                         <span x-show="!isSubmitting">Kirim Pengaduan</span>
                         <span x-show="isSubmitting" x-cloak class="flex items-center gap-2">
                             <i class="fa-solid fa-spinner fa-spin"></i>

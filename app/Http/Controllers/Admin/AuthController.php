@@ -222,15 +222,16 @@ class AuthController extends Controller
         ]);
 
         $email = trim($request->input('email'));
-        $otp = '123456';
+        $otp = (string) random_int(100000, 999999);
         session([
             'reset_email' => $email,
-            'reset_otp' => $otp,
+            'reset_otp_hash' => Hash::make($otp),
             'reset_otp_expires_at' => now()->addMinutes(15),
+            'reset_verified' => false,
         ]);
 
         return redirect()->route('password.otp', ['email' => $email])
-            ->with('success', 'Kode OTP simulasi telah dikirimkan ke email Anda (Kode OTP: 123456).');
+            ->with('success', 'Kode OTP telah dikirimkan ke email terdaftar jika akun ditemukan.');
     }
 
     /**
@@ -238,7 +239,7 @@ class AuthController extends Controller
      */
     public function showVerifyOtpForm(Request $request): View|RedirectResponse
     {
-        $email = $request->query('email', session('reset_email', 'warga@mallusetasi.go.id'));
+        $email = $request->query('email', session('reset_email', ''));
 
         return view('admin.auth.verify-otp', compact('email'));
     }
@@ -256,8 +257,24 @@ class AuthController extends Controller
             'otp.digits' => 'Kode OTP harus berupa 6 digit angka.',
         ]);
 
-        $email = $request->input('email');
+        $email = trim($request->input('email'));
+        $sessionEmail = session('reset_email');
+        $otpHash = session('reset_otp_hash');
+        $expiresAt = session('reset_otp_expires_at');
+
+        if (
+            ! $sessionEmail
+            || ! $otpHash
+            || ! $expiresAt
+            || $sessionEmail !== $email
+            || now()->greaterThan($expiresAt)
+            || ! Hash::check((string) $request->input('otp'), (string) $otpHash)
+        ) {
+            return back()->withErrors(['otp' => 'Kode OTP tidak valid atau sudah kedaluwarsa.'])->withInput();
+        }
+
         session(['reset_verified' => true]);
+        session()->forget('reset_otp_hash');
 
         return redirect()->route('password.reset', ['email' => $email]);
     }
@@ -267,7 +284,11 @@ class AuthController extends Controller
      */
     public function showResetPasswordForm(Request $request): View|RedirectResponse
     {
-        $email = $request->query('email', session('reset_email', 'warga@mallusetasi.go.id'));
+        if (! session('reset_verified') || ! session('reset_email')) {
+            return redirect()->route('password.request')->withErrors(['email' => 'Silakan verifikasi kode OTP terlebih dahulu.']);
+        }
+
+        $email = $request->query('email', session('reset_email', ''));
 
         return view('admin.auth.reset-password', compact('email'));
     }
@@ -286,7 +307,21 @@ class AuthController extends Controller
             'password.confirmed' => 'Konfirmasi kata sandi baru tidak cocok.',
         ]);
 
-        session()->forget(['reset_email', 'reset_otp', 'reset_verified']);
+        $email = trim($request->input('email'));
+        if (! session('reset_verified') || session('reset_email') !== $email) {
+            return redirect()->route('password.request')->withErrors(['email' => 'Sesi verifikasi reset sandi tidak valid. Silakan ulangi proses.']);
+        }
+
+        $user = User::where('email', $email)->orWhere('alamat_email', $email)->first();
+        if (! $user) {
+            session()->forget(['reset_email', 'reset_otp_hash', 'reset_otp_expires_at', 'reset_verified']);
+            return redirect()->route('login')->withErrors(['identity' => 'Akun tidak ditemukan.']);
+        }
+
+        $user->password = Hash::make($request->input('password'));
+        $user->save();
+
+        session()->forget(['reset_email', 'reset_otp_hash', 'reset_otp_expires_at', 'reset_verified']);
 
         return redirect()->route('login')->with('success', 'Kata sandi baru berhasil disimpan. Silakan masuk.');
     }

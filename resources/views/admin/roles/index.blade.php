@@ -198,7 +198,7 @@
                         </td>
                         <td class="py-4 px-5">
                             <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800 border border-purple-200">
-                                Otorisator TTE
+                                Otorisator Tanda Tangan Elektronik (TTE)
                             </span>
                         </td>
                         <td class="py-4 px-5 font-medium text-slate-500 whitespace-nowrap">
@@ -298,7 +298,7 @@
                     <tr>
                         <th class="py-4 px-5 rounded-l-2xl">Fitur & Modul Layanan</th>
                         <th class="py-4 px-5 text-center">Super Admin</th>
-                        <th class="py-4 px-5 text-center">Otorisator TTE</th>
+                        <th class="py-4 px-5 text-center">Otorisator Tanda Tangan Elektronik (TTE)</th>
                         <th class="py-4 px-5 text-center">Verifikator Berkas</th>
                         <th class="py-4 px-5 text-center rounded-r-2xl">Petugas Loket</th>
                     </tr>

@@ -92,4 +92,26 @@ class Masyarakat extends Model
     {
         return $this->status_verifikasi !== 'terverifikasi';
     }
+
+    /**
+     * URL publik foto KTP yang aman terhadap format path 'ktp/...' maupun '/storage/ktp/...'.
+     */
+    public function getFotoKtpUrlAttribute(): ?string
+    {
+        $path = trim((string) ($this->attributes['foto_ktp'] ?? ''));
+        if ($path === '') {
+            return null;
+        }
+
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+            return $path;
+        }
+
+        $clean = ltrim($path, '/');
+        if (str_starts_with($clean, 'storage/')) {
+            return asset($clean);
+        }
+
+        return asset('storage/' . $clean);
+    }
 }

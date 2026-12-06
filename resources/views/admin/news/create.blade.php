@@ -36,6 +36,7 @@
             data-loading-message="Sedang mengunggah foto dan mempublikasikan artikel berita baru..."
             x-data="{
                 photoPreview: null,
+                nextUid: 1,
                 previewImage(event) {
                     const file = event.target.files[0];
                     if (file) {
@@ -46,9 +47,15 @@
                         reader.readAsDataURL(file);
                     }
                 },
+                clearCoverPhoto() {
+                    this.photoPreview = null;
+                    const input = document.getElementById('thumbnail');
+                    if (input) input.value = '';
+                },
                 supportingImages: [],
                 addSupportingImage() {
                     this.supportingImages.push({
+                        uid: this.nextUid++,
                         preview: null,
                         caption: ''
                     });
@@ -59,7 +66,8 @@
                     const startIndex = this.supportingImages.length;
                     files.forEach((file, offset) => {
                         const idx = startIndex + offset;
-                        this.supportingImages.push({ preview: null, caption: '' });
+                        const uid = this.nextUid++;
+                        this.supportingImages.push({ uid, preview: null, caption: '' });
                         const reader = new FileReader();
                         reader.onload = (e) => {
                             if (this.supportingImages[idx]) {
@@ -68,7 +76,7 @@
                         };
                         reader.readAsDataURL(file);
                         this.$nextTick(() => {
-                            const input = document.getElementById('supporting-file-' + idx);
+                            const input = document.getElementById('supporting-file-' + uid);
                             if (input && typeof DataTransfer !== 'undefined') {
                                 const dt = new DataTransfer();
                                 dt.items.add(file);
@@ -167,8 +175,8 @@
                     </div>
 
                     <div class="p-5 rounded-2xl bg-[#F8FAFD] border border-slate-200/80 flex flex-col sm:flex-row items-center gap-6">
-                        {{-- Live Preview Kotak --}}
-                        <div class="w-48 h-32 rounded-xl bg-slate-200 overflow-hidden border border-slate-300/80 shrink-0 shadow-xs relative flex items-center justify-center">
+                        {{-- Live Preview Kotak (16:9) --}}
+                        <div class="w-56 aspect-video rounded-xl bg-slate-200 overflow-hidden border border-slate-300/80 shrink-0 shadow-xs relative flex items-center justify-center">
                             <template x-if="photoPreview">
                                 <img :src="photoPreview" alt="Pratinjau Foto" class="w-full h-full object-cover">
                             </template>
@@ -181,21 +189,30 @@
                         </div>
 
                         <div class="space-y-2 w-full">
-                            <label class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-xs transition-all cursor-pointer">
-                                <i class="fa-solid fa-cloud-arrow-up"></i>
-                                <span>Pilih Foto Sampul (Cover)</span>
-                                <input 
-                                    type="file" 
-                                    name="thumbnail" 
-                                    id="thumbnail" 
-                                    accept="image/*" 
-                                    class="hidden"
-                                    @change="previewImage($event)"
-                                >
-                            </label>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <label class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-xs transition-all cursor-pointer">
+                                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                                    <span>Pilih Foto Sampul (Cover)</span>
+                                    <input 
+                                        type="file" 
+                                        name="thumbnail" 
+                                        id="thumbnail" 
+                                        accept="image/*" 
+                                        class="hidden"
+                                        @change="previewImage($event)"
+                                    >
+                                </label>
+                                <button type="button" x-show="photoPreview" x-cloak @click="clearCoverPhoto()" class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 font-bold text-xs transition-all cursor-pointer">
+                                    <i class="fa-solid fa-xmark"></i>
+                                    <span>Hapus Pilihan</span>
+                                </button>
+                            </div>
                             <p class="text-[11px] text-slate-500">
                                 Format gambar: JPG, PNG, atau WebP. Foto sampul utama untuk kartu berita dan header artikel.
                             </p>
+                            @error('thumbnail')
+                                <p class="text-xs font-semibold text-rose-600">{{ $message }}</p>
+                            @enderror
                         </div>
                     </div>
                 </div>
@@ -248,7 +265,7 @@
 
                     {{-- Grid Daftar Foto Pendukung --}}
                     <div x-show="supportingImages.length > 0" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <template x-for="(item, index) in supportingImages" :key="index">
+                        <template x-for="(item, index) in supportingImages" :key="item.uid">
                             <div class="p-4 rounded-2xl bg-[#F8FAFD] border border-slate-200 flex flex-col gap-3 relative group">
                                 <div class="flex items-center justify-between">
                                     <span class="text-[11px] font-bold text-slate-700 flex items-center gap-1.5">
@@ -282,7 +299,7 @@
                                             <span>Pilih File Foto</span>
                                             <input 
                                                 type="file" 
-                                                :id="'supporting-file-' + index"
+                                                :id="'supporting-file-' + item.uid"
                                                 name="gambar_pendukung[]" 
                                                 accept="image/*" 
                                                 class="hidden" 
@@ -302,9 +319,8 @@
                                         type="text" 
                                         name="keterangan_gambar_pendukung[]" 
                                         x-model="item.caption" 
-                                        :disabled="!item.preview"
                                         placeholder="Contoh: Suasana penyerahan bantuan secara simbolis..." 
-                                        class="block w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:ring-2 focus:ring-blue-100 focus:border-blue-600 transition-all placeholder:text-slate-400 disabled:bg-slate-100 disabled:text-slate-400"
+                                        class="block w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:ring-2 focus:ring-blue-100 focus:border-blue-600 transition-all placeholder:text-slate-400"
                                     >
                                 </div>
                             </div>

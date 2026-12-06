@@ -183,7 +183,7 @@
                     <span>Survei Kepuasan Elektronik (SKM)</span>
                 </div>
                 <p class="text-emerald-700 text-[11px] leading-relaxed">
-                    Sistem pelayanan mandiri secara online menghemat waktu warga tanpa antre, didukung verifikasi TTE resmi Camat Mallusetasi.
+                    Sistem pelayanan mandiri secara online menghemat waktu warga tanpa antre, didukung verifikasi Tanda Tangan Elektronik (TTE) resmi Camat Mallusetasi.
                 </p>
             </div>
         </div>

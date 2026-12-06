@@ -28,6 +28,8 @@ class AccountController extends Controller
                 $foto = asset('storage/' . $foto);
             }
 
+            $fotoKtp = $auth->masyarakat?->foto_ktp_url;
+
             return (object) [
                 'nama' => $nama,
                 'username' => $auth->name ?: strtolower(str_replace(' ', '', $nama)),
@@ -40,7 +42,10 @@ class AccountController extends Controller
                 'alamat' => $auth->alamat ?: '',
                 'alamat_ktp' => $auth->alamat ? ($auth->alamat . ', Kec. Mallusetasi, Kab. Barru') : 'Kecamatan Mallusetasi, Kab. Barru',
                 'status_verifikasi' => $auth->status_verifikasi ? ucfirst(str_replace('_', ' ', $auth->status_verifikasi)) : 'Perlu Validasi',
+                'status_verifikasi_raw' => $auth->masyarakat?->status_verifikasi ?? 'perlu_validasi',
+                'catatan_verifikasi' => $auth->masyarakat?->catatan_verifikasi,
                 'foto' => $foto,
+                'foto_ktp' => $fotoKtp,
                 'initials' => $initials ?: 'WM',
                 'pekerjaan' => $auth->pekerjaan ?: '',
             ];
@@ -59,6 +64,7 @@ class AccountController extends Controller
             'alamat_ktp' => 'Jl. Poros Palanro No. 12, Kel. Palanro, Kec. Mallusetasi, Kab. Barru',
             'status_verifikasi' => 'Terverifikasi',
             'foto' => null,
+            'foto_ktp' => null,
             'initials' => 'AM',
             'pekerjaan' => 'Wiraswasta',
         ];
@@ -108,6 +114,8 @@ class AccountController extends Controller
             'nik' => ['nullable', 'string', 'digits:16'],
             'foto' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
             'delete_foto' => ['nullable', 'in:0,1'],
+            'foto_ktp' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:3072'],
+            'delete_foto_ktp' => ['nullable', 'in:0,1'],
         ], [
             'nama.required' => 'Nama lengkap wajib diisi.',
             'email.required' => 'Alamat email wajib diisi.',
@@ -117,6 +125,9 @@ class AccountController extends Controller
             'foto.image' => 'Berkas harus berupa gambar.',
             'foto.mimes' => 'Format foto harus berupa JPG, PNG, atau WebP.',
             'foto.max' => 'Ukuran foto maksimal adalah 2MB.',
+            'foto_ktp.image' => 'Berkas KTP harus berupa gambar.',
+            'foto_ktp.mimes' => 'Format foto KTP harus berupa JPG, PNG, atau WebP.',
+            'foto_ktp.max' => 'Ukuran foto KTP maksimal adalah 3MB.',
         ]);
 
         // 1. Kelola upload atau hapus foto profil
@@ -148,17 +159,43 @@ class AccountController extends Controller
         $user->alamat = $validated['alamat'] ?? null;
         $user->save();
 
-        // 3. Simpan NIK pada tabel masyarakat jika diinputkan dan belum terverifikasi
+        // 3. Simpan NIK & Foto KTP pada tabel masyarakat
+        $masyarakat = $user->masyarakat;
+        $masyarakatUpdates = [];
+
         if (!empty($validated['nik'])) {
-            if ($user->masyarakat) {
-                if (empty($user->masyarakat->nik) || $user->masyarakat->status_verifikasi !== 'terverifikasi') {
-                    $user->masyarakat->update(['nik' => $validated['nik']]);
-                }
+            if (!$masyarakat || empty($masyarakat->nik) || $masyarakat->status_verifikasi !== 'terverifikasi') {
+                $masyarakatUpdates['nik'] = $validated['nik'];
+            }
+        }
+
+        if ($request->hasFile('foto_ktp')) {
+            if ($masyarakat?->foto_ktp && str_starts_with($masyarakat->foto_ktp, '/storage/')) {
+                $oldKtpRelPath = str_replace('/storage/', '', $masyarakat->foto_ktp);
+                Storage::disk('public')->delete($oldKtpRelPath);
+            }
+            $ktpPath = $request->file('foto_ktp')->store('ktp', 'public');
+            $masyarakatUpdates['foto_ktp'] = '/storage/' . $ktpPath;
+        } elseif ($request->input('delete_foto_ktp') === '1' && $masyarakat?->foto_ktp) {
+            if (str_starts_with($masyarakat->foto_ktp, '/storage/')) {
+                $oldKtpRelPath = str_replace('/storage/', '', $masyarakat->foto_ktp);
+                Storage::disk('public')->delete($oldKtpRelPath);
+            }
+            $masyarakatUpdates['foto_ktp'] = null;
+        }
+
+        if ($masyarakat && $masyarakat->status_verifikasi === 'perlu_perbaikan') {
+            $masyarakatUpdates['status_verifikasi'] = 'perlu_validasi';
+            $masyarakatUpdates['catatan_verifikasi'] = null;
+        }
+
+        if (!empty($masyarakatUpdates)) {
+            if ($masyarakat) {
+                $masyarakat->update($masyarakatUpdates);
             } else {
-                $user->masyarakat()->create([
-                    'nik' => $validated['nik'],
+                $user->masyarakat()->create(array_merge([
                     'status_verifikasi' => 'perlu_validasi',
-                ]);
+                ], $masyarakatUpdates));
             }
         }
 

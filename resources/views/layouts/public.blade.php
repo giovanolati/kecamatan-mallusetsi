@@ -6,7 +6,7 @@
     @php
         $seoTitle = View::yieldContent('title', 'Kecamatan Mallusetasi - Kabupaten Barru');
         $seoDescription = View::yieldContent('meta_description', 'Portal Pelayanan Publik dan Informasi Resmi Kantor Kecamatan Mallusetasi, Kabupaten Barru, Sulawesi Selatan.');
-        $seoKeywords = View::yieldContent('meta_keywords', 'Kecamatan Mallusetasi, Kabupaten Barru, Portal Pelayanan Publik, Surat Online TTE, Pemerintah Kecamatan Mallusetasi, Sulawesi Selatan');
+        $seoKeywords = View::yieldContent('meta_keywords', 'Kecamatan Mallusetasi, Kabupaten Barru, Portal Pelayanan Publik, Surat Online Tanda Tangan Elektronik (TTE), Pemerintah Kecamatan Mallusetasi, Sulawesi Selatan');
         $seoRobots = View::yieldContent('meta_robots', 'index, follow');
         $seoCanonical = View::yieldContent('canonical_url', url()->current());
         $seoOgType = View::yieldContent('og_type', 'website');
@@ -252,11 +252,24 @@
                 
                 <!-- Logo & Brand Resmi -->
                 <a href="{{ route('home') }}" class="flex items-center gap-3 group">
-                    <img 
-                        src="{{ asset('images/logo-barru.png') }}" 
-                        alt="Lambang Kabupaten Barru - Kecamatan Mallusetasi" 
-                        class="h-11 sm:h-12 w-auto object-contain drop-shadow-md group-hover:scale-105 transition-transform"
+                    <div
+                        x-data="{ showSinggah: false }"
+                        x-init="setInterval(() => showSinggah = !showSinggah, 2000)"
+                        class="relative h-11 sm:h-12 w-14 sm:w-16 flex items-center justify-center shrink-0"
                     >
+                        <img 
+                            src="{{ asset('images/logo-barru.png') }}" 
+                            alt="Lambang Kabupaten Barru - Kecamatan Mallusetasi" 
+                            class="h-11 sm:h-12 w-auto object-contain drop-shadow-md transition-all duration-500 group-hover:scale-105"
+                            :class="showSinggah ? 'opacity-0 scale-90 pointer-events-none' : 'opacity-100 scale-100'"
+                        >
+                        <img 
+                            src="{{ asset('images/logo-singgah-barru.png') }}?v={{ filemtime(public_path('images/logo-singgah-barru.png')) }}" 
+                            alt="Singgah di Barru - Kecamatan Mallusetasi" 
+                            class="absolute inset-0 m-auto max-h-10 sm:max-h-11 w-full object-contain drop-shadow-md transition-all duration-500 group-hover:scale-105"
+                            :class="showSinggah ? 'opacity-100 scale-100' : 'opacity-0 scale-90 pointer-events-none'"
+                        >
+                    </div>
                     <div>
                         <span class="block text-[11px] font-extrabold text-sky-300 uppercase tracking-wider">KECAMATAN</span>
                         <span class="block text-xl font-black text-white tracking-tight leading-none group-hover:text-sky-300 transition-colors">MALLUSETASI</span>
@@ -808,8 +821,8 @@
     <!-- ========================================== -->
     <div class="bg-[#020712]/95 border-b border-white/10 text-sky-200 text-xs py-2 px-4 ticker-wrap backdrop-blur-md w-full max-w-full overflow-hidden">
         <div class="ticker-move inline-block">
-            <span class="mr-8">Selamat datang di Website Resmi Kecamatan Mallusetasi — Informasi pelayanan, berita, dan pengaduan masyarakat — Layanan administrasi surat online dengan TTE sah</span>
-            <span class="mr-8">Selamat datang di Website Resmi Kecamatan Mallusetasi — Informasi pelayanan, berita, dan pengaduan masyarakat — Layanan administrasi surat online dengan TTE sah</span>
+            <span class="mr-8">Selamat datang di Website Resmi Kecamatan Mallusetasi — Informasi pelayanan, berita, dan pengaduan masyarakat — Layanan administrasi surat online dengan Tanda Tangan Elektronik (TTE) sah</span>
+            <span class="mr-8">Selamat datang di Website Resmi Kecamatan Mallusetasi — Informasi pelayanan, berita, dan pengaduan masyarakat — Layanan administrasi surat online dengan Tanda Tangan Elektronik (TTE) sah</span>
         </div>
     </div>
     @endunless
@@ -826,10 +839,13 @@
 
     @unless(View::hasSection('no_nav_footer'))
     <!-- ========================================== -->
-    <!-- 5. FOOTER (DEEP NAVY SESUAI MOCKUP)       -->
+    <!-- 5. FOOTER (DEEP NAVY 3D DEPTH)             -->
     <!-- ========================================== -->
-    <footer class="bg-[#0B2247] text-white pt-16 pb-8 border-t border-navy-800 mt-20 w-full max-w-full overflow-x-hidden">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <footer class="relative overflow-hidden bg-gradient-to-b from-[#071D3E] via-[#0B2247] to-[#030D1B] text-white pt-16 pb-8 border-t border-white/15 {{ request()->routeIs('kkn.undipa') ? 'mt-0' : 'mt-20' }} w-full max-w-full overflow-x-hidden">
+        <div class="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-sky-400/40 to-transparent pointer-events-none"></div>
+        <div class="absolute -bottom-24 -left-24 w-72 h-72 bg-blue-600/15 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute -top-24 -right-24 w-72 h-72 bg-sky-400/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 pb-12 border-b border-white/10">
                 
                 <!-- Kolom 1: Brand Info -->
@@ -880,7 +896,7 @@
                 <!-- Kolom 4: Lokasi Kantor & Mini Map Card -->
                 <div class="lg:col-span-4 space-y-3" data-aos="fade-up" data-aos-delay="200">
                     <h4 class="text-xs font-bold text-white uppercase tracking-wider">Lokasi Kantor</h4>
-                    <div class="bg-white/5 border border-white/10 rounded-2xl p-4 backdrop-blur-xs">
+                    <div class="bg-white/[0.06] border border-white/15 rounded-2xl p-4 backdrop-blur-md shadow-[0_18px_38px_-12px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.15)] hover:-translate-y-1 transition-transform duration-300">
                         <div class="w-full h-36 bg-slate-800 rounded-xl overflow-hidden relative mb-3 border border-white/10 shadow-inner">
                             <iframe 
                                 src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3782.31679770386!2d119.63383237473629!3d-4.180159195793699!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2d95973238e09a4f%3A0xab64e01698cd359e!2sKantor%20Camat%20Mallusetasi!5e1!3m2!1sid!2sid!4v1795251976086!5m2!1sid!2sid" 
@@ -930,9 +946,12 @@
             </div>
 
             <!-- Copyright Line -->
-            <div class="pt-6 flex flex-col sm:flex-row justify-between items-center gap-2 text-[11px] text-slate-400">
+            <div class="pt-6 flex flex-col sm:flex-row justify-between items-center gap-3 text-[11px] text-slate-400 text-center sm:text-left">
                 <div>&copy; {{ date('Y') }} {{ $sharedProfile->nama_kantor ?? 'Kecamatan Mallusetasi' }}. Seluruh Hak Dilindungi.</div>
-                <div class="font-medium text-slate-300">{{ $sharedProfile->tagline_kantor ?? 'Melayani dengan Sepenuh Hati' }}</div>
+                <div class="inline-flex items-center gap-1.5 text-slate-400">
+                    <span>Powered by</span>
+                    <a href="{{ route('kkn.undipa') }}" class="font-semibold text-slate-200 hover:text-white hover:underline transition-colors">KKN TEMATIK UNIVERSITAS DIPA MAKASSAR 2026</a>
+                </div>
             </div>
         </div>
     </footer>
@@ -968,7 +987,9 @@
 
     @unless(View::hasSection('no_nav_footer'))
     {{-- Floating CS Chatbot SiMallu Bot --}}
-    @include('public.partials.chatbot-widget')
+    @unless(request()->routeIs('kkn.undipa'))
+        @include('public.partials.chatbot-widget')
+    @endunless
     @endunless
 
     {{-- Reusable Fullscreen Loading Screen --}}

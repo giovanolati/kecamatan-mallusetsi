@@ -573,8 +573,8 @@ class TourismService
                     'Waktu terbaik berkunjung adalah pagi atau sore hari untuk menikmati pemandangan terbaik',
                     'Jagalah selalu kebersihan lokasi wisata dengan tidak membuang sampah sembarangan'
                 ],
-            'google_maps_url' => "https://maps.google.com/?q={$lat},{$lng}",
-            'embed_map_url' => "https://maps.google.com/maps?q={$lat},{$lng}&hl=id&z=15&output=embed",
+            'google_maps_url' => $data['google_maps_url'] ?? "https://maps.google.com/?q={$lat},{$lng}",
+            'embed_map_url' => $data['embed_map_url'] ?? "https://maps.google.com/maps?q={$lat},{$lng}&hl=id&z=15&output=embed",
         ];
 
         $destinations[] = $newDestination;

@@ -84,7 +84,7 @@
                 <div>
                     <div class="text-[11px] font-bold text-blue-600 uppercase tracking-widest mb-1">LIPUTAN KEGIATAN</div>
                     <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight">
-                        Cerita di Balik Kegiatan
+                        {{ $berita->judul ?? 'Liputan Kegiatan' }}
                     </h2>
                     <p class="text-slate-500 text-xs sm:text-sm mt-0.5">
                         Informasi dan dokumentasi kegiatan masyarakat dan pemerintahan kecamatan.
@@ -155,6 +155,9 @@
                     class="space-y-3"
                 >
                     <div class="rounded-3xl overflow-hidden border border-slate-200 shadow-sm relative group bg-slate-900">
+                        @php
+                            $newsRatioClass = \App\Models\Profile::newsImageRatioClass();
+                        @endphp
                         <!-- Track Horizontal Auto-Scroll -->
                         <div 
                             class="flex transition-transform duration-700 ease-out"
@@ -162,7 +165,7 @@
                         >
                             @foreach($beritaPhotos as $pIdx => $photoItem)
                                 <div 
-                                    class="w-full shrink-0 relative h-80 sm:h-96 cursor-pointer"
+                                    class="w-full shrink-0 relative {{ $newsRatioClass }} cursor-pointer"
                                     @click="openImage('{{ $photoItem['url'] }}', '{{ addslashes($photoItem['caption']) }}')"
                                 >
                                     <img 
@@ -207,7 +210,7 @@
                             </button>
 
                             <!-- Dots Indicator -->
-                            <div class="absolute bottom-4 right-4 z-10 flex items-center gap-1.5 bg-black/35 px-2.5 py-1.5 rounded-full backdrop-blur-xs">
+                            <div class="absolute bottom-4 right-4 z-10 flex items-center gap-1.5">
                                 @foreach($beritaPhotos as $dIdx => $photoItem)
                                     <button 
                                         type="button" 
@@ -270,6 +273,81 @@
                     </div>
                 </div>
             </template>
+
+            <!-- Bar Bagikan Media Sosial -->
+            @php
+                $shareUrlRaw = url()->current();
+                $shareTitleRaw = $berita->judul ?? 'Berita Kecamatan Mallusetasi';
+                $shareUrl = urlencode($shareUrlRaw);
+                $shareTitle = urlencode($shareTitleRaw);
+                $shareText = urlencode($shareTitleRaw . ' - ' . $shareUrlRaw);
+            @endphp
+            <div class="flex flex-wrap items-center justify-between gap-3 py-4 border-y border-slate-200/80" data-aos="fade-up" data-aos-duration="700">
+                <div class="flex flex-wrap items-center gap-3">
+                    <span class="text-sm font-bold text-slate-800">Bagikan:</span>
+                    <div class="flex items-center gap-2.5">
+                        <!-- Facebook -->
+                        <a
+                            href="https://www.facebook.com/sharer/sharer.php?u={{ $shareUrl }}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title="Bagikan ke Facebook"
+                            aria-label="Bagikan ke Facebook"
+                            class="w-9 h-9 rounded-full bg-white border border-slate-200 shadow-2xs flex items-center justify-center hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-sm transition-all"
+                        >
+                            <img src="{{ asset('images/svg/facebook.svg') }}" alt="Facebook" class="w-4 h-4 object-contain">
+                        </a>
+
+                        <!-- Instagram -->
+                        <a
+                            href="https://www.instagram.com/"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title="Bagikan ke Instagram"
+                            aria-label="Bagikan ke Instagram"
+                            class="w-9 h-9 rounded-full bg-white border border-slate-200 shadow-2xs flex items-center justify-center hover:-translate-y-0.5 hover:border-pink-300 hover:shadow-sm transition-all"
+                        >
+                            <img src="{{ asset('images/svg/instagram.svg') }}" alt="Instagram" class="w-4 h-4 object-contain">
+                        </a>
+
+                        <!-- X -->
+                        <a
+                            href="https://x.com/intent/tweet?url={{ $shareUrl }}&text={{ $shareTitle }}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title="Bagikan ke X"
+                            aria-label="Bagikan ke X"
+                            class="w-9 h-9 rounded-full bg-white border border-slate-200 shadow-2xs flex items-center justify-center hover:-translate-y-0.5 hover:border-slate-400 hover:shadow-sm transition-all"
+                        >
+                            <img src="{{ asset('images/svg/x.svg') }}" alt="X" class="w-4 h-4 object-contain">
+                        </a>
+
+                        <!-- Threads -->
+                        <a
+                            href="https://www.threads.net/intent/post?text={{ $shareText }}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title="Bagikan ke Threads"
+                            aria-label="Bagikan ke Threads"
+                            class="w-9 h-9 rounded-full bg-white border border-slate-200 shadow-2xs flex items-center justify-center hover:-translate-y-0.5 hover:border-slate-400 hover:shadow-sm transition-all"
+                        >
+                            <img src="{{ asset('images/svg/threads.svg') }}" alt="Threads" class="w-4 h-4 object-contain">
+                        </a>
+
+                        <!-- WhatsApp -->
+                        <a
+                            href="https://wa.me/?text={{ $shareText }}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title="Bagikan ke WhatsApp"
+                            aria-label="Bagikan ke WhatsApp"
+                            class="w-9 h-9 rounded-full bg-white border border-slate-200 shadow-2xs flex items-center justify-center hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-sm transition-all"
+                        >
+                            <img src="{{ asset('images/svg/whatsapp.svg') }}" alt="WhatsApp" class="w-4 h-4 object-contain">
+                        </a>
+                    </div>
+                </div>
+            </div>
 
             <!-- Banner Bawah: Transparansi Informasi -->
             <div class="bg-[#EEF4FB] border border-blue-200 rounded-2xl p-5 text-blue-900" data-aos="fade-up" data-aos-duration="700">

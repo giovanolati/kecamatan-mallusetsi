@@ -2,7 +2,7 @@
 
 @section('title', 'Perbaiki Permohonan Surat - Kecamatan Mallusetasi')
 @section('meta_description', 'Halaman perbaikan data permohonan surat yang memerlukan revisi berkas di Kantor Kecamatan Mallusetasi, Kabupaten Barru.')
-@section('meta_keywords', 'Perbaiki Permohonan Surat Mallusetasi, Revisi Pengajuan Surat Online, Layanan Surat TTE Barru')
+@section('meta_keywords', 'Perbaiki Permohonan Surat Mallusetasi, Revisi Pengajuan Surat Online, Layanan Surat Tanda Tangan Elektronik (TTE) Barru')
 @section('meta_robots', 'noindex, nofollow')
 
 @section('content')
@@ -37,22 +37,9 @@
             </div>
         </div>
 
-        @if(!empty($letter->revision_notes))
-            <!-- Banner Riwayat Info Perbaikan Sebelumnya -->
-            <div class="bg-blue-50 border border-blue-200 rounded-2xl p-4 sm:p-5 text-xs text-blue-950 space-y-1">
-                <div class="font-bold flex items-center gap-2 text-blue-900">
-                    <i class="fa-solid fa-clock-rotate-left text-blue-600"></i>
-                    <span>Info Perbaikan Sebelumnya:</span>
-                </div>
-                <div class="text-blue-800 leading-relaxed pl-5">
-                    {{ $letter->revision_notes }}
-                </div>
-            </div>
-        @endif
-
         <!-- Formulir Perbaikan -->
         <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-10 shadow-xs space-y-8"
-             x-data="{ isSubmitting: false, fileName: '' }">
+             x-data="{ isSubmitting: false }">
             
             <div class="border-b border-slate-100 pb-5">
                 <div class="text-[11px] font-bold text-blue-600 uppercase tracking-widest mb-1">
@@ -338,56 +325,109 @@
                     </div>
 
                     <!-- Upload Berkas Lampiran -->
-                    <div class="space-y-2 pt-2">
-                        <label class="block text-xs font-semibold text-slate-700">
+                    <div class="space-y-2 pt-2" x-data="{
+                        fileName: '',
+                        fileSize: '',
+                        isImage: false,
+                        previewUrl: '',
+                        setFile(file) {
+                            if (!file) return;
+                            this.fileName = file.name;
+                            this.fileSize = (file.size / 1024 / 1024).toFixed(2) + ' MB';
+                            this.isImage = file.type.startsWith('image/');
+                            if (this.isImage) {
+                                const reader = new FileReader();
+                                reader.onload = (e) => { this.previewUrl = e.target.result; };
+                                reader.readAsDataURL(file);
+                            } else {
+                                this.previewUrl = '';
+                            }
+                        },
+                        handleFile(event) {
+                            this.setFile(event.target.files[0]);
+                        },
+                        handleDrop(event) {
+                            const file = event.dataTransfer.files[0];
+                            if (!file) return;
+                            const dt = new DataTransfer();
+                            dt.items.add(file);
+                            this.$refs.attachmentInput.files = dt.files;
+                            this.setFile(file);
+                        },
+                        clearFile() {
+                            this.fileName = '';
+                            this.fileSize = '';
+                            this.isImage = false;
+                            this.previewUrl = '';
+                            if (this.$refs.attachmentInput) this.$refs.attachmentInput.value = '';
+                        }
+                    }">
+                        <label for="attachment" class="block text-xs font-semibold text-slate-700">
                             Upload Berkas Persyaratan / Foto KTP / Surat Pengantar <span class="text-slate-400 font-normal lowercase">(opsional jika ingin mengganti)</span>
                         </label>
 
-                        @if($letter->pdf_file_path)
-                            <div class="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 flex items-center justify-between text-xs">
-                                <div class="flex items-center gap-2.5">
+                        @if($letter->attachment_path)
+                            <div class="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 flex items-center justify-between gap-3 text-xs">
+                                <div class="flex items-center gap-2.5 min-w-0">
                                     <div class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
                                         <i class="fa-solid fa-file-circle-check"></i>
                                     </div>
-                                    <div>
+                                    <div class="min-w-0">
                                         <span class="text-slate-700 font-bold block">Berkas persyaratan saat ini:</span>
-                                        <span class="font-mono text-slate-500 text-[11px] truncate max-w-xs">{{ basename($letter->pdf_file_path) }}</span>
+                                        <span class="font-mono text-slate-500 text-[11px] truncate block max-w-xs">{{ basename($letter->attachment_path) }}</span>
                                     </div>
                                 </div>
-                                <span class="text-[11px] text-slate-400 hidden sm:inline">Pilih berkas baru di bawah jika ingin mengganti</span>
+                                @if($letter->attachment_url)
+                                    <a href="{{ $letter->attachment_url }}" target="_blank" rel="noopener noreferrer" class="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-[11px] transition-colors">
+                                        <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                                        <span>Lihat Berkas</span>
+                                    </a>
+                                @endif
                             </div>
                         @endif
 
-                        <div class="border-2 border-dashed border-blue-200 bg-blue-50/40 hover:bg-blue-50/70 rounded-2xl p-6 text-center transition-all cursor-pointer relative"
-                             @dragover.prevent="" @drop.prevent="fileName = $event.dataTransfer.files[0] ? $event.dataTransfer.files[0].name : ''">
-                            <input type="file" name="attachment" id="attachment" accept=".jpg,.jpeg,.png,.pdf" 
-                                   @change="fileName = $event.target.files[0] ? $event.target.files[0].name : ''"
-                                   class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
-                            <div class="flex items-center justify-center gap-4">
-                                <div class="w-12 h-12 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center text-xl shrink-0">
-                                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                        <div class="border-2 border-dashed rounded-2xl p-6 text-center transition-all relative"
+                             :class="fileName ? 'border-emerald-300 bg-emerald-50/40' : 'border-blue-200 bg-blue-50/40 hover:bg-blue-50/70 cursor-pointer'"
+                             @dragover.prevent=""
+                             @drop.prevent="handleDrop($event)">
+                            <input type="file" name="attachment" id="attachment" x-ref="attachmentInput" accept=".jpg,.jpeg,.png,.pdf"
+                                   @change="handleFile($event)"
+                                   class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
+                            <template x-if="!fileName">
+                                <div class="flex items-center justify-center gap-4">
+                                    <div class="w-12 h-12 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center text-xl shrink-0">
+                                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                                    </div>
+                                    <div class="text-left">
+                                        <div class="text-xs font-bold text-blue-700">Pilih berkas atau tarik ke sini</div>
+                                        <div class="text-[11px] text-slate-500 mt-0.5">JPG, PNG, atau PDF (Maksimal 5 MB)</div>
+                                    </div>
                                 </div>
-                                <div class="text-left">
-                                    <div class="text-xs font-bold text-blue-700" x-text="fileName ? 'Berkas dipilih: ' + fileName : 'Pilih berkas atau tarik ke sini'">Pilih berkas atau tarik ke sini</div>
-                                    <div class="text-[11px] text-slate-500 mt-0.5">JPG, PNG, atau PDF (Maksimal 5 MB)</div>
+                            </template>
+                            <template x-if="fileName">
+                                <div class="flex items-center justify-between gap-4 relative z-20">
+                                    <div class="flex items-center gap-3 text-left min-w-0">
+                                        <template x-if="isImage && previewUrl">
+                                            <img :src="previewUrl" alt="Pratinjau lampiran" class="w-12 h-12 rounded-xl object-cover border border-emerald-200 shrink-0 bg-white">
+                                        </template>
+                                        <template x-if="!isImage">
+                                            <div class="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-xl shrink-0">
+                                                <i class="fa-solid fa-file-pdf"></i>
+                                            </div>
+                                        </template>
+                                        <div class="min-w-0">
+                                            <div class="text-xs font-bold text-emerald-900 truncate" x-text="fileName"></div>
+                                            <div class="text-[11px] text-emerald-700 mt-0.5" x-text="'Siap diunggah • ' + fileSize"></div>
+                                        </div>
+                                    </div>
+                                    <button type="button" @click.stop="clearFile()" class="px-3 py-1.5 rounded-xl bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-bold shrink-0 cursor-pointer">
+                                        <i class="fa-solid fa-xmark mr-1"></i> Hapus
+                                    </button>
                                 </div>
-                            </div>
+                            </template>
                         </div>
-                        @error('attachment') <p class="text-[11px] text-rose-600">{{ $message }}</p> @enderror
+                        @error('attachment') <p class="text-[11px] text-rose-600 font-semibold">{{ $message }}</p> @enderror
                     </div>
-                </div>
-
-                <!-- Catatan / Rincian Perbaikan Pemohon -->
-                <div class="space-y-2 pt-4 border-t border-slate-100">
-                    <label for="revision_notes" class="block text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center justify-between">
-                        <span class="flex items-center gap-1.5">
-                            <i class="fa-solid fa-file-pen text-blue-600"></i>
-                            <span>Catatan / Rincian Perbaikan Anda (Opsional):</span>
-                        </span>
-                        <span class="text-[10px] font-normal text-slate-400 lowercase">(penjelasan berkas yang diperbaiki)</span>
-                    </label>
-                    <textarea name="revision_notes" id="revision_notes" rows="2" placeholder="Tuliskan keterangan perbaikan data atau berkas yang Anda perbaiki (contoh: sudah upload ulang scan KTP asli yang lebih jelas)..." class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs sm:text-sm text-slate-900 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 transition-all leading-relaxed">{{ old('revision_notes') }}</textarea>
-                    <p class="text-[11px] text-slate-400">Catatan ini akan tersimpan terpisah sebagai info perbaikan surat kepada petugas kecamatan.</p>
                 </div>
 
                 <!-- Submit Button -->

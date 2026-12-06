@@ -281,5 +281,40 @@ class AdminCitizensManageTest extends TestCase
         $this->assertNotNull($masyarakat->foto_ktp);
         Storage::disk('public')->assertExists($masyarakat->foto_ktp);
     }
+
+    public function test_admin_citizens_page_resolves_ktp_url_without_double_storage_prefix(): void
+    {
+        $citizenProfile = User::factory()->create([
+            'role' => 'masyarakat',
+            'nama' => 'Warga Upload Profil',
+        ]);
+        Masyarakat::create([
+            'user_id' => $citizenProfile->id_user,
+            'nik' => '7311029999990001',
+            'foto_ktp' => '/storage/ktp/sample-profile-ktp.png',
+            'status_verifikasi' => 'perlu_validasi',
+        ]);
+
+        $citizenRegister = User::factory()->create([
+            'role' => 'masyarakat',
+            'nama' => 'Warga Upload Register',
+        ]);
+        Masyarakat::create([
+            'user_id' => $citizenRegister->id_user,
+            'nik' => '7311029999990002',
+            'foto_ktp' => 'masyarakat/ktp/sample-register-ktp.jpg',
+            'status_verifikasi' => 'perlu_validasi',
+        ]);
+
+        $response = $this->withCookie('jwt_token', $this->adminJwt)
+            ->get(route('admin.citizens'));
+
+        $response->assertStatus(200);
+        $response->assertDontSee('/storage//storage/', false);
+        $response->assertDontSee('/storage/storage/', false);
+        $response->assertSee('/storage/ktp/sample-profile-ktp.png', false);
+        $response->assertSee('/storage/masyarakat/ktp/sample-register-ktp.jpg', false);
+        $response->assertSee('Buka Tab Baru');
+    }
 }
 

@@ -53,8 +53,37 @@ class TteManageController extends Controller
         $profile = Profile::first();
         $defaultSignerName = $profile?->camat_name ?: 'Cakke, S.Kom';
         $defaultSignerNip = $profile?->camat_nip ?: '198105142006041014';
+        $isTteUnlocked = (bool) session('tte_access_unlocked', false);
+        if (! $isTteUnlocked) {
+            $signatures = new \Illuminate\Pagination\LengthAwarePaginator([], 0, 10);
+        }
 
-        return view('admin.tte.index', compact('signatures', 'counts', 'profile', 'defaultSignerName', 'defaultSignerNip'));
+        return view('admin.tte.index', compact('signatures', 'counts', 'profile', 'defaultSignerName', 'defaultSignerNip', 'isTteUnlocked'));
+    }
+
+    /**
+     * Verifikasi 6 digit PIN otorisasi TTE untuk membuka halaman Manajemen TTE
+     */
+    public function verifyAccess(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'tte_pin' => 'required|string|digits:6',
+        ], [
+            'tte_pin.required' => 'PIN otorisasi TTE wajib diisi.',
+            'tte_pin.digits' => 'PIN otorisasi TTE harus 6 digit angka.',
+        ]);
+
+        $profile = Profile::first();
+        $enteredPin = (string) $request->input('tte_pin');
+
+        if (! Profile::checkTtePin($profile, $enteredPin)) {
+            return back()->with('tte_access_error', 'PIN Otorisasi TTE Camat salah. Silakan masukkan 6 digit PIN yang benar.');
+        }
+
+        session(['tte_access_unlocked' => true]);
+
+        return redirect()->route('admin.tte.index')
+            ->with('success', 'Otorisasi PIN TTE berhasil. Selamat datang di Manajemen Tanda Tangan Elektronik.');
     }
 
     /**
@@ -86,13 +115,10 @@ class TteManageController extends Controller
         ]);
 
         $profile = Profile::first();
-        $validPin = $profile?->settings['tte_pin'] ?? '123456';
         $enteredPin = (string) $request->input('tte_pin');
 
-        if (!app()->environment('testing') || $request->has('tte_pin')) {
-            if (empty($enteredPin) || $enteredPin !== (string) $validPin) {
-                return back()->with('error', 'PIN Otorisasi TTE Camat salah atau belum diisi. Penerbitan tanda tangan elektronik dibatalkan demi keamanan.')->withInput();
-            }
+        if (! Profile::checkTtePin($profile, $enteredPin)) {
+            return back()->with('error', 'PIN Otorisasi TTE Camat salah atau belum diisi. Penerbitan tanda tangan elektronik dibatalkan demi keamanan.')->withInput();
         }
 
         // 1. Identitas Penandatangan Resmi
@@ -229,6 +255,11 @@ class TteManageController extends Controller
      */
     public function downloadPdf(string $id): BinaryFileResponse|RedirectResponse
     {
+        if (! session('tte_access_unlocked', false)) {
+            return redirect()->route('admin.tte.index')
+                ->with('tte_access_error', 'Silakan masukkan 6 digit PIN otorisasi TTE terlebih dahulu.');
+        }
+
         $signature = ElectronicSignature::where('id_signature', $id)
             ->orWhere('tte_id', $id)
             ->orWhere('sha256_hash', $id)
@@ -252,9 +283,19 @@ class TteManageController extends Controller
     {
         $request->validate([
             'revocation_reason' => 'required|string|max:500',
+            'tte_pin' => 'required|string|digits:6',
         ], [
             'revocation_reason.required' => 'Alasan pencabutan status TTE wajib diisi.',
+            'tte_pin.required' => 'PIN otorisasi TTE wajib diisi untuk mencabut tanda tangan.',
+            'tte_pin.digits' => 'PIN otorisasi TTE harus 6 digit angka.',
         ]);
+
+        $profile = Profile::first();
+        $enteredPin = (string) $request->input('tte_pin');
+
+        if (! Profile::checkTtePin($profile, $enteredPin)) {
+            return back()->with('error', 'PIN Otorisasi TTE Camat salah. Pencabutan tanda tangan elektronik dibatalkan demi keamanan.');
+        }
 
         $signature = ElectronicSignature::where('id_signature', $id)
             ->orWhere('tte_id', $id)

@@ -80,7 +80,7 @@ class LetterRequest extends Model
 
     public function electronicSignature(): \Illuminate\Database\Eloquent\Relations\HasOne
     {
-        return $this->hasOne(ElectronicSignature::class, 'letter_request_id', 'id_letter_request')->latestOfMany();
+        return $this->hasOne(ElectronicSignature::class, 'letter_request_id', 'id_letter_request')->latestOfMany('id_signature');
     }
 
     public function electronicSignatures(): \Illuminate\Database\Eloquent\Relations\HasMany
@@ -144,5 +144,50 @@ class LetterRequest extends Model
         }
 
         return null;
+    }
+
+    public function isGenerated(): bool
+    {
+        return $this->status === 'completed' || !empty($this->tte_hash);
+    }
+
+    public function getAttachmentPathAttribute(): ?string
+    {
+        $fromFormData = $this->form_data['attachment_path'] ?? null;
+        if (!empty($fromFormData)) {
+            return $fromFormData;
+        }
+
+        $pdfPath = (string) ($this->pdf_file_path ?? '');
+        if ($pdfPath !== '' && str_starts_with(ltrim($pdfPath, '/'), 'letter_attachments/')) {
+            return $pdfPath;
+        }
+
+        return null;
+    }
+
+    public function getAttachmentUrlAttribute(): ?string
+    {
+        $path = trim((string) ($this->attachment_path ?? ''));
+        if ($path === '') {
+            return null;
+        }
+
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+            return $path;
+        }
+
+        $clean = ltrim($path, '/');
+        if (str_starts_with($clean, 'storage/')) {
+            return asset($clean);
+        }
+
+        return asset('storage/' . $clean);
+    }
+
+    public function getAttachmentExtensionAttribute(): string
+    {
+        $path = (string) ($this->attachment_path ?? '');
+        return strtolower(pathinfo($path, PATHINFO_EXTENSION));
     }
 }

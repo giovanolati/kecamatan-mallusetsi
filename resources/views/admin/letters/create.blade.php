@@ -707,7 +707,7 @@
                             03
                         </div>
                         <div>
-                            <div class="text-xs font-extrabold text-slate-900">Verifikasi & TTE Camat</div>
+                            <div class="text-xs font-extrabold text-slate-900">Verifikasi & Tanda Tangan Elektronik (TTE) Camat</div>
                             <div class="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
                                 Permohonan masuk antrean verifikasi untuk disetujui Camat dengan Tanda Tangan Elektronik resmi.
                             </div>

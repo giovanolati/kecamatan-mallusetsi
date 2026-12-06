@@ -128,15 +128,14 @@ class TtePinVerificationTest extends TestCase
             'status' => 'processing',
         ]);
 
-        // Simpan perubahan status berhasil tanpa memerlukan PIN
+        // Simpan perubahan status non-completed berhasil tanpa memerlukan PIN
         $response = $this->actingAs($this->admin)->post(route('admin.letters.update-status', $letter->id), [
-            'status' => 'completed',
-            'letter_number' => '000.1.4/   /Kec. Mallusetasi',
+            'status' => 'processing',
         ]);
 
         $response->assertSessionHas('success');
         $letter->refresh();
-        $this->assertEquals('completed', $letter->status);
+        $this->assertEquals('processing', $letter->status);
     }
 
     public function test_standalone_tte_signing_validates_pin(): void

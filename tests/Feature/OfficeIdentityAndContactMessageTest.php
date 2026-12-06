@@ -235,4 +235,17 @@ class OfficeIdentityAndContactMessageTest extends TestCase
 
         Mail::assertNothingSent();
     }
+
+    public function test_footer_powered_by_links_to_kkn_undipa_page(): void
+    {
+        $home = $this->get(route('home'));
+        $home->assertStatus(200);
+        $home->assertSee('Powered by');
+        $home->assertSee('KKN TEMATIK UNIVERSITAS UNDIPA MAKASSAR 2026');
+        $home->assertSee(route('kkn.undipa'));
+
+        $kknPage = $this->get(route('kkn.undipa'));
+        $kknPage->assertStatus(200);
+        $kknPage->assertSee('KKN TEMATIK UNIVERSITAS UNDIPA MAKASSAR 2026');
+    }
 }

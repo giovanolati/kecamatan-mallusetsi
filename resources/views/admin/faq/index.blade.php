@@ -126,7 +126,7 @@
                 @foreach ([
                     'all' => 'Semua',
                     'Persuratan' => 'Persuratan',
-                    'TTE Elektronik' => 'TTE Elektronik',
+                    'Tanda Tangan Elektronik (TTE) Elektronik' => 'Tanda Tangan Elektronik (TTE) Elektronik',
                     'Pengaduan' => 'Pengaduan',
                     'Umum' => 'Umum',
                 ] as $catKey => $catLabel)
@@ -275,7 +275,7 @@
                     <label class="block font-bold text-slate-700 mb-1">Kategori Layanan</label>
                     <select name="kategori" required class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-[#F8FAFD] font-semibold text-slate-700 outline-none focus:border-blue-600">
                         <option value="Persuratan">Persuratan</option>
-                        <option value="TTE Elektronik">TTE Elektronik</option>
+                        <option value="Tanda Tangan Elektronik (TTE) Elektronik">Tanda Tangan Elektronik (TTE) Elektronik</option>
                         <option value="Pengaduan">Pengaduan</option>
                         <option value="Umum">Umum</option>
                     </select>
@@ -331,7 +331,7 @@
                     <label class="block font-bold text-slate-700 mb-1">Kategori Layanan</label>
                     <select name="kategori" x-model="editFaq.kategori" required class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-[#F8FAFD] font-semibold text-slate-700 outline-none focus:border-blue-600">
                         <option value="Persuratan">Persuratan</option>
-                        <option value="TTE Elektronik">TTE Elektronik</option>
+                        <option value="Tanda Tangan Elektronik (TTE) Elektronik">Tanda Tangan Elektronik (TTE) Elektronik</option>
                         <option value="Pengaduan">Pengaduan</option>
                         <option value="Umum">Umum</option>
                     </select>

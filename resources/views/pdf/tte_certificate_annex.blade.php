@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>Lembar Pengesahan TTE - {{ $tteId }}</title>
+    <title>Lembar Pengesahan Tanda Tangan Elektronik (TTE) - {{ $tteId }}</title>
     <style>
         @page {
             margin: 1.2cm 2cm 1.2cm 2cm;
@@ -284,7 +284,7 @@
                     <div class="camat-title">CAMAT MALLUSETASI,</div>
                     <div class="qr-wrapper">
                         @if(!empty($qrCode))
-                            <img src="{{ $qrCode }}" class="qr-img" alt="TTE QR Code Camat">
+                            <img src="{{ $qrCode }}" class="qr-img" alt="Tanda Tangan Elektronik (TTE) QR Code Camat">
                         @endif
                     </div>
                     <div class="camat-name">{{ $signerName }}</div>

@@ -43,6 +43,12 @@ class HeroSlideController extends Controller
             ]);
         }
 
+        $request->validate([
+            'slides' => ['required', 'array', 'min:1'],
+            'slides.*.image_file' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
+            'slides.*.image_mobile_file' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
+        ]);
+
         $rawSlides = $request->input('slides', []);
         $uploadedFiles = $request->file('slides', []);
 
@@ -65,7 +71,7 @@ class HeroSlideController extends Controller
             // Cek jika ada unggahan file desktop baru untuk slide ini
             if (isset($uploadedFiles[$index]['image_file']) && $uploadedFiles[$index]['image_file']->isValid()) {
                 $file = $uploadedFiles[$index]['image_file'];
-                $filename = 'hero_' . time() . '_' . $index . '.' . $file->getClientOriginalExtension();
+                $filename = 'hero_' . time() . '_' . $index . '.' . $file->extension();
                 $destination = public_path('uploads/hero');
 
                 if (!File::isDirectory($destination)) {
@@ -82,7 +88,7 @@ class HeroSlideController extends Controller
             // Cek jika ada unggahan file khusus mobile baru untuk slide ini
             if (isset($uploadedFiles[$index]['image_mobile_file']) && $uploadedFiles[$index]['image_mobile_file']->isValid()) {
                 $mobileFile = $uploadedFiles[$index]['image_mobile_file'];
-                $mobileFilename = 'hero_mobile_' . time() . '_' . $index . '.' . $mobileFile->getClientOriginalExtension();
+                $mobileFilename = 'hero_mobile_' . time() . '_' . $index . '.' . $mobileFile->extension();
                 $destination = public_path('uploads/hero');
 
                 if (!File::isDirectory($destination)) {

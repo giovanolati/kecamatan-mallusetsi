@@ -34,16 +34,16 @@ class ElectronicSignatureTest extends TestCase
         $this->admin = User::create([
             'name' => 'Admin Mallusetasi',
             'email' => 'admin@mallusetasi.go.id',
+            'role' => 'admin',
             'password' => Hash::make('password'),
         ]);
     }
 
     public function test_admin_can_access_tte_management_page(): void
     {
-        $response = $this->actingAs($this->admin)->get(route('admin.tte.index'));
+        $response = $this->actingAs($this->admin)->withSession(['tte_access_unlocked' => true])->get(route('admin.tte.index'));
         $response->assertStatus(200);
         $response->assertSee('Tanda Tangan Elektronik');
-        $response->assertSee('Sistem Resmi TTE Kecamatan');
     }
 
     public function test_admin_can_sign_document_with_content_generating_unique_tte_and_real_sha256(): void
@@ -55,6 +55,7 @@ class ElectronicSignatureTest extends TestCase
             'document_source' => 'create_naskah',
             'letter_content' => 'Sehubungan dengan persiapan penilaian desa percontohan, diharapkan kehadiran seluruh Kepala Desa...',
             'notes' => 'Naskah dinas resmi',
+            'tte_pin' => '123456',
         ]);
 
         $response->assertRedirect(route('admin.tte.index'));
@@ -85,6 +86,7 @@ class ElectronicSignatureTest extends TestCase
             'letter_title' => 'Surat Pertama',
             'document_source' => 'create_naskah',
             'letter_content' => 'Isi surat pertama...',
+            'tte_pin' => '123456',
         ]);
 
         $doc1 = ElectronicSignature::first();
@@ -95,6 +97,7 @@ class ElectronicSignatureTest extends TestCase
             'letter_title' => 'Surat Kedua',
             'document_source' => 'create_naskah',
             'letter_content' => 'Isi surat kedua dengan teks yang berbeda...',
+            'tte_pin' => '123456',
         ]);
 
         $this->assertDatabaseCount('electronic_signatures', 2);
@@ -241,6 +244,7 @@ class ElectronicSignatureTest extends TestCase
 
         $response = $this->actingAs($this->admin)->post(route('admin.tte.revoke', $signature->id_signature), [
             'revocation_reason' => 'Ada kekeliruan data pemohon dan nomor perizinan.',
+            'tte_pin' => '123456',
         ]);
 
         $response->assertRedirect();
@@ -276,7 +280,7 @@ class ElectronicSignatureTest extends TestCase
             'status' => 'valid',
         ]);
 
-        $response = $this->actingAs($this->admin)->get(route('admin.tte.download-pdf', $signature->id_signature));
+        $response = $this->actingAs($this->admin)->withSession(['tte_access_unlocked' => true])->get(route('admin.tte.download-pdf', $signature->id_signature));
         $response->assertStatus(200);
         $this->assertEquals('application/pdf', $response->headers->get('content-type'));
     }

@@ -81,7 +81,7 @@
         ])
 
         @include('admin.partials.stat-card', [
-            'title' => 'Pejabat TTE',
+            'title' => 'Pejabat Tanda Tangan Elektronik (TTE)',
             'value' => '02',
             'subtitle' => 'Camat & Sekcam Mallusetasi',
             'icon' => 'fa-solid fa-signature',
@@ -228,7 +228,7 @@
                 <div class="pt-2 border-t border-slate-200/60 space-y-2 text-xs">
                     <div class="flex justify-between text-slate-600">
                         <span>Penugasan:</span>
-                        <strong class="text-slate-900">Verifikator Dokumen TTE</strong>
+                        <strong class="text-slate-900">Verifikator Dokumen Tanda Tangan Elektronik (TTE)</strong>
                     </div>
                     <div class="flex justify-between text-slate-600">
                         <span>Antrean Selesai:</span>
@@ -297,18 +297,18 @@
                         </div>
                     </div>
                     <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800 border border-blue-200">
-                        Pejabat TTE
+                        Pejabat Tanda Tangan Elektronik (TTE)
                     </span>
                 </div>
 
                 <div class="pt-2 border-t border-slate-200/60 space-y-2 text-xs">
                     <div class="flex justify-between text-slate-600">
                         <span>Otoritas:</span>
-                        <strong class="text-slate-900">Penandatangan Utama TTE</strong>
+                        <strong class="text-slate-900">Penandatangan Utama Tanda Tangan Elektronik (TTE)</strong>
                     </div>
                     <div class="flex justify-between text-slate-600">
                         <span>Sertifikat Digital:</span>
-                        <strong class="text-emerald-700">TTE Aktif (Valid)</strong>
+                        <strong class="text-emerald-700">Tanda Tangan Elektronik (TTE) Aktif (Valid)</strong>
                     </div>
                     <div class="flex justify-between text-slate-600">
                         <span>Surat Ditandatangani:</span>
@@ -317,7 +317,7 @@
                 </div>
 
                 <div class="pt-2 flex gap-2">
-                    <button type="button" @click="alert('Lihat log TTE Camat')" class="w-full py-2 rounded-xl bg-slate-900 text-xs font-bold text-white hover:bg-slate-800">Log Otorisasi TTE</button>
+                    <button type="button" @click="alert('Lihat log Tanda Tangan Elektronik (TTE) Camat')" class="w-full py-2 rounded-xl bg-slate-900 text-xs font-bold text-white hover:bg-slate-800">Log Otorisasi Tanda Tangan Elektronik (TTE)</button>
                 </div>
             </div>
 
@@ -334,7 +334,7 @@
                         </div>
                     </div>
                     <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800 border border-blue-200">
-                        Pejabat TTE
+                        Pejabat Tanda Tangan Elektronik (TTE)
                     </span>
                 </div>
 
@@ -345,7 +345,7 @@
                     </div>
                     <div class="flex justify-between text-slate-600">
                         <span>Sertifikat Digital:</span>
-                        <strong class="text-emerald-700">TTE Aktif (Valid)</strong>
+                        <strong class="text-emerald-700">Tanda Tangan Elektronik (TTE) Aktif (Valid)</strong>
                     </div>
                     <div class="flex justify-between text-slate-600">
                         <span>Surat Ditandatangani:</span>
@@ -354,7 +354,7 @@
                 </div>
 
                 <div class="pt-2 flex gap-2">
-                    <button type="button" @click="alert('Lihat log TTE Sekcam')" class="w-full py-2 rounded-xl bg-slate-900 text-xs font-bold text-white hover:bg-slate-800">Log Otorisasi TTE</button>
+                    <button type="button" @click="alert('Lihat log Tanda Tangan Elektronik (TTE) Sekcam')" class="w-full py-2 rounded-xl bg-slate-900 text-xs font-bold text-white hover:bg-slate-800">Log Otorisasi Tanda Tangan Elektronik (TTE)</button>
                 </div>
             </div>
 

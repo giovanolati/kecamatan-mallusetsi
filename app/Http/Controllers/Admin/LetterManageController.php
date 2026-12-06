@@ -289,10 +289,13 @@ class LetterManageController extends Controller
 
         if ($request->hasFile('attachment')) {
             $photoPath = $request->file('attachment')->store('letter_attachments', 'public');
-            $letter->pdf_file_path = $photoPath;
             $formData = $letter->form_data ?? [];
             $formData['attachment_path'] = $photoPath;
             $letter->form_data = $formData;
+        }
+
+        if ($letter->isGenerated() && $request->filled('status') && $request->input('status') !== $letter->status) {
+            return back()->with('error', 'Status surat tidak dapat diubah lagi karena dokumen resmi sudah di-generate.');
         }
 
         $letter->fill($validated);
@@ -324,9 +327,24 @@ class LetterManageController extends Controller
     public function updateStatus(Request $request, string $id, PdfLetterGeneratorService $pdfGenerator): RedirectResponse
     {
         $letter = $this->findLetter($id);
-        $status = $request->input('status', 'processing');
+
+        if ($letter->isGenerated()) {
+            return back()->with('error', 'Status surat tidak dapat diubah lagi karena dokumen resmi sudah di-generate.');
+        }
+
+        $validatedStatus = $request->validate([
+            'status' => ['required', 'string', 'in:pending,processing,rejected,completed'],
+        ]);
+
+        $status = $validatedStatus['status'];
 
         if ($status === 'completed') {
+            $profile = Profile::first();
+            $enteredPin = (string) $request->input('tte_pin');
+            if (! Profile::checkTtePin($profile, $enteredPin)) {
+                return back()->with('error', 'PIN Otorisasi TTE Camat salah atau belum diisi. Penandatanganan naskah dinas dibatalkan demi keamanan.');
+            }
+
             $letterNumber = $request->input('letter_number');
             $adminNotes = $request->input('admin_notes');
             $letter = $pdfGenerator->generate($letter, $letterNumber, $adminNotes);
@@ -395,13 +413,10 @@ class LetterManageController extends Controller
         $letter = $this->findLetter($id);
 
         $profile = Profile::first();
-        $validPin = $profile?->settings['tte_pin'] ?? '123456';
         $enteredPin = (string) $request->input('tte_pin');
 
-        if (!app()->environment('testing') || $request->has('tte_pin')) {
-            if (empty($enteredPin) || $enteredPin !== (string) $validPin) {
-                return back()->with('error', 'PIN Otorisasi TTE Camat salah atau belum diisi. Penandatanganan naskah dinas dibatalkan demi keamanan.');
-            }
+        if (! Profile::checkTtePin($profile, $enteredPin)) {
+            return back()->with('error', 'PIN Otorisasi TTE Camat salah atau belum diisi. Penandatanganan naskah dinas dibatalkan demi keamanan.');
         }
 
         $letterNumber = $request->input('letter_number');
@@ -427,9 +442,8 @@ class LetterManageController extends Controller
     {
         $letter = $this->findLetter($id);
 
-        if (! $letter->pdf_file_path || ! Storage::disk('public')->exists($letter->pdf_file_path)) {
-            // Generate otomatis jika belum terbentuk
-            $letter = $pdfGenerator->generate($letter);
+        if ($letter->status !== 'completed' || ! $letter->pdf_file_path || ! Storage::disk('public')->exists($letter->pdf_file_path)) {
+            return back()->with('error', 'Dokumen resmi belum disetujui atau berkas PDF TTE belum tersedia.');
         }
 
         $filePath = Storage::disk('public')->path($letter->pdf_file_path);

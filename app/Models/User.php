@@ -218,10 +218,7 @@ class User extends Authenticatable
      */
     public function isAdmin(): bool
     {
-        return $this->role === 'admin'
-            || str_contains(strtolower($this->email ?? ''), 'admin')
-            || str_contains(strtolower($this->email ?? ''), 'operator')
-            || str_contains(strtolower($this->nama ?? $this->name ?? ''), 'admin');
+        return $this->role === 'admin';
     }
 
     /**

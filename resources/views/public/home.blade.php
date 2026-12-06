@@ -1,8 +1,8 @@
 @extends('layouts.public')
 
 @section('title', 'Kecamatan Mallusetasi - Membangun Mallusetasi yang Maju, Melayani, dan Menginspirasi')
-@section('meta_description', 'Portal resmi Pemerintah Kecamatan Mallusetasi, Kabupaten Barru, Sulawesi Selatan. Akses pelayanan surat online ber-TTE, pelacakan status permohonan, pengaduan warga, berita terkini, dan destinasi wisata.')
-@section('meta_keywords', 'Kecamatan Mallusetasi, Kabupaten Barru, Portal Pelayanan Publik, Surat Online TTE, Pemerintah Kecamatan Mallusetasi, Palanro, Sulawesi Selatan')
+@section('meta_description', 'Portal resmi Pemerintah Kecamatan Mallusetasi, Kabupaten Barru, Sulawesi Selatan. Akses pelayanan surat online dengan Tanda Tangan Elektronik Tanda Tangan Elektronik (Tanda Tangan Elektronik (TTE)), pelacakan status permohonan, pengaduan warga, berita terkini, dan destinasi wisata.')
+@section('meta_keywords', 'Kecamatan Mallusetasi, Kabupaten Barru, Portal Pelayanan Publik, Surat Online Tanda Tangan Elektronik (TTE), Pemerintah Kecamatan Mallusetasi, Palanro, Sulawesi Selatan')
 @section('markdown_url', route('seo.md.home'))
 
 @push('structured_data')
@@ -12,7 +12,7 @@
         '@type' => 'WebPage',
         'url' => route('home'),
         'name' => 'Portal Resmi Kecamatan Mallusetasi - Kabupaten Barru',
-        'description' => 'Portal pelayanan publik digital, persuratan online ber-TTE, pengaduan masyarakat, berita resmi, dan informasi pariwisata Kecamatan Mallusetasi, Kabupaten Barru.',
+        'description' => 'Portal pelayanan publik digital, persuratan online dengan Tanda Tangan Elektronik Tanda Tangan Elektronik (Tanda Tangan Elektronik (TTE)), pengaduan masyarakat, berita resmi, dan informasi pariwisata Kecamatan Mallusetasi, Kabupaten Barru.',
         'inLanguage' => 'id-ID',
         'isPartOf' => ['@id' => url('/#website')],
         'about' => ['@id' => url('/#organization')],
@@ -21,7 +21,7 @@
         '@context' => 'https://schema.org',
         '@type' => 'GovernmentService',
         'name' => 'Pelayanan Publik Digital Kecamatan Mallusetasi',
-        'serviceType' => 'Administrasi Kependudukan, Persuratan Online TTE, dan Pengaduan Masyarakat',
+        'serviceType' => 'Administrasi Kependudukan, Persuratan Online Tanda Tangan Elektronik (TTE), dan Pengaduan Masyarakat',
         'provider' => ['@id' => url('/#organization')],
         'areaServed' => [
             '@type' => 'AdministrativeArea',
@@ -379,19 +379,6 @@
                         >{{ $heroSlides[0]['btnSecondaryText'] ?? 'Profil Kecamatan' }}</a>
                     </div>
 
-                    <!-- Mini Badges Informasi Wilayah -->
-                    <div class="pt-2 flex flex-wrap items-center gap-2.5">
-                        <span class="inline-flex items-center px-3.5 py-1.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/15 text-xs font-semibold text-slate-100 shadow-xs">
-                            Kantor Camat Mallusetasi
-                        </span>
-                        <span class="inline-flex items-center px-3.5 py-1.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/15 text-xs font-semibold text-slate-100 shadow-xs">
-                            3 Kelurahan &amp; 5 Desa
-                        </span>
-                        <span class="inline-flex items-center px-3.5 py-1.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/15 text-xs font-semibold text-slate-100 shadow-xs">
-                            Kabupaten Barru
-                        </span>
-                    </div>
-
                     <!-- Kontrol Navigasi Slider Carousel -->
                     <div x-cloak x-show="totalSlides > 1" class="flex flex-wrap items-center gap-2 border-t border-white/15 pt-3 mt-1">
                         <button 
@@ -653,52 +640,86 @@
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-12 sm:space-y-16">
 
     <!-- ========================================== -->
-    <!-- 2. MENGENAL KECAMATAN MALLUSETASI          -->
+    <!-- 2. SAMBUTAN CAMAT & BUPATI / WAKIL BUPATI  -->
     <!-- ========================================== -->
+    @php
+        $bupatiNama = $profil->settings['bupati_nama'] ?? 'Andi Ina Kartika Sari, S.H., M.Si.';
+        $bupatiFoto = !empty($profil->settings['bupati_foto']) ? asset('storage/' . ltrim($profil->settings['bupati_foto'], '/')) : asset('images/bupati-barru.png');
+        $wakilBupatiNama = $profil->settings['wakil_bupati_nama'] ?? 'Dr. Ir. Abustan Andi Bintang, M.Si.';
+        $wakilBupatiFoto = !empty($profil->settings['wakil_bupati_foto']) ? asset('storage/' . ltrim($profil->settings['wakil_bupati_foto'], '/')) : asset('images/wakil-bupati-barru.png');
+        $namaCamatHome = $profil->nama_camat ?? 'ANDI SANDY MULAPUTRA, S.E., M.M.';
+        $namaCamatHomeHtml = preg_replace('/,\s+((?:[A-Za-z]+\.)+(?:\s*,\s*(?:[A-Za-z]+\.)+)*)$/', ', <span class="whitespace-nowrap">$1</span>', e($namaCamatHome));
+    @endphp
     <section class="space-y-6">
         <div data-aos="fade-down" data-aos-duration="700">
             <div class="text-[11px] font-bold text-blue-600 uppercase tracking-widest mb-1">PROFIL KECAMATAN</div>
             <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-                Mengenal Kecamatan Mallusetasi
+                Sambutan Kecamatan Mallusetasi
             </h2>
-            <p class="text-slate-500 text-xs sm:text-sm mt-1">
-                Kilas data ringkas, komitmen kepemimpinan, serta arah pembangunan wilayah yang berkelanjutan.
-            </p>
         </div>
 
-        <div class="bg-white border border-slate-200 rounded-2xl sm:rounded-3xl p-5 sm:p-8 lg:p-10 shadow-xs grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center" data-aos="fade-up" data-aos-duration="800">
-            <!-- Foto Avatar Camat -->
-            <div class="lg:col-span-4 flex justify-center" data-aos="zoom-in" data-aos-duration="700" data-aos-delay="150">
-                @if(isset($profil) && $profil->foto_camat_url)
-                    <div class="w-48 h-56 sm:w-64 sm:h-72 rounded-2xl sm:rounded-3xl overflow-hidden shadow-md border border-slate-200">
-                        <img src="{{ $profil->foto_camat_url }}" alt="{{ $profil->nama_camat ?? 'Camat' }}" class="w-full h-full object-cover">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+            <!-- Card Kiri: Sambutan Pak Camat -->
+            <div class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl sm:rounded-3xl p-5 sm:p-7 shadow-xs flex flex-col sm:flex-row gap-5 sm:gap-6 items-center" data-aos="fade-up" data-aos-duration="800">
+                <!-- Foto Avatar Camat -->
+                <div class="flex justify-center shrink-0" data-aos="zoom-in" data-aos-duration="700" data-aos-delay="150">
+                    <div class="w-60 sm:w-56 h-64 sm:h-[272px] rounded-3xl bg-[#D6E6F9] overflow-hidden shadow-sm relative flex items-center justify-center">
+                        @if(isset($profil) && $profil->foto_camat_url)
+                            <img src="{{ $profil->foto_camat_url }}" alt="{{ $namaCamatHome }}" class="w-full h-full object-cover object-top">
+                        @else
+                            <img src="{{ asset('images/anonymous-avatar.png') }}" alt="Camat Mallusetasi" class="w-full h-full object-cover">
+                        @endif
+                        <div class="absolute bottom-2 left-2 right-2 bg-[#0B2247]/90 text-white px-2 py-2 rounded-2xl backdrop-blur-xs text-center">
+                            <div class="font-bold text-[9.5px] sm:text-[10px] leading-snug tracking-tight whitespace-nowrap overflow-hidden text-ellipsis">{{ $namaCamatHome }}</div>
+                            <div class="text-[9.5px] text-slate-300 mt-0.5">Camat Mallusetasi</div>
+                        </div>
                     </div>
-                @else
-                    <div class="w-48 h-56 sm:w-64 sm:h-72 rounded-2xl sm:rounded-3xl bg-[#D6E6F9] flex items-center justify-center text-blue-400 overflow-hidden shadow-inner relative">
-                        <i class="fa-solid fa-user text-7xl sm:text-8xl text-blue-300"></i>
-                    </div>
-                @endif
+                </div>
+
+                <!-- Sambutan & Visi -->
+                <div class="space-y-3 min-w-0 flex-1" data-aos="fade-left" data-aos-duration="800" data-aos-delay="200">
+                    <div class="text-[11px] font-bold text-blue-600 uppercase tracking-widest">SAMBUTAN CAMAT MALLUSETASI</div>
+                    <h3 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight leading-snug">
+                        Bersama Membangun Pelayanan yang Lebih Baik
+                    </h3>
+                    <p class="text-slate-600 text-xs sm:text-sm leading-relaxed italic text-justify">
+                        "{{ $profil->sambutan_camat ?? 'Kecamatan Mallusetasi terus berbenah menghadirkan pelayanan publik yang cepat, transparan, dan inklusif. Melalui platform digital ini, kami berharap warga dapat mengakses informasi dan layanan administrasi dengan mudah dari mana saja.' }}"
+                    </p>
+                </div>
             </div>
 
-            <!-- Sambutan & Visi -->
-            <div class="lg:col-span-8 space-y-4" data-aos="fade-left" data-aos-duration="800" data-aos-delay="200">
-                <div class="text-[11px] font-bold text-blue-600 uppercase tracking-widest">SAMBUTAN CAMAT MALLUSETASI</div>
-                <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-                    Bersama Membangun Pelayanan yang Lebih Baik
-                </h3>
-                <p class="text-slate-600 text-xs sm:text-sm leading-relaxed italic">
-                    "{{ $profil->sambutan_camat ?? 'Kecamatan Mallusetasi terus berbenah menghadirkan pelayanan publik yang cepat, transparan, dan inklusif. Melalui platform digital ini, kami berharap warga dapat mengakses informasi dan layanan administrasi dengan mudah dari mana saja.' }}"
-                </p>
-                
-                <div class="pt-4 border-t border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                    <div>
-                        <div class="font-extrabold text-slate-900 text-sm sm:text-base">{{ $profil->nama_camat ?? 'Nama Camat Mallusetasi' }}</div>
-                        <div class="text-[11px] sm:text-xs text-slate-500">Pimpinan Kecamatan Mallusetasi</div>
+            <!-- Card Baru Kanan: Bupati & Wakil Bupati Kabupaten Barru -->
+            <div class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl sm:rounded-3xl p-5 sm:p-6 shadow-xs flex flex-col justify-center" data-aos="fade-up" data-aos-duration="800" data-aos-delay="150">
+                <div class="w-full">
+                    <!-- Foto Bupati & Wakil Bupati Berdampingan -->
+                    <div class="grid grid-cols-2 gap-3 sm:gap-4 items-end justify-items-center">
+                        <div class="w-full max-w-[185px] aspect-[4/5] rounded-2xl bg-[#D6E6F9] overflow-hidden shadow-sm">
+                            <img src="{{ $bupatiFoto }}" alt="{{ $bupatiNama }}" class="w-full h-full object-cover object-top">
+                        </div>
+                        <div class="w-full max-w-[185px] aspect-[4/5] rounded-2xl bg-[#D6E6F9] overflow-hidden shadow-sm">
+                            <img src="{{ $wakilBupatiFoto }}" alt="{{ $wakilBupatiNama }}" class="w-full h-full object-cover object-top">
+                        </div>
                     </div>
-                    <a href="{{ route('profile') }}" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shadow-sm transition-all inline-flex items-center justify-center gap-1.5 text-center">
-                        <span>Selengkapnya</span>
-                        <span>&rarr;</span>
-                    </a>
+
+                    <!-- Keterangan Nama & Jabatan di Bawah Foto -->
+                    <div class="mt-3 grid grid-cols-2 gap-2 sm:gap-3 bg-[#0B2247] text-white rounded-2xl px-2.5 py-2.5 sm:px-4 sm:py-3 divide-x divide-white/15 text-center shadow-sm">
+                        <div class="pr-1.5 sm:pr-2 flex flex-col justify-center min-w-0">
+                            <h3 class="font-extrabold text-[10.5px] sm:text-xs leading-snug tracking-tight break-words">
+                                {{ $bupatiNama }}
+                            </h3>
+                            <p class="text-[9.5px] sm:text-[10.5px] font-semibold text-sky-300 mt-0.5">
+                                Bupati Barru
+                            </p>
+                        </div>
+                        <div class="pl-1.5 sm:pl-2 flex flex-col justify-center min-w-0">
+                            <h3 class="font-extrabold text-[10.5px] sm:text-xs leading-snug tracking-tight break-words">
+                                {{ $wakilBupatiNama }}
+                            </h3>
+                            <p class="text-[9.5px] sm:text-[10.5px] font-semibold text-sky-300 mt-0.5">
+                                Wakil Bupati Barru
+                            </p>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -714,9 +735,6 @@
                 <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
                     Berita Terbaru
                 </h2>
-                <p class="text-slate-500 text-sm mt-1">
-                    Informasi kegiatan dan kabar pembangunan terbaru dari Kecamatan Mallusetasi.
-                </p>
             </div>
             <div>
                 <a href="{{ route('news.index') }}" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shadow-sm transition-all inline-flex items-center gap-1.5">
@@ -726,34 +744,42 @@
             </div>
         </div>
 
+        @php
+            $newsRatioClass = \App\Models\Profile::newsImageRatioClass();
+        @endphp
         <!-- Grid 3 Berita Sesuai Mockup -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
             @if(isset($beritaTerbaru) && $beritaTerbaru->isNotEmpty())
                 @foreach($beritaTerbaru as $index => $b)
                     <article class="bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between" data-aos="fade-up" data-aos-delay="{{ ($index + 1) * 100 }}">
                         <div>
-                            <div class="h-48 bg-slate-200 overflow-hidden relative">
+                            <div class="{{ $newsRatioClass }} bg-slate-200 overflow-hidden relative">
                                 <img src="{{ $b->gambar_url }}" alt="{{ $b->judul }}" class="w-full h-full object-cover">
-                                @if($b->has_supporting_images)
-                                    <span class="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#071325]/85 backdrop-blur-md text-white text-[11px] font-bold border border-white/20 shadow-md">
-                                        <i class="fa-solid fa-images text-sky-400"></i>
-                                        <span>{{ $b->total_foto }} Foto</span>
-                                    </span>
-                                @endif
                             </div>
                             <div class="p-6 space-y-3">
-                                <span class="inline-block px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider bg-blue-50 text-blue-700">
-                                    {{ $b->kategori }}
-                                </span>
+                                <div class="flex items-center gap-2">
+                                    <span class="px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider bg-blue-50 text-blue-700">
+                                        {{ $b->kategori }}
+                                    </span>
+                                    <span class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">{{ $b->sumber ?? 'BERITA KECAMATAN' }}</span>
+                                </div>
                                 <h3 class="font-extrabold text-slate-900 text-base leading-snug hover:text-blue-600 transition-colors">
                                     <a href="{{ route('news.show', $b->slug) }}">{{ $b->judul }}</a>
                                 </h3>
-                                <p class="text-slate-500 text-xs leading-relaxed line-clamp-3">
-                                    {{ $b->ringkasan }}
+                                @php
+                                    $cardExcerptSource = trim(preg_replace('/\s+/', ' ', strip_tags($b->isi ?: $b->ringkasan)));
+                                    $cardExcerpt = \Illuminate\Support\Str::limit($cardExcerptSource, 140, '...');
+                                @endphp
+                                <p class="text-slate-500 text-xs leading-relaxed">
+                                    {{ $cardExcerpt }}
                                 </p>
                             </div>
                         </div>
-                        <div class="p-6 pt-0">
+                        <div class="p-6 pt-0 space-y-2.5">
+                            <div class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-400">
+                                <i class="fa-regular fa-eye text-xs" aria-hidden="true"></i>
+                                <span>{{ number_format((int) ($b->views ?? 0), 0, ',', '.') }} kali dilihat</span>
+                            </div>
                             <a href="{{ route('news.show', $b->slug) }}" class="text-xs font-bold text-blue-600 hover:text-blue-700 inline-flex items-center gap-1">
                                 Baca Selengkapnya &rarr;
                             </a>
@@ -924,25 +950,25 @@
                         </p>
                     </div>
                     <div class="pt-5">
-                        <a href="#kontak" class="text-xs font-bold text-blue-600 hover:text-blue-700 inline-flex items-center gap-1">
+                        <a href="#jadwal" class="text-xs font-bold text-blue-600 hover:text-blue-700 inline-flex items-center gap-1">
                             Buka Layanan &rarr;
                         </a>
                     </div>
                 </div>
 
-                <!-- Layanan 3: Potensi Wilayah -->
+                <!-- Layanan 3: Pariwisata -->
                 <div class="bg-white border border-slate-200 rounded-3xl p-6 shadow-xs flex flex-col justify-between hover:border-blue-300 transition-all" data-aos="zoom-in-up" data-aos-delay="200">
                     <div class="space-y-3">
                         <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg">
                             <i class="fa-solid fa-mountain-sun"></i>
                         </div>
-                        <h4 class="font-extrabold text-slate-900 text-base">Potensi Wilayah</h4>
+                        <h4 class="font-extrabold text-slate-900 text-base">Pariwisata</h4>
                         <p class="text-slate-500 text-xs leading-relaxed">
-                            Profil keunggulan potensi 5 kelurahan dan 3 desa di Kecamatan Mallusetasi.
+                            Jelajahi destinasi wisata alam, pantai, budaya, dan potensi unggulan Kecamatan Mallusetasi.
                         </p>
                     </div>
                     <div class="pt-5">
-                        <a href="{{ route('profile') }}#wilayah" class="text-xs font-bold text-blue-600 hover:text-blue-700 inline-flex items-center gap-1">
+                        <a href="{{ route('tourism.index') }}" class="text-xs font-bold text-blue-600 hover:text-blue-700 inline-flex items-center gap-1">
                             Buka Layanan &rarr;
                         </a>
                     </div>
@@ -1014,9 +1040,6 @@
             <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
                 Ada Pertanyaan? Kami Siap Membantu.
             </h2>
-            <p class="text-slate-500 text-sm mt-1">
-                Hubungi Kantor Kecamatan Mallusetasi atau kirimkan pesan langsung melalui formulir di bawah ini.
-            </p>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
@@ -1196,12 +1219,7 @@
                         >{{ old('message') }}</textarea>
                     </div>
 
-                    <div class="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-                        <div class="inline-flex items-center gap-2 text-xs text-slate-500 py-1">
-                            <i class="fa-solid fa-envelope-circle-check text-emerald-600 text-sm"></i>
-                            <span>Terkirim langsung ke: <strong class="text-slate-700 font-semibold">{{ $profil->email_kantor ?: 'kecmaltas@gmail.com' }}</strong></span>
-                        </div>
-
+                    <div class="pt-2 flex justify-end">
                         <button 
                             type="submit" 
                             :disabled="isSending"

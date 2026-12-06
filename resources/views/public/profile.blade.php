@@ -143,19 +143,6 @@
                     <p class="text-slate-200 text-sm sm:text-base leading-relaxed max-w-xl font-normal drop-shadow-sm">
                         Mengenal lebih dekat potensi, wilayah, struktur pemerintahan, dan visi pelayanan Kecamatan Mallusetasi.
                     </p>
-
-                    <!-- Mini Badges Informasi Wilayah (Glassmorphism Pill) -->
-                    <div class="pt-2 flex flex-wrap items-center gap-2.5">
-                        <span class="inline-flex items-center px-3.5 py-1.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/15 text-xs font-semibold text-slate-100 shadow-xs">
-                            {{ $profil->nama_kantor ?? 'Kantor Camat Mallusetasi' }}
-                        </span>
-                        <span class="inline-flex items-center px-3.5 py-1.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/15 text-xs font-semibold text-slate-100 shadow-xs">
-                            {{ $kelCount }} Kelurahan & {{ $desCount }} Desa
-                        </span>
-                        <span class="inline-flex items-center px-3.5 py-1.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/15 text-xs font-semibold text-slate-100 shadow-xs">
-                            {{ $profil->wilayah_administratif ?? 'Kabupaten Barru' }}
-                        </span>
-                    </div>
                 </div>
 
                 <!-- Kolom Kanan: Quick Metric Highlights (Glassmorphism Widgets) -->
@@ -173,7 +160,7 @@
                     <!-- Widget 2: Estimasi Penduduk -->
                     <div class="p-4 rounded-2xl bg-white/[0.08] hover:bg-white/[0.12] border border-white/15 backdrop-blur-xl shadow-lg transition-all space-y-1">
                         <div class="flex items-center justify-between text-emerald-300 text-xs">
-                            <span class="font-bold uppercase tracking-wider text-[10px] text-slate-300">Estimasi Penduduk</span>
+                            <span class="font-bold uppercase tracking-wider text-[10px] text-slate-300">Penduduk</span>
                             <i class="fa-solid fa-users text-xs"></i>
                         </div>
                         <div class="text-xl font-black text-white">{{ number_format($totalPop ?? ($profil->total_penduduk ?? 28485), 0, ',', '.') }} <span class="text-xs font-semibold text-slate-300">Jiwa</span></div>
@@ -211,51 +198,6 @@
 <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-16">
 
     <!-- ========================================== -->
-    <!-- 3. MENGENAL CAMAT MALLUSETASI              -->
-    <!-- ========================================== -->
-    <section class="space-y-6">
-        <div data-aos="fade-down" data-aos-duration="700">
-            <div class="text-[11px] font-bold text-blue-600 uppercase tracking-widest mb-1">PROFIL PIMPINAN</div>
-            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-                Mengenal Camat Mallusetasi
-            </h2>
-            <p class="text-slate-500 text-sm mt-1">
-                Pimpinan yang berdedikasi dalam mengawal kemajuan dan transformasi pelayanan publik.
-            </p>
-        </div>
-
-        <div class="bg-white border border-slate-200 rounded-3xl p-6 sm:p-10 shadow-xs grid grid-cols-1 lg:grid-cols-12 gap-8 items-center" data-aos="fade-up" data-aos-duration="800">
-            <div class="lg:col-span-4 flex justify-center" data-aos="zoom-in" data-aos-duration="700" data-aos-delay="150">
-                <div class="w-60 h-72 rounded-3xl bg-[#D6E6F9] overflow-hidden shadow-sm relative flex items-center justify-center">
-                    @if(isset($profil) && $profil->foto_camat_url)
-                        <img src="{{ $profil->foto_camat_url }}" alt="{{ $profil->nama_camat ?? 'ANDI SANDY MULAPUTRA, S.E., M.M.' }}" class="w-full h-full object-cover">
-                    @else
-                        <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=600&q=80" alt="Camat Mallusetasi" class="w-full h-full object-cover">
-                    @endif
-                    <div class="absolute bottom-3 left-3 right-3 bg-[#0B2247]/90 text-white p-3 rounded-2xl backdrop-blur-xs text-center">
-                        <div class="font-bold text-xs">{{ $profil->nama_camat ?? 'ANDI SANDY MULAPUTRA, S.E., M.M.' }}</div>
-                        <div class="text-[10px] text-slate-300">Camat Mallusetasi</div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="lg:col-span-8 space-y-4 min-w-0" data-aos="fade-left" data-aos-duration="800" data-aos-delay="200">
-                <div class="text-[11px] font-bold text-blue-600 uppercase tracking-widest">KEPEMIMPINAN PEMERINTAHAN KECAMATAN</div>
-                <h3 class="text-2xl font-extrabold text-slate-900 tracking-tight break-words">
-                    Bersama Mewujudkan Pelayanan yang Responsif dan Terbuka
-                </h3>
-                <p class="text-slate-600 text-sm leading-relaxed italic break-words whitespace-pre-line">
-                    "{{ $profil->sambutan_camat ?? 'Pemerintah Kecamatan Mallusetasi berkomitmen menghadirkan inovasi digital yang memudahkan urusan warga tanpa mengabaikan nilai keramahan lokal. Setiap warga berhak mendapatkan perlakuan yang setara, cepat, dan transparan.' }}"
-                </p>
-                <div class="pt-4 border-t border-slate-100 text-xs text-slate-500 space-y-1">
-                    <div class="break-words"><span class="font-bold text-slate-700">Wilayah Tugas:</span> Kecamatan Mallusetasi, Kabupaten Barru</div>
-                    <div class="break-words"><span class="font-bold text-slate-700">Pimpinan:</span> {{ $profil->nama_camat ?? 'ANDI SANDY MULAPUTRA, S.E., M.M.' }} (Camat)</div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- ========================================== -->
     <!-- 4. STRUKTUR ORGANISASI KECAMATAN           -->
     <!-- (SESUAI BAGAN ORGANOGRAM RESMI)            -->
     <!-- ========================================== -->
@@ -268,8 +210,11 @@
         selectedOfficial: null,
         officialsData: {{ Js::from($officialsList) }},
         getImage(key, defaultImg) {
+            if (this.officialsData[key]?.photo_deleted) {
+                return '{{ asset('images/anonymous-avatar.png') }}';
+            }
             let img = this.officialsData[key]?.image;
-            if (!img) return defaultImg;
+            if (!img) return defaultImg || '{{ asset('images/anonymous-avatar.png') }}';
             if (img.startsWith('http://') || img.startsWith('https://')) return img;
             return '{{ asset('') }}' + img.replace(/^\/+/, '');
         },
@@ -278,7 +223,7 @@
             if (off) {
                 this.selectedOfficial = {
                     ...off,
-                    displayImage: this.getImage(key, off.image)
+                    displayImage: this.getImage(key, off.image || '{{ asset('images/anonymous-avatar.png') }}')
                 };
             } else {
                 this.selectedOfficial = null;
@@ -297,9 +242,6 @@
                 <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
                     Struktur Organisasi Kecamatan Mallusetasi
                 </h2>
-                <p class="text-slate-500 text-sm mt-1 max-w-2xl">
-                    Susunan kepemimpinan, pejabat struktural, sekretariat, dan kepala seksi pelayanan di lingkungan Pemerintah Kecamatan Mallusetasi, Kabupaten Barru.
-                </p>
             </div>
 
             <!-- View Switcher (Bagan vs Kartu) -->
@@ -552,7 +494,7 @@
                     <div class="flex items-start justify-between gap-4 pb-4 border-b border-slate-100 shrink-0">
                         <div class="flex items-center gap-3.5 min-w-0 flex-1">
                             <div class="w-14 h-16 rounded-2xl overflow-hidden border border-slate-200 shadow-xs shrink-0 bg-slate-100">
-                                <img :src="selectedOfficial?.image" :alt="selectedOfficial?.name" class="w-full h-full object-cover">
+                                <img :src="selectedOfficial?.displayImage || '{{ asset('images/anonymous-avatar.png') }}'" :alt="selectedOfficial?.name" class="w-full h-full object-cover">
                             </div>
                             <div class="min-w-0 flex-1 overflow-hidden">
                                 <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 uppercase tracking-wider mb-1 break-words" x-text="selectedOfficial?.role"></span>
@@ -636,8 +578,8 @@
                             <div class="text-[10px] text-slate-400 font-mono">Pemerintah Kabupaten Barru</div>
                         </div>
                     </div>
-                    <p class="text-xs text-slate-600 leading-relaxed pt-2 border-t border-slate-100 break-words whitespace-pre-line" x-text="officialsData.camat?.desc || 'Memimpin penyelenggaraan pemerintahan kecamatan, pengoordinasian ketentraman masyarakat, dan penandatanganan elektronik (TTE) perizinan.'">
-                        Memimpin penyelenggaraan pemerintahan kecamatan, pengoordinasian ketentraman masyarakat, dan penandatanganan elektronik (TTE) perizinan.
+                    <p class="text-xs text-slate-600 leading-relaxed pt-2 border-t border-slate-100 break-words whitespace-pre-line" x-text="officialsData.camat?.desc || 'Memimpin penyelenggaraan pemerintahan kecamatan, pengoordinasian ketentraman masyarakat, dan Tanda Tangan Elektronik Tanda Tangan Elektronik (Tanda Tangan Elektronik (TTE)) perizinan.'">
+                        Memimpin penyelenggaraan pemerintahan kecamatan, pengoordinasian ketentraman masyarakat, dan Tanda Tangan Elektronik Tanda Tangan Elektronik (Tanda Tangan Elektronik (TTE)) perizinan.
                     </p>
                 </div>
 
@@ -818,9 +760,6 @@
             <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
                 Visi & Misi Kecamatan
             </h2>
-            <p class="text-slate-500 text-sm mt-1">
-                Panduan cita-cita dan komitmen kerja pemerintah kecamatan dalam melayani masyarakat.
-            </p>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-stretch">
@@ -903,9 +842,6 @@
             <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
                 Sejarah Kecamatan Mallusetasi
             </h2>
-            <p class="text-slate-500 text-sm mt-1">
-                Kilas balik perjalanan historis dan pembentukan wilayah administratif Kecamatan Mallusetasi.
-            </p>
         </div>
 
         <div class="bg-white border border-slate-200 rounded-3xl p-5 sm:p-6 shadow-xs grid grid-cols-1 lg:grid-cols-12 gap-6 items-center" data-aos="fade-up" data-aos-duration="800">
@@ -1001,6 +937,9 @@
                 <div class="text-2xl font-black text-emerald-600 mt-1">{{ number_format($femaleCount, 0, ',', '.') }}</div>
                 <div class="text-[11px] text-slate-500 mt-0.5">Jiwa ({{ $femalePct }}%)</div>
             </div>
+        </div>
+        <div class="text-[11px] text-slate-400 text-right -mt-2">
+            Sumber: BPS Kabupaten Barru
         </div>
 
         <!-- Peta Interaktif Wilayah Kecamatan Mallusetasi -->
@@ -1268,7 +1207,7 @@
                             key: String(item.id),
                             title: item.name,
                             badge: item.type,
-                            metricLabel: 'Estimasi Penduduk',
+                            metricLabel: 'Penduduk',
                             metricValue: (typeof item.pop === 'number' ? item.pop.toLocaleString('id-ID') : item.pop) + ' Jiwa',
                             pct: item.pct,
                             color: item.color,
@@ -1361,12 +1300,11 @@
                 <div>
                     <span class="text-[11px] font-bold text-blue-600 uppercase tracking-widest">VISUALISASI DEMOGRAFI</span>
                     <h3 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight mt-0.5"
-                        x-text="viewMode === 'area' ? 'Diagram Lingkaran Persentase Luas Wilayah' : 'Diagram Lingkaran Estimasi Penduduk'">
-                        Diagram Lingkaran Estimasi Penduduk
+                        x-text="viewMode === 'area' ? 'Diagram Lingkaran Persentase Luas Wilayah' : 'Diagram Lingkaran Penduduk'">
+                        Diagram Lingkaran Penduduk
                     </h3>
-                    <p class="text-xs text-slate-500 mt-0.5"
-                       x-text="viewMode === 'area' ? 'Proporsi persentase luas wilayah 3 Kelurahan dan 5 Desa di Kecamatan Mallusetasi.' : 'Perbandingan proporsi demografi 3 Kelurahan dan 5 Desa di Kecamatan Mallusetasi.'">
-                        Perbandingan proporsi demografi 3 Kelurahan dan 5 Desa di Kecamatan Mallusetasi.
+                    <p class="text-xs text-slate-500 mt-0.5" x-show="viewMode === 'area'" x-cloak>
+                        Proporsi persentase luas wilayah 3 Kelurahan dan 5 Desa di Kecamatan Mallusetasi.
                     </p>
                 </div>
 
@@ -1413,7 +1351,7 @@
                         </div>
 
                         <!-- SVG Solid Pie Chart Mode: Jumlah Penduduk -->
-                        <svg x-show="viewMode === 'all'" viewBox="0 0 360 360" class="w-full h-full overflow-visible" role="img" aria-label="Diagram Lingkaran Estimasi Penduduk per Kelurahan dan Desa">
+                        <svg x-show="viewMode === 'all'" viewBox="0 0 360 360" class="w-full h-full overflow-visible" role="img" aria-label="Diagram Lingkaran Penduduk per Kelurahan dan Desa">
                             @foreach($chartItems ?? [] as $idx => $cItem)
                                 <g style="transform-origin: 180px 180px; transition: transform 760ms cubic-bezier(0.22, 1, 0.36, 1) {{ $idx * 65 }}ms, opacity 420ms ease {{ $idx * 55 }}ms;"
                                    :style="'transform-origin: 180px 180px; transition: transform 760ms cubic-bezier(0.22, 1, 0.36, 1) {{ $idx * 65 }}ms, opacity 420ms ease {{ $idx * 55 }}ms; transform: ' + (pieVisible ? 'scale(1) rotate(0deg)' : 'scale(0.32) rotate(-26deg)') + '; opacity: ' + (pieVisible ? '1' : '0') + ';'">
@@ -1599,7 +1537,7 @@
                     </div>
 
                     <div class="mt-4 text-[11px] text-slate-400 text-center space-y-1" x-show="viewMode !== 'area'">
-                        <div>Total Populasi: <strong class="text-slate-700">{{ number_format($totalPop ?? 25670, 0, ',', '.') }} Jiwa</strong> — Sumber: Data Agregat Kecamatan</div>
+                        <div>Total Populasi: <strong class="text-slate-700">{{ number_format($totalPop ?? 25670, 0, ',', '.') }} Jiwa</strong> — Sumber: BPS Kabupaten Barru</div>
                         <div class="text-[10px] text-slate-400" x-show="!selectedDetail">Klik sektor lingkaran di atas untuk melihat rincian data</div>
                     </div>
                     <div class="mt-4 text-[11px] text-slate-400 text-center space-y-1" x-show="viewMode === 'area'" x-cloak>
@@ -1864,6 +1802,9 @@
                     </div>
                 </div>
             </div>
+            <div class="text-[11px] text-slate-400 text-center mt-2">
+                Sumber: BPS Kabupaten Barru
+            </div>
         </div>
 
         <!-- Tabel 8 Desa / Kelurahan -->
@@ -1888,7 +1829,7 @@
                         <tr>
                             <th class="py-3 px-4 sm:px-6 whitespace-nowrap [overflow-wrap:normal] [word-break:normal]">Nama Wilayah</th>
                             <th class="py-3 px-3 sm:px-6 whitespace-nowrap [overflow-wrap:normal] [word-break:normal] w-28 sm:w-36">Status</th>
-                            <th class="py-3 px-3 sm:px-6 whitespace-nowrap [overflow-wrap:normal] [word-break:normal] w-32 sm:w-40">Estimasi Penduduk</th>
+                            <th class="py-3 px-3 sm:px-6 whitespace-nowrap [overflow-wrap:normal] [word-break:normal] w-32 sm:w-40">Penduduk</th>
                             <th class="py-3 px-4 sm:px-6 [overflow-wrap:normal] [word-break:normal]">Pimpinan Wilayah</th>
                         </tr>
                     </thead>
@@ -1976,7 +1917,7 @@
                     Pertanyaan yang Sering Diajukan (FAQ)
                 </h2>
                 <p class="text-slate-500 text-sm mt-1 max-w-2xl">
-                    Temukan jawaban resmi seputar alur pengajuan permohonan surat, legalitas TTE, persyaratan, dan layanan umum Kecamatan Mallusetasi.
+                    Temukan jawaban resmi seputar alur pengajuan permohonan surat, legalitas Tanda Tangan Elektronik (TTE), persyaratan, dan layanan umum Kecamatan Mallusetasi.
                 </p>
             </div>
             @if(isset($faqs) && $faqs->isNotEmpty())

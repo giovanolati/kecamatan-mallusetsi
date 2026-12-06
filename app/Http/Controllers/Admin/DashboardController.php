@@ -389,10 +389,12 @@ class DashboardController extends Controller
             });
         }
 
-        // Filter Status Verifikasi: 'terverifikasi', 'perlu_validasi' (serta alias 'verified', 'unverified')
+        // Filter Status Verifikasi: 'terverifikasi', 'perlu_validasi', 'perlu_perbaikan' (serta alias 'verified', 'unverified')
         if ($status = $request->input('status')) {
             if (in_array($status, ['terverifikasi', 'verified'], true)) {
                 $query->whereHas('masyarakat', fn ($sub) => $sub->where('status_verifikasi', 'terverifikasi'));
+            } elseif ($status === 'perlu_perbaikan') {
+                $query->whereHas('masyarakat', fn ($sub) => $sub->where('status_verifikasi', 'perlu_perbaikan'));
             } elseif (in_array($status, ['perlu_validasi', 'unverified'], true)) {
                 $query->where(function ($q) {
                     $q->whereHas('masyarakat', function ($sub) {
@@ -459,7 +461,8 @@ class DashboardController extends Controller
             'no_wa' => 'required|string|max:20',
             'desa_kelurahan' => 'required|string|max:100',
             'alamat' => 'required|string|max:500',
-            'status_verifikasi' => 'required|in:terverifikasi,perlu_validasi',
+            'status_verifikasi' => 'required|in:terverifikasi,perlu_validasi,perlu_perbaikan',
+            'catatan_verifikasi' => 'required_if:status_verifikasi,perlu_perbaikan|nullable|string|max:1000',
             'pekerjaan' => 'nullable|string|max:100',
         ], [
             'nama.required' => 'Nama lengkap warga wajib diisi.',
@@ -470,6 +473,7 @@ class DashboardController extends Controller
             'desa_kelurahan.required' => 'Wilayah desa/kelurahan wajib dipilih.',
             'no_wa.required' => 'Nomor WhatsApp wajib diisi.',
             'alamat.required' => 'Alamat lengkap wajib diisi.',
+            'catatan_verifikasi.required_if' => 'Keterangan perbaikan wajib diisi jika status Perlu Perbaikan dipilih.',
         ]);
 
         $email = !empty($validated['email']) ? $validated['email'] : ($validated['nik'] . '@warga.mallusetasi.go.id');
@@ -492,6 +496,9 @@ class DashboardController extends Controller
             'nik' => $validated['nik'],
             'status_verifikasi' => $validated['status_verifikasi'],
             'verified_at' => $validated['status_verifikasi'] === 'terverifikasi' ? now() : null,
+            'catatan_verifikasi' => $validated['status_verifikasi'] === 'perlu_perbaikan'
+                ? ($validated['catatan_verifikasi'] ?? null)
+                : null,
         ]);
 
         // Kirim notifikasi WhatsApp via Fonnte
@@ -535,7 +542,8 @@ class DashboardController extends Controller
             'no_wa' => 'required|string|max:20',
             'desa_kelurahan' => 'required|string|max:100',
             'alamat' => 'required|string|max:500',
-            'status_verifikasi' => 'required|in:terverifikasi,perlu_validasi',
+            'status_verifikasi' => 'required|in:terverifikasi,perlu_validasi,perlu_perbaikan',
+            'catatan_verifikasi' => 'required_if:status_verifikasi,perlu_perbaikan|nullable|string|max:1000',
             'pekerjaan' => 'nullable|string|max:100',
         ], [
             'nama.required' => 'Nama lengkap warga wajib diisi.',
@@ -546,6 +554,7 @@ class DashboardController extends Controller
             'desa_kelurahan.required' => 'Wilayah desa/kelurahan wajib dipilih.',
             'no_wa.required' => 'Nomor WhatsApp wajib diisi.',
             'alamat.required' => 'Alamat lengkap wajib diisi.',
+            'catatan_verifikasi.required_if' => 'Keterangan perbaikan wajib diisi jika status Perlu Perbaikan dipilih.',
         ]);
 
         $user->nama = $validated['nama'];
@@ -568,6 +577,9 @@ class DashboardController extends Controller
         $masyarakat->nik = $validated['nik'];
         $prevStatus = $masyarakat->status_verifikasi;
         $masyarakat->status_verifikasi = $validated['status_verifikasi'];
+        $masyarakat->catatan_verifikasi = $validated['status_verifikasi'] === 'perlu_perbaikan'
+            ? ($validated['catatan_verifikasi'] ?? null)
+            : null;
         if ($validated['status_verifikasi'] === 'terverifikasi' && $prevStatus !== 'terverifikasi') {
             $masyarakat->verified_at = now();
             $masyarakat->save();
@@ -576,7 +588,7 @@ class DashboardController extends Controller
             } catch (\Throwable $e) {
                 \Illuminate\Support\Facades\Log::warning('[Fonnte WA] Gagal kirim notifikasi verifikasi warga: ' . $e->getMessage());
             }
-        } elseif ($validated['status_verifikasi'] !== 'terverifikasi' && $prevStatus === 'terverifikasi') {
+        } elseif ($validated['status_verifikasi'] !== 'terverifikasi' && ($prevStatus === 'terverifikasi' || $validated['status_verifikasi'] === 'perlu_perbaikan')) {
             $masyarakat->verified_at = null;
             $masyarakat->save();
             try {
@@ -621,6 +633,7 @@ class DashboardController extends Controller
         } else {
             $masyarakat->status_verifikasi = 'terverifikasi';
             $masyarakat->verified_at = now();
+            $masyarakat->catatan_verifikasi = null;
             $masyarakat->save();
             $msg = 'Identitas dan akun warga ' . $user->nama . ' (NIK: ' . $masyarakat->nik . ') BERHASIL DIVERIFIKASI!';
             try {
@@ -631,6 +644,42 @@ class DashboardController extends Controller
         }
 
         return back()->with('success', $msg);
+    }
+
+    /**
+     * Tandai akun warga Perlu Perbaikan beserta keterangan apa yang harus diperbaiki
+     */
+    public function markCitizenNeedsRevision(Request $request, string $id): RedirectResponse
+    {
+        $validated = $request->validate([
+            'catatan_verifikasi' => 'required|string|max:1000',
+        ], [
+            'catatan_verifikasi.required' => 'Keterangan apa yang harus diperbaiki wajib diisi.',
+        ]);
+
+        $user = User::where('id_user', $id)->firstOrFail();
+
+        $masyarakat = $user->masyarakat;
+        if (! $masyarakat) {
+            $masyarakat = Masyarakat::create([
+                'user_id' => $user->id_user,
+                'nik' => '731102' . str_pad((string) rand(1000000000, 9999999999), 10, '0', STR_PAD_LEFT),
+                'status_verifikasi' => 'perlu_perbaikan',
+            ]);
+        }
+
+        $masyarakat->status_verifikasi = 'perlu_perbaikan';
+        $masyarakat->verified_at = null;
+        $masyarakat->catatan_verifikasi = trim($validated['catatan_verifikasi']);
+        $masyarakat->save();
+
+        try {
+            app(\App\Services\FonnteWhatsappService::class)->sendCitizenVerificationStatus($user, $masyarakat, false);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('[Fonnte WA] Gagal kirim notifikasi perlu perbaikan: ' . $e->getMessage());
+        }
+
+        return back()->with('success', 'Status akun warga ' . $user->nama . ' ditandai Perlu Perbaikan beserta keterangannya.');
     }
 
     /**
@@ -677,7 +726,11 @@ class DashboardController extends Controller
                     $c->no_wa ?? '-',
                     $c->email ?? $c->alamat_email,
                     $c->pekerjaan ?? '-',
-                    $c->masyarakat?->status_verifikasi === 'terverifikasi' ? 'Terverifikasi' : 'Perlu Validasi',
+                    match ($c->masyarakat?->status_verifikasi) {
+                        'terverifikasi' => 'Terverifikasi',
+                        'perlu_perbaikan' => 'Perlu Perbaikan',
+                        default => 'Perlu Validasi',
+                    },
                     $c->created_at ? $c->created_at->format('d/m/Y H:i') : '-',
                 ]);
             }
@@ -1142,7 +1195,7 @@ class DashboardController extends Controller
             'bsre_api_url' => ['required', 'url', 'max:255'],
             'bsre_cert_id' => ['required', 'string', 'max:100'],
             'qr_layout' => ['required', 'string', 'in:qr_text,qr_only,official_stamp'],
-            'tte_pin' => ['nullable', 'string', 'max:20'],
+            'tte_pin' => ['nullable', 'string', 'digits:6'],
             'tte_signature_image' => ['nullable', 'string'],
             'whatsapp_sender' => ['required', 'string', 'max:50'],
             'whatsapp_token' => ['required', 'string', 'max:255'],
@@ -1165,6 +1218,11 @@ class DashboardController extends Controller
             $validated['tte_signature_image'] = $profile->tte_signature_image;
         }
         $existing = $profile->settings;
+        if ($request->filled('tte_pin')) {
+            $validated['tte_pin'] = \Illuminate\Support\Facades\Hash::make($request->input('tte_pin'));
+        } else {
+            unset($validated['tte_pin']);
+        }
         if ($request->filled('smtp_app_password')) {
             $validated['smtp_app_password_enc'] = $mailConfig->encryptPassword($request->input('smtp_app_password'));
         }

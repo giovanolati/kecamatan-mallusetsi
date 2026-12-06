@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Berita;
 use App\Models\Post;
+use App\Models\Profile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -48,6 +49,7 @@ class NewsManageController extends Controller
         $categoriesCount = $categories->count();
 
         $posts = $query->latest('published_at')->latest('created_at')->paginate(12)->withQueryString();
+        $newsImageRatio = Profile::first()?->settings['news_image_ratio'] ?? '16:9';
 
         return view('admin.news.index', compact(
             'posts',
@@ -55,8 +57,26 @@ class NewsManageController extends Controller
             'publishedPosts',
             'draftPosts',
             'categories',
-            'categoriesCount'
+            'categoriesCount',
+            'newsImageRatio'
         ));
+    }
+
+    public function updateImageRatio(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'news_image_ratio' => ['required', 'in:16:9,4:3,3:2,1:1,21:9'],
+        ]);
+
+        $profile = Profile::first();
+        if ($profile) {
+            $settings = $profile->system_settings ?? [];
+            $settings['news_image_ratio'] = $validated['news_image_ratio'];
+            $profile->system_settings = $settings;
+            $profile->save();
+        }
+
+        return back()->with('success', "Rasio gambar berita berhasil diperbarui menjadi {$validated['news_image_ratio']}.");
     }
 
     public function create(): View
@@ -71,9 +91,9 @@ class NewsManageController extends Controller
             'category' => ['required', 'string', 'max:100'],
             'ringkasan' => ['nullable', 'string', 'max:500'],
             'content' => ['required', 'string'],
-            'thumbnail' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp,svg', 'max:3072'],
+            'thumbnail' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:3072'],
             'gambar_pendukung' => ['nullable', 'array'],
-            'gambar_pendukung.*' => ['nullable'],
+            'gambar_pendukung.*' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:3072'],
             'keterangan_gambar_pendukung' => ['nullable', 'array'],
             'keterangan_gambar_pendukung.*' => ['nullable', 'string', 'max:255'],
             'tanggal_kegiatan' => ['nullable', 'date'],
@@ -226,9 +246,9 @@ class NewsManageController extends Controller
             'category' => ['required', 'string', 'max:100'],
             'ringkasan' => ['nullable', 'string', 'max:500'],
             'content' => ['required', 'string'],
-            'thumbnail' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp,svg', 'max:3072'],
+            'thumbnail' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:3072'],
             'gambar_pendukung' => ['nullable', 'array'],
-            'gambar_pendukung.*' => ['nullable'],
+            'gambar_pendukung.*' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:3072'],
             'keterangan_gambar_pendukung' => ['nullable', 'array'],
             'keterangan_gambar_pendukung.*' => ['nullable', 'string', 'max:255'],
             'tanggal_kegiatan' => ['nullable', 'date'],

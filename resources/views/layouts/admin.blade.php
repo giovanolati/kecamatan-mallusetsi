@@ -238,7 +238,7 @@
                         <span :class="sidebarCollapsed ? 'lg:hidden' : 'inline'">Pengajuan Surat</span>
                     </a>
 
-                    <!-- Tanda Tangan Elektronik (TTE) -->
+                    <!-- __PH_0__ -->
                     <a 
                         href="{{ route('admin.tte.index') }}" 
                         class="flex items-center gap-3 px-3.5 py-3 rounded-xl transition-all duration-150 {{ request()->routeIs('admin.tte.*') ? 'bg-blue-600 text-white font-bold shadow-md shadow-blue-600/30' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}"
@@ -535,7 +535,7 @@
                         menus: [
                             { title: 'Dashboard Admin', subtitle: 'Ringkasan & statistik utama', url: '{{ route('admin.dashboard') }}', icon: 'fa-solid fa-table-cells-large' },
                             { title: 'Pengajuan Surat', subtitle: 'Kelola permohonan & loket surat', url: '{{ route('admin.letters.index') }}', icon: 'fa-regular fa-file-lines' },
-                            { title: 'Tanda Tangan Elektronik (TTE)', subtitle: 'Pengesahan & verifikasi QR TTE', url: '{{ route('admin.tte.index') }}', icon: 'fa-solid fa-stamp' },
+                            { title: 'Tanda Tangan Elektronik (TTE)', subtitle: 'Pengesahan & verifikasi QR Tanda Tangan Elektronik (TTE)', url: '{{ route('admin.tte.index') }}', icon: 'fa-solid fa-stamp' },
                             { title: 'Pengaduan Masyarakat', subtitle: 'Aspirasi & laporan warga', url: '{{ route('admin.complaints.index') }}', icon: 'fa-regular fa-comment-dots' },
                             { title: 'Data Masyarakat', subtitle: 'Direktori penduduk & akun warga', url: '{{ route('admin.citizens') }}', icon: 'fa-solid fa-user-group' },
                             { title: 'Profil Instansi', subtitle: 'Visi misi, SOTK, & demografi', url: '{{ route('admin.profile.edit') }}', icon: 'fa-solid fa-landmark' },
@@ -546,7 +546,7 @@
                             { title: 'FAQ & Informasi', subtitle: 'Pusat bantuan & tanya jawab', url: '{{ route('admin.faq') }}', icon: 'fa-regular fa-circle-question' },
                             { title: 'Laporan & Statistik', subtitle: 'Analitik layanan kecamatan', url: '{{ route('admin.reports') }}', icon: 'fa-solid fa-chart-column' },
                             { title: 'Log Aktivitas', subtitle: 'Audit trail & riwayat sistem', url: '{{ route('admin.logs') }}', icon: 'fa-solid fa-clock-rotate-left' },
-                            { title: 'Pengaturan Sistem', subtitle: 'Konfigurasi TTE, WhatsApp & portal', url: '{{ route('admin.settings') }}', icon: 'fa-solid fa-gear' },
+                            { title: 'Pengaturan Sistem', subtitle: 'Konfigurasi Tanda Tangan Elektronik (TTE), WhatsApp & portal', url: '{{ route('admin.settings') }}', icon: 'fa-solid fa-gear' },
                         ],
                         get matchedMenus() {
                             const s = this.q.trim().toLowerCase();

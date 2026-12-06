@@ -1,8 +1,8 @@
 @extends('layouts.public')
 
 @section('title', 'Verifikasi Keabsahan Tanda Tangan Elektronik - Kecamatan Mallusetasi')
-@section('meta_description', 'Portal verifikasi keabsahan dan integritas dokumen surat resmi yang ditandatangani secara elektronik (TTE) oleh Camat Mallusetasi, Kabupaten Barru.')
-@section('meta_keywords', 'Verifikasi TTE, Tanda Tangan Elektronik Kecamatan Mallusetasi, Validasi Dokumen Resmi Barru, Cek Keaslian Surat QR')
+@section('meta_description', 'Portal verifikasi keabsahan dan integritas dokumen surat resmi yang menggunakan Tanda Tangan Elektronik Tanda Tangan Elektronik (Tanda Tangan Elektronik (TTE)) oleh Camat Mallusetasi, Kabupaten Barru.')
+@section('meta_keywords', 'Verifikasi Tanda Tangan Elektronik (TTE), Tanda Tangan Elektronik Kecamatan Mallusetasi, Validasi Dokumen Resmi Barru, Cek Keaslian Surat QR')
 @section('meta_robots', 'noindex, nofollow')
 @section('no_nav_footer', true)
 
@@ -166,7 +166,7 @@
                         Dokumen Tidak Terverifikasi
                     </h1>
                     <p class="text-xs sm:text-sm text-slate-200 max-w-lg mx-auto leading-relaxed">
-                        ID TTE atau Nilai Hash <code class="bg-white/10 border border-white/20 px-2 py-0.5 rounded text-sky-200 font-mono">{{ $hash }}</code> tidak ditemukan dalam basis data resmi persuratan Kecamatan Mallusetasi. Waspada terhadap indikasi dokumen palsu atau tidak resmi.
+                        ID Tanda Tangan Elektronik (TTE) atau Nilai Hash <code class="bg-white/10 border border-white/20 px-2 py-0.5 rounded text-sky-200 font-mono">{{ $hash }}</code> tidak ditemukan dalam basis data resmi persuratan Kecamatan Mallusetasi. Waspada terhadap indikasi dokumen palsu atau tidak resmi.
                     </p>
                 </div>
             </div>
@@ -229,28 +229,28 @@
                     </div>
                 </div>
 
-                <!-- Nilai Hash SHA-256 (Integritas Dokumen) -->
+                <!-- Nilai Hash (Integritas Dokumen) -->
                 <div class="space-y-3 pt-2">
                     <div class="text-[11px] font-extrabold text-blue-700 tracking-wider border-b border-slate-200 pb-3 flex items-center gap-2">
                         <i class="fa-solid fa-fingerprint text-blue-600 text-sm"></i>
                         <span>Nilai Hash</span>
                     </div>
 
-                    <div class="p-5 rounded-2xl bg-slate-900 text-white space-y-2.5 shadow-inner">
+                    <div class="p-5 rounded-2xl bg-white border border-slate-200 text-slate-800 space-y-2.5 shadow-xs">
                         <div class="flex items-center justify-between text-xs">
-                            <span class="text-amber-400 font-bold flex items-center gap-2">
-                                <i class="fa-solid fa-fingerprint text-base"></i> Nilai Hash SHA-256 Integritas Naskah:
+                            <span class="text-slate-800 font-bold flex items-center gap-2">
+                                <i class="fa-solid fa-fingerprint text-base text-blue-600"></i> Nilai Hash Integritas Naskah:
                             </span>
-                            <button type="button" onclick="navigator.clipboard.writeText('{{ $sha256Hash }}'); window.showFloatingAlert?.('success', 'Nilai Hash SHA-256 berhasil disalin ke clipboard!', 'Berhasil Disalin');" class="text-slate-300 hover:text-white text-[11px] font-medium inline-flex items-center gap-1 transition-colors bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-700 cursor-pointer">
+                            <button type="button" onclick="navigator.clipboard.writeText('{{ $sha256Hash }}'); window.showFloatingAlert?.('success', 'Nilai Hash berhasil disalin ke clipboard!', 'Berhasil Disalin');" class="text-slate-600 hover:text-slate-900 text-[11px] font-medium inline-flex items-center gap-1 transition-colors bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg border border-slate-200 cursor-pointer">
                                 <i class="fa-regular fa-copy"></i> Salin Hash
                             </button>
                         </div>
-                        <div class="font-mono text-xs text-emerald-400 break-all select-all leading-relaxed p-3 bg-slate-950/80 rounded-xl border border-slate-800">
+                        <div class="font-mono text-xs text-emerald-700 break-all select-all leading-relaxed p-3 bg-slate-50 rounded-xl border border-slate-200">
                             {{ $sha256Hash }}
                         </div>
-                        <div class="text-[11px] text-slate-400 leading-normal flex items-start gap-1.5 pt-1">
-                            <i class="fa-solid fa-circle-info text-sky-400 mt-0.5"></i>
-                            <span>Nilai hash di atas dihitung bit-demi-bit dari berkas PDF dokumen menggunakan algoritma kriptografi SHA-256. Setiap perubahan sekecil apa pun pada dokumen akan mengubah nilai hash ini secara total.</span>
+                        <div class="text-[11px] text-slate-500 leading-normal flex items-start gap-1.5 pt-1">
+                            <i class="fa-solid fa-circle-info text-blue-500 mt-0.5"></i>
+                            <span>Nilai hash di atas dihitung bit-demi-bit langsung dari berkas PDF dokumen resmi. Setiap perubahan sekecil apa pun pada dokumen akan mengubah nilai hash ini secara total.</span>
                         </div>
                     </div>
                 </div>
@@ -293,7 +293,7 @@
                     </div>
 
                     <p class="text-[11px] text-slate-600 leading-relaxed">
-                        Unggah berkas PDF surat untuk menguji keasliannya secara langsung melalui pencocokan nilai hash SHA-256 resmi.
+                        Unggah berkas PDF surat untuk menguji keasliannya secara langsung melalui pencocokan nilai hash resmi.
                     </p>
 
                     <!-- Form Upload / Drag & Drop -->
@@ -342,11 +342,11 @@
                         <!-- Box Hash Comparison -->
                         <div class="space-y-2 pt-2 border-t border-slate-200/60 font-mono text-[11px]">
                             <div>
-                                <span class="text-slate-500 font-sans block text-[10px] font-bold">SHA-256 Berkas yang Anda Unggah:</span>
+                                <span class="text-slate-500 font-sans block text-[10px] font-bold">Nilai Hash Berkas yang Anda Unggah:</span>
                                 <div id="resUploadedHash" class="p-2 rounded-lg bg-slate-100 text-slate-800 break-all select-all border border-slate-200"></div>
                             </div>
                             <div id="resRecordedHashContainer">
-                                <span class="text-slate-500 font-sans block text-[10px] font-bold">SHA-256 Dokumen Sah Terdaftar:</span>
+                                <span class="text-slate-500 font-sans block text-[10px] font-bold">Nilai Hash Dokumen Sah Terdaftar:</span>
                                 <div id="resRecordedHash" class="p-2 rounded-lg bg-slate-100 text-slate-800 break-all select-all border border-slate-200"></div>
                             </div>
                         </div>
@@ -368,7 +368,7 @@
 
     <!-- Minimal Standalone Footer Note -->
     <p class="text-center text-xs text-slate-400">
-        &copy; {{ date('Y') }} Pemerintah Kecamatan Mallusetasi, Kabupaten Barru - Layanan Verifikasi TTE Resmi
+        &copy; {{ date('Y') }} Pemerintah Kecamatan Mallusetasi, Kabupaten Barru - Layanan Verifikasi Tanda Tangan Elektronik (TTE) Resmi
     </p>
 
     </div>
@@ -428,7 +428,12 @@ document.addEventListener('DOMContentLoaded', function () {
                 fileInput.value = '';
                 return;
             }
-            selectedFileName.innerHTML = `<span class="font-bold text-blue-700">${file.name}</span> (${(file.size / 1024).toFixed(1)} KB)`;
+            selectedFileName.textContent = '';
+            const nameSpan = document.createElement('span');
+            nameSpan.className = 'font-bold text-blue-700';
+            nameSpan.textContent = file.name;
+            selectedFileName.appendChild(nameSpan);
+            selectedFileName.appendChild(document.createTextNode(` (${(file.size / 1024).toFixed(1)} KB)`));
         }
     }
 
@@ -471,12 +476,16 @@ document.addEventListener('DOMContentLoaded', function () {
     function showResult(data) {
         resultBox.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-900', 'bg-rose-50', 'border-rose-200', 'text-rose-900', 'bg-amber-50', 'border-amber-200', 'text-amber-900');
 
-        resUploadedHash.textContent = data.uploaded_hash || '-';
-        if (data.recorded_hash) {
-            resRecordedContainer.classList.remove('hidden');
-            resRecordedHash.textContent = data.recorded_hash;
-        } else {
-            resRecordedContainer.classList.add('hidden');
+        if (typeof resUploadedHash !== 'undefined' && resUploadedHash) {
+            resUploadedHash.textContent = data.uploaded_hash || '-';
+        }
+        if (typeof resRecordedContainer !== 'undefined' && resRecordedContainer && typeof resRecordedHash !== 'undefined' && resRecordedHash) {
+            if (data.recorded_hash) {
+                resRecordedContainer.classList.remove('hidden');
+                resRecordedHash.textContent = data.recorded_hash;
+            } else {
+                resRecordedContainer.classList.add('hidden');
+            }
         }
 
         if (data.is_valid) {

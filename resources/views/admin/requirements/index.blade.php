@@ -156,7 +156,7 @@
                         <td class="py-4 px-5">
                             <span class="inline-flex items-center gap-1 font-semibold text-emerald-700 text-[11px]">
                                 <i class="fa-solid fa-qrcode text-xs"></i>
-                                <span>PDF TTE Elektronik</span>
+                                <span>PDF Tanda Tangan Elektronik (TTE) Elektronik</span>
                             </span>
                         </td>
                         <td class="py-4 px-5">
@@ -194,7 +194,7 @@
                         <td class="py-4 px-5">
                             <span class="inline-flex items-center gap-1 font-semibold text-emerald-700 text-[11px]">
                                 <i class="fa-solid fa-qrcode text-xs"></i>
-                                <span>PDF TTE Elektronik</span>
+                                <span>PDF Tanda Tangan Elektronik (TTE) Elektronik</span>
                             </span>
                         </td>
                         <td class="py-4 px-5">
@@ -259,7 +259,7 @@
                     <div>
                         <label class="block font-bold text-slate-700 mb-1">Legalisasi Dokumen</label>
                         <select class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-[#F8FAFD]">
-                            <option>PDF TTE Elektronik (QR Code)</option>
+                            <option>PDF Tanda Tangan Elektronik (TTE) Elektronik (QR Code)</option>
                             <option>Tanda Tangan Basah Manual</option>
                         </select>
                     </div>

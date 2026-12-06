@@ -40,87 +40,152 @@
 @section('content')
 
 @php
-    $heroBg = ($profil->hero_slides_data[0]['image_url'] ?? ($profile->hero_slides_data[0]['image_url'] ?? null)) 
-        ?: asset('images/hero/kantor-camat.jpg');
+    $heroNewsCollection = collect($beritaList->items() ?? []);
+    if ($heroNewsCollection->isEmpty() && isset($latestBerita) && $latestBerita) {
+        $heroNewsCollection = collect([$latestBerita]);
+    }
+    $heroSlides = $heroNewsCollection->map(function ($item) {
+        $excerptSource = trim(preg_replace('/\s+/', ' ', strip_tags($item->isi ?: $item->ringkasan)));
+        return [
+            'title' => $item->judul ?: 'Berita & Kegiatan Kecamatan Mallusetasi',
+            'excerpt' => \Illuminate\Support\Str::limit($excerptSource, 150, '...'),
+            'image' => $item->gambar_url,
+            'url' => route('news.show', $item->slug),
+        ];
+    })->values();
+
+    if ($heroSlides->isEmpty()) {
+        $fallbackImg = ($profil->hero_slides_data[0]['image_url'] ?? ($profile->hero_slides_data[0]['image_url'] ?? null))
+            ?: asset('images/hero/kantor-camat.jpg');
+        $heroSlides = collect([[
+            'title' => 'Berita & Kegiatan Kecamatan Mallusetasi',
+            'excerpt' => 'Ikuti kabar terbaru, agenda pemerintahan, dan informasi pelayanan publik resmi dari Kecamatan Mallusetasi...',
+            'image' => $fallbackImg,
+            'url' => null,
+        ]]);
+    }
+    $newsRatioClass = \App\Models\Profile::newsImageRatioClass();
 @endphp
 
 <!-- ========================================== -->
-<!-- 1. HERO SECTION (FOTO KANTOR KECAMATAN DI BELAKANG CARD) -->
+<!-- 1. BANNER BERITA TERBARU (PENGGANTI HERO)  -->
 <!-- ========================================== -->
-<section class="relative w-full overflow-hidden bg-[#030D1B] pt-10 sm:pt-14 lg:pt-16 pb-16 sm:pb-20 lg:pb-24">
-    <!-- Foto Kantor Kecamatan di Belakang Card (Full Width Sesuai Laman Profil) -->
-    <div 
-        class="absolute inset-0 z-0 bg-cover bg-center pointer-events-none transform scale-105 transition-transform duration-1000"
-        style="background-image: url('{{ $heroBg }}');"
-    ></div>
-
-    <!-- Gradient Vignette Sesuai Hero Profil (Transparan Elegan agar Foto Terlihat Alami) -->
-    <div class="absolute inset-0 z-0 bg-gradient-to-r from-[#030D1B]/85 via-[#071D3E]/55 to-[#030D1B]/80 pointer-events-none"></div>
-    <div class="absolute inset-0 z-0 bg-gradient-to-b from-[#030D1B]/50 via-transparent to-transparent pointer-events-none"></div>
-
-    <!-- Ambient Glow Sudut Sesuai Hero Profil -->
-    <div class="absolute -top-32 -left-32 w-80 h-80 bg-blue-600/20 rounded-full blur-3xl pointer-events-none"></div>
-    <div class="absolute -bottom-32 -right-32 w-80 h-80 bg-sky-400/15 rounded-full blur-3xl pointer-events-none"></div>
-
-    <!-- Container Utama: Card Glassmorphism Lebih Bening di Atas Foto Kantor Kecamatan -->
-    <div class="relative z-20 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div 
-            class="backdrop-blur-2xl bg-white/[0.06] hover:bg-white/[0.09] border border-white/20 sm:border-white/25 rounded-3xl sm:rounded-[32px] p-6 sm:p-10 lg:p-12 text-white shadow-2xl relative overflow-hidden transition-all duration-500"
-            data-aos="fade-down" 
-            data-aos-duration="800"
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8">
+    <div
+        x-data="{
+            current: 0,
+            total: {{ $heroSlides->count() }},
+            isPaused: false,
+            timer: null,
+            init() {
+                if (this.total > 1) {
+                    this.startAuto();
+                }
+            },
+            startAuto() {
+                this.stopAuto();
+                this.timer = setInterval(() => {
+                    if (!this.isPaused) {
+                        this.next();
+                    }
+                }, 4500);
+            },
+            stopAuto() {
+                if (this.timer) {
+                    clearInterval(this.timer);
+                    this.timer = null;
+                }
+            },
+            next() {
+                this.current = (this.current + 1) % this.total;
+            },
+            prev() {
+                this.current = (this.current - 1 + this.total) % this.total;
+            },
+            goTo(idx) {
+                this.current = idx;
+                if (this.total > 1) {
+                    this.startAuto();
+                }
+            }
+        }"
+        @mouseenter="isPaused = true"
+        @mouseleave="isPaused = false"
+        class="relative w-full {{ $newsRatioClass }} max-h-[540px] rounded-2xl sm:rounded-3xl overflow-hidden shadow-lg group bg-slate-900"
+        data-aos="fade-down"
+        data-aos-duration="700"
+    >
+        <!-- Track Horizontal Pergantian Berita -->
+        <div
+            class="flex h-full transition-transform duration-700 ease-out"
+            :style="'transform: translateX(-' + (current * 100) + '%)'"
         >
-            <!-- Glare Sheen Line Atas (Ciri Khas Glassmorphism Beranda & Profil) -->
-            <div class="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-white/50 to-transparent z-10 pointer-events-none"></div>
+            @foreach($heroSlides as $slide)
+                @if($slide['url'])
+                    <a href="{{ $slide['url'] }}" class="w-full h-full shrink-0 relative block">
+                @else
+                    <div class="w-full h-full shrink-0 relative block">
+                @endif
+                    <img
+                        src="{{ $slide['image'] }}"
+                        alt="{{ $slide['title'] }}"
+                        class="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-700"
+                    >
 
-            <div class="space-y-4 sm:space-y-5 max-w-3xl relative z-10">
-                <!-- Breadcrumbs Glass Badge (Sesuai Style Pill Profil) -->
-                <div>
-                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-[11px] font-bold text-sky-300 shadow-xs">
-                        <a href="{{ route('home') }}" class="hover:text-white transition-colors flex items-center gap-1.5">
-                            <i class="fa-solid fa-house text-[10px]"></i>
-                            <span>BERANDA</span>
-                        </a>
-                        <span class="text-white/40">/</span>
-                        <span class="text-sky-300 font-extrabold tracking-wider">BERITA</span>
+                    <!-- Gradasi halus bawah agar teks transparan tetap terbaca -->
+                    <div class="absolute inset-0 bg-gradient-to-t from-[#030D1B]/85 via-[#030D1B]/25 to-transparent pointer-events-none"></div>
+
+                    <!-- Judul & Deskripsi Asli Berita di Kiri Bawah -->
+                    <div class="absolute bottom-6 left-5 right-5 sm:bottom-8 sm:left-8 sm:right-24 sm:max-w-2xl z-10 space-y-1.5">
+                        <h1 class="text-lg sm:text-2xl lg:text-3xl font-extrabold text-white/95 tracking-tight leading-snug line-clamp-2 drop-shadow-md">
+                            {{ $slide['title'] }}
+                        </h1>
+                        <p class="text-xs sm:text-sm text-white/80 leading-relaxed line-clamp-2 drop-shadow-sm">
+                            {{ $slide['excerpt'] }}
+                        </p>
                     </div>
-                </div>
-
-                <!-- Headline -->
-                <h1 class="text-3xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight leading-[1.15] drop-shadow-md">
-                    Berita & Kegiatan<br>
-                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-white via-sky-200 to-sky-300">Kecamatan Mallusetasi</span>
-                </h1>
-
-                <!-- Deskripsi Subjudul -->
-                <p class="text-slate-200 text-sm sm:text-base leading-relaxed max-w-2xl font-normal drop-shadow-sm">
-                    Ikuti kabar terbaru, agenda pemerintahan, kegiatan masyarakat, serta informasi pelayanan publik resmi dari Kecamatan Mallusetasi.
-                </p>
-
-                <!-- Badges Informasi (Glassmorphism Pills Sesuai Profil) -->
-                <div class="pt-2 flex flex-wrap items-center gap-2.5">
-                    <span class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600/85 hover:bg-blue-600 text-white font-bold text-xs shadow-md shadow-blue-900/30 backdrop-blur-md border border-white/20 transition-all cursor-default">
-                        <i class="fa-solid fa-bullhorn text-sky-200 text-xs"></i>
-                        <span>Informasi & Aktivitas</span>
-                    </span>
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/15 text-xs font-semibold text-slate-100 shadow-xs">
-                        <i class="fa-solid fa-newspaper text-sky-300 text-xs"></i>
-                        <span>Warta Resmi Wilayah</span>
-                    </span>
-                    <span class="inline-flex w-full sm:w-auto justify-center items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/15 text-xs font-semibold text-slate-100 shadow-xs">
-                        <i class="fa-solid fa-shield-check text-emerald-300 text-xs"></i>
-                        <span>Terverifikasi</span>
-                    </span>
-                </div>
-            </div>
+                @if($slide['url'])
+                    </a>
+                @else
+                    </div>
+                @endif
+            @endforeach
         </div>
-    </div>
 
-    <!-- ========================================== -->
-    <!-- TRANSISI PUDAR HALUS KE BACKGROUND TERANG  -->
-    <!-- ========================================== -->
-    <div class="absolute bottom-0 inset-x-0 h-32 sm:h-44 lg:h-52 bg-gradient-to-t from-[#F8FAFC] via-[#F8FAFC]/75 to-transparent pointer-events-none z-10"></div>
-    <div class="absolute bottom-0 inset-x-0 h-14 sm:h-20 bg-gradient-to-t from-[#F8FAFC] to-transparent pointer-events-none z-10"></div>
-</section>
+        @if($heroSlides->count() > 1)
+            <!-- Tombol Navigasi Kiri & Kanan -->
+            <button
+                type="button"
+                @click.prevent.stop="prev(); startAuto();"
+                class="absolute left-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-black/45 hover:bg-black/75 text-white flex items-center justify-center backdrop-blur-md transition-all opacity-80 sm:opacity-0 group-hover:opacity-100 cursor-pointer shadow-md"
+                aria-label="Berita Sebelumnya"
+            >
+                <i class="fa-solid fa-chevron-left text-xs"></i>
+            </button>
+            <button
+                type="button"
+                @click.prevent.stop="next(); startAuto();"
+                class="absolute right-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-black/45 hover:bg-black/75 text-white flex items-center justify-center backdrop-blur-md transition-all opacity-80 sm:opacity-0 group-hover:opacity-100 cursor-pointer shadow-md"
+                aria-label="Berita Berikutnya"
+            >
+                <i class="fa-solid fa-chevron-right text-xs"></i>
+            </button>
+
+            <!-- Indikator Dots -->
+            <div class="absolute bottom-4 right-5 sm:bottom-7 sm:right-8 z-20 flex items-center gap-1.5">
+                @foreach($heroSlides as $sIdx => $slide)
+                    <button
+                        type="button"
+                        @click.prevent.stop="goTo({{ $sIdx }})"
+                        class="h-1.5 rounded-full transition-all cursor-pointer"
+                        :class="current === {{ $sIdx }} ? 'w-6 bg-sky-400' : 'w-1.5 bg-white/50 hover:bg-white/80'"
+                        aria-label="Berita {{ $sIdx + 1 }}"
+                    ></button>
+                @endforeach
+            </div>
+        @endif
+    </div>
+</div>
 
 <!-- ========================================== -->
 <!-- 2. DAFTAR BERITA TERBARU (6 KARTU GRID)   -->
@@ -133,9 +198,6 @@
                 <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
                     Berita & Pengumuman Terbaru
                 </h2>
-                <p class="text-slate-500 text-sm mt-1">
-                    Kabar terverifikasi mengenai kegiatan, program pemerintahan, dan informasi pelayanan Kecamatan Mallusetasi.
-                </p>
             </div>
 
             <!-- Form Pencarian Publik -->
@@ -185,14 +247,8 @@
                 @foreach($beritaList as $index => $item)
                     <article class="bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between" data-aos="fade-up" data-aos-delay="{{ ($index + 1) * 80 }}">
                         <div>
-                            <div class="h-52 bg-slate-200 overflow-hidden relative">
+                            <div class="{{ $newsRatioClass }} bg-slate-200 overflow-hidden relative">
                                 <img src="{{ $item->gambar_url }}" alt="{{ $item->judul }}" class="w-full h-full object-cover">
-                                @if($item->has_supporting_images)
-                                    <span class="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#071325]/85 backdrop-blur-md text-white text-[11px] font-bold border border-white/20 shadow-md">
-                                        <i class="fa-solid fa-images text-sky-400"></i>
-                                        <span>{{ $item->total_foto }} Foto</span>
-                                    </span>
-                                @endif
                             </div>
                             <div class="p-6 space-y-3">
                                 <div class="flex items-center gap-2">
@@ -204,12 +260,20 @@
                                 <h3 class="font-extrabold text-slate-900 text-base leading-snug hover:text-blue-600 transition-colors">
                                     <a href="{{ route('news.show', $item->slug) }}">{{ $item->judul }}</a>
                                 </h3>
-                                <p class="text-slate-500 text-xs leading-relaxed line-clamp-3">
-                                    {{ $item->ringkasan }}
+                                @php
+                                    $cardExcerptSource = trim(preg_replace('/\s+/', ' ', strip_tags($item->isi ?: $item->ringkasan)));
+                                    $cardExcerpt = \Illuminate\Support\Str::limit($cardExcerptSource, 140, '...');
+                                @endphp
+                                <p class="text-slate-500 text-xs leading-relaxed">
+                                    {{ $cardExcerpt }}
                                 </p>
                             </div>
                         </div>
-                        <div class="p-6 pt-0">
+                        <div class="p-6 pt-0 space-y-2.5">
+                            <div class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-400">
+                                <i class="fa-regular fa-eye text-xs" aria-hidden="true"></i>
+                                <span>{{ number_format((int) ($item->views ?? 0), 0, ',', '.') }} kali dilihat</span>
+                            </div>
                             <a href="{{ route('news.show', $item->slug) }}" class="text-xs font-bold text-blue-600 hover:text-blue-700 inline-flex items-center gap-1">
                                 Baca Selengkapnya &rarr;
                             </a>

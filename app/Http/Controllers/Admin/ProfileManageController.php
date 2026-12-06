@@ -84,6 +84,9 @@ class ProfileManageController extends Controller
             $profile = new Profile();
         }
 
+        $oldCamatName = $profile->camat_name;
+        $oldSekcamName = $profile->sekcam_name;
+
         $missionText = $validated['mission'] ?? $profile->mission;
         if ($request->has('mission_items') && is_array($request->input('mission_items'))) {
             $filtered = array_filter(array_map('trim', $request->input('mission_items')));
@@ -172,11 +175,45 @@ class ProfileManageController extends Controller
                     $currentOfficials[$key]['duties'] = array_values(array_filter(array_map('trim', $lines)));
                 }
 
-                if ($key === 'camat' && !empty($offData['name'])) {
-                    $profile->camat_name = $offData['name'];
+                if ($key === 'camat') {
+                    if (!empty($validated['camat_name']) && $validated['camat_name'] !== $oldCamatName) {
+                        $currentOfficials['camat']['name'] = $validated['camat_name'];
+                        $profile->camat_name = $validated['camat_name'];
+                    } elseif (!empty($offData['name'])) {
+                        $profile->camat_name = $offData['name'];
+                    }
                 }
-                if ($key === 'sekcam' && !empty($offData['name'])) {
-                    $profile->sekcam_name = $offData['name'];
+                if ($key === 'sekcam') {
+                    if (!empty($validated['sekcam_name']) && $validated['sekcam_name'] !== $oldSekcamName) {
+                        $currentOfficials['sekcam']['name'] = $validated['sekcam_name'];
+                        $profile->sekcam_name = $validated['sekcam_name'];
+                    } elseif (!empty($offData['name'])) {
+                        $profile->sekcam_name = $offData['name'];
+                    }
+                }
+            }
+        }
+
+        // Hapus foto pejabat SOTK jika ditandai dihapus oleh admin (menjadi foto anonymous)
+        $deleteOfficialPhotos = $request->input('delete_official_photos', []);
+        if (is_array($deleteOfficialPhotos)) {
+            foreach ($deleteOfficialPhotos as $key => $flag) {
+                if ((string) $flag === '1') {
+                    $oldImg = $currentOfficials[$key]['image'] ?? null;
+                    if (!empty($oldImg) && !str_starts_with($oldImg, 'http') && file_exists(public_path($oldImg))) {
+                        @unlink(public_path($oldImg));
+                    }
+                    if (!isset($currentOfficials[$key])) {
+                        $currentOfficials[$key] = [];
+                    }
+                    $currentOfficials[$key]['image'] = null;
+                    $currentOfficials[$key]['photo_deleted'] = true;
+                    if ($key === 'camat') {
+                        if (!empty($profile->camat_photo) && file_exists(public_path($profile->camat_photo))) {
+                            @unlink(public_path($profile->camat_photo));
+                        }
+                        $profile->camat_photo = null;
+                    }
                 }
             }
         }
@@ -189,14 +226,16 @@ class ProfileManageController extends Controller
             }
 
             foreach ($request->file('official_photos') as $key => $file) {
-                if ($file && $file->isValid()) {
-                    $filename = $key . '_' . time() . '.' . $file->getClientOriginalExtension();
+                $safeKey = preg_replace('/[^a-zA-Z0-9_-]/', '', (string) $key);
+                if ($safeKey !== '' && $file && $file->isValid()) {
+                    $filename = $safeKey . '_' . time() . '.' . $file->extension();
                     $file->move($destinationPath, $filename);
                     $webPath = 'uploads/officials/' . $filename;
-                    if (!isset($currentOfficials[$key])) {
-                        $currentOfficials[$key] = [];
+                    if (!isset($currentOfficials[$safeKey])) {
+                        $currentOfficials[$safeKey] = [];
                     }
-                    $currentOfficials[$key]['image'] = $webPath;
+                    $currentOfficials[$safeKey]['image'] = $webPath;
+                    $currentOfficials[$safeKey]['photo_deleted'] = false;
                 }
             }
         }
@@ -220,6 +259,7 @@ class ProfileManageController extends Controller
                     $currentOfficials['camat'] = [];
                 }
                 $currentOfficials['camat']['image'] = $profile->camat_photo;
+                $currentOfficials['camat']['photo_deleted'] = false;
             }
         }
 

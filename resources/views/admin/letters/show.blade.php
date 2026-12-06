@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Detail Permohonan & Approval TTE - ' . ($letter->tracking_code ?? 'MLS-202611-001'))
+@section('title', 'Detail Permohonan & Approval Tanda Tangan Elektronik (TTE) - ' . ($letter->tracking_code ?? 'MLS-202611-001'))
 @section('page_title', 'Verifikasi & Penerbitan Surat Resmi')
 
 @section('content')
@@ -29,18 +29,14 @@
             </div>
         </div>
 
-        <div class="flex items-center gap-2 flex-wrap">
-            <a href="{{ route('admin.letters.edit', $letter->id) }}" class="px-4 py-2.5 rounded-2xl border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold text-xs flex items-center gap-1.5 transition-colors shadow-2xs">
-                <i class="fa-solid fa-pen-to-square text-blue-600"></i>
-                <span>Edit Data Surat</span>
-            </a>
-            @if ($letter->status === 'completed' || $letter->pdf_file_path)
-                <a href="{{ route('admin.letters.download-pdf', $letter->id) }}" class="px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow flex items-center gap-2 transition-colors">
-                    <i class="fa-solid fa-file-pdf text-base"></i>
-                    <span>Unduh PDF Resmi</span>
+        @if (!$letter->isGenerated())
+            <div class="flex items-center gap-2 flex-wrap">
+                <a href="{{ route('admin.letters.edit', $letter->id) }}" class="px-4 py-2.5 rounded-2xl border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold text-xs flex items-center gap-1.5 transition-colors shadow-2xs">
+                    <i class="fa-solid fa-pen-to-square text-blue-600"></i>
+                    <span>Edit Data Surat</span>
                 </a>
-            @endif
-        </div>
+            </div>
+        @endif
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -200,6 +196,42 @@
                         </div>
                     @endif
 
+                    @if($letter->attachment_url)
+                        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-paperclip text-blue-600"></i>
+                                    <span>Berkas Lampiran / Persyaratan Pemohon</span>
+                                </span>
+                                <div class="flex items-center gap-2">
+                                    <a href="{{ $letter->attachment_url }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-bold transition-colors">
+                                        <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                                        <span>Buka Berkas</span>
+                                    </a>
+                                    <a href="{{ $letter->attachment_url }}" download class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-200/70 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition-colors">
+                                        <i class="fa-solid fa-download text-[10px]"></i>
+                                        <span>Unduh</span>
+                                    </a>
+                                </div>
+                            </div>
+                            @if(in_array($letter->attachment_extension, ['jpg', 'jpeg', 'png', 'webp', 'gif'], true))
+                                <a href="{{ $letter->attachment_url }}" target="_blank" rel="noopener noreferrer" class="block rounded-xl overflow-hidden border border-slate-200 bg-white p-2 hover:border-blue-300 transition-colors">
+                                    <img src="{{ $letter->attachment_url }}" alt="Lampiran Persyaratan Pemohon" class="max-h-64 w-full object-contain rounded-lg">
+                                </a>
+                            @else
+                                <div class="flex items-center gap-3 p-3 rounded-xl bg-white border border-slate-200">
+                                    <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-lg shrink-0">
+                                        <i class="fa-solid fa-file-pdf"></i>
+                                    </div>
+                                    <div class="min-w-0 flex-1">
+                                        <div class="text-xs font-bold text-slate-800 truncate">{{ basename($letter->attachment_path) }}</div>
+                                        <div class="text-[11px] text-slate-400">Klik "Buka Berkas" untuk melihat isi dokumen PDF.</div>
+                                    </div>
+                                </div>
+                            @endif
+                        </div>
+                    @endif
+
                     @if(!empty($letter->rejection_reason) || ($letter->status === 'rejected' && !empty($letter->admin_notes)))
                         <div>
                             <span class="text-rose-600 font-bold block mb-1 text-xs flex items-center gap-1.5">
@@ -232,7 +264,7 @@
             class="lg:col-span-5 lg:sticky lg:top-24 lg:self-start space-y-6 max-h-[calc(100vh-7rem)] overflow-y-auto pr-1 custom-card-scroll z-20"
             style="position: -webkit-sticky; position: sticky; top: 6rem; align-self: flex-start;"
         >
-            @if ($letter->status === 'completed' || $letter->pdf_file_path)
+            @if ($letter->status === 'completed' && $letter->pdf_file_path)
                 <!-- Download PDF Box in Action Panel -->
                 <div class="bg-gradient-to-br from-emerald-600 to-teal-700 rounded-3xl p-6 text-white shadow-lg space-y-3.5 border border-emerald-500/30" data-aos="fade-left">
                     <div class="flex items-center gap-3">
@@ -241,11 +273,11 @@
                         </div>
                         <div>
                             <h4 class="font-bold text-sm leading-tight">Dokumen PDF Resmi Telah Terbit</h4>
-                            <p class="text-[11px] text-emerald-100 mt-0.5">Bersertifikat TTE Camat Mallusetasi</p>
+                            <p class="text-[11px] text-emerald-100 mt-0.5">Bersertifikat Tanda Tangan Elektronik (TTE) Camat Mallusetasi</p>
                         </div>
                     </div>
                     <p class="text-xs text-emerald-50/90 leading-relaxed">
-                        Dokumen resmi persuratan telah ditandatangani secara elektronik (TTE) dan siap diunduh atau dicetak kapan saja.
+                        Dokumen resmi persuratan telah menggunakan Tanda Tangan Elektronik Tanda Tangan Elektronik (Tanda Tangan Elektronik (TTE)) dan siap diunduh atau dicetak kapan saja.
                     </p>
                     <div class="pt-1 flex flex-col sm:flex-row gap-2">
                         <a href="{{ route('admin.letters.download-pdf', $letter->id) }}" class="flex-1 py-3 px-4 rounded-xl bg-white text-emerald-800 hover:bg-emerald-50 font-extrabold text-xs shadow-md flex items-center justify-center gap-2 transition-all">
@@ -263,8 +295,8 @@
                         <i class="fa-solid fa-stamp"></i>
                     </div>
                     <div>
-                        <h3 class="font-bold text-slate-900 text-sm">Penerbitan Surat & TTE</h3>
-                        <p class="text-[11px] text-slate-500">Generate PDF resmi otomatis dengan QR Code TTE Camat</p>
+                        <h3 class="font-bold text-slate-900 text-sm">Penerbitan Surat & Tanda Tangan Elektronik (TTE)</h3>
+                        <p class="text-[11px] text-slate-500">Generate PDF resmi otomatis dengan QR Code Tanda Tangan Elektronik (TTE) Camat</p>
                     </div>
                 </div>
 
@@ -278,7 +310,7 @@
                     $defaultNumber = ($letter->letter_number && !$hasUuidOrAutoNumber) ? $letter->letter_number : $suggestedCode;
                 @endphp
 
-                <form id="letterActionForm" action="{{ route('admin.letters.approve', $letter->id ?? 1) }}" method="POST" class="space-y-4 form-loading" data-loading-title="Menerbitkan Surat Resmi & TTE" data-loading-message="Sedang menyusun dokumen PDF kedinasan Kecamatan Mallusetasi dan membubuhkan QR Code TTE Camat...">
+                <form id="letterActionForm" action="{{ route('admin.letters.approve', $letter->id ?? 1) }}" method="POST" class="space-y-4 form-loading" data-loading-title="Menerbitkan Surat Resmi & Tanda Tangan Elektronik (TTE)" data-loading-message="Sedang menyusun dokumen PDF kedinasan Kecamatan Mallusetasi dan membubuhkan QR Code Tanda Tangan Elektronik (TTE) Camat...">
                     @csrf
 
                     <!-- 1. Nomor Surat Resmi -->
@@ -295,12 +327,48 @@
                         <label for="status" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                             Pilih Status Baru:
                         </label>
-                        <select name="status" id="status" class="block w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-blue-600 focus:border-blue-600 focus:bg-white transition-all">
-                            <option value="pending" {{ ($letter->status ?? '') === 'pending' ? 'selected' : '' }}>Menunggu Verifikasi (Pending)</option>
-                            <option value="processing" {{ ($letter->status ?? '') === 'processing' ? 'selected' : '' }}>Sedang Diproses (Processing)</option>
-                            <option value="rejected" {{ ($letter->status ?? '') === 'rejected' ? 'selected' : '' }}>Ditolak / Perlu Perbaikan (Rejected)</option>
-                            <option value="completed" {{ ($letter->status ?? '') === 'completed' ? 'selected' : '' }}>Selesai / Terbitkan TTE (Completed)</option>
-                        </select>
+                        @if($letter->isGenerated())
+                            <select id="status" disabled class="block w-full px-3.5 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-xs font-semibold text-slate-500 cursor-not-allowed">
+                                <option value="completed" selected>Selesai / Terbitkan Tanda Tangan Elektronik (TTE) (Terkunci)</option>
+                            </select>
+                            <p class="text-[11px] text-amber-700 font-semibold mt-1.5 flex items-center gap-1.5">
+                                <i class="fa-solid fa-lock"></i>
+                                <span>Status surat terkunci dan tidak dapat diubah lagi karena dokumen sudah di-generate.</span>
+                            </p>
+                        @else
+                            <div class="relative" x-data="{
+                                open: false,
+                                selected: '{{ $letter->status ?? 'pending' }}',
+                                options: [
+                                    { value: 'pending', label: 'Menunggu Verifikasi (Pending)' },
+                                    { value: 'processing', label: 'Sedang Diproses (Processing)' },
+                                    { value: 'rejected', label: 'Ditolak / Perlu Perbaikan (Rejected)' },
+                                    { value: 'completed', label: 'Selesai / Terbitkan Tanda Tangan Elektronik (TTE) (Completed)' }
+                                ],
+                                get currentLabel() {
+                                    return (this.options.find(o => o.value === this.selected) || this.options[0]).label;
+                                }
+                            }" @click.outside="open = false">
+                                <input type="hidden" name="status" id="status" :value="selected">
+                                <button type="button" @click="open = !open"
+                                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-blue-600 focus:border-blue-600 focus:bg-white transition-all flex items-center justify-between gap-2 cursor-pointer text-left">
+                                    <span x-text="currentLabel" class="truncate"></span>
+                                    <i class="fa-solid fa-chevron-down text-[10px] text-slate-400 transition-transform duration-150 shrink-0" :class="open ? 'rotate-180' : ''"></i>
+                                </button>
+                                <div x-show="open" x-cloak
+                                     class="absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-lg py-1 z-50 overflow-hidden">
+                                    <template x-for="opt in options" :key="opt.value">
+                                        <button type="button"
+                                                @click="selected = opt.value; open = false"
+                                                class="w-full px-3.5 py-2 text-left text-xs font-semibold flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                                                :class="selected === opt.value ? 'bg-blue-600 text-white' : 'text-slate-700 hover:bg-slate-100'">
+                                            <span x-text="opt.label"></span>
+                                            <i x-show="selected === opt.value" class="fa-solid fa-check text-[10px]"></i>
+                                        </button>
+                                    </template>
+                                </div>
+                            </div>
+                        @endif
                     </div>
 
                     <!-- 3. Catatan Tambahan Operator / Disposisi Camat -->
@@ -322,21 +390,30 @@
                                 onclick="openTtePinModal()"
                                 class="w-full py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer">
                             <i class="fa-solid fa-file-circle-check text-amber-300"></i>
-                            <span>{{ ($letter->status === 'completed' || $letter->tte_hash) ? 'Terbitkan Ulang TTE (Generate Hash Baru)' : 'Generate & Terbitkan TTE (PDF)' }}</span>
+                            <span>{{ ($letter->status === 'completed' || $letter->tte_hash) ? 'Terbitkan Ulang Tanda Tangan Elektronik (TTE) (Generate Hash Baru)' : 'Generate & Terbitkan Tanda Tangan Elektronik (TTE) (PDF)' }}</span>
                         </button>
                         <p class="text-[10px] text-slate-500 text-center leading-normal">
-                            <i class="fa-solid fa-shield-halved text-emerald-600"></i> Memerlukan verifikasi 6 digit PIN otorisasi TTE Camat melalui pop-up sandi.
+                            <i class="fa-solid fa-shield-halved text-emerald-600"></i> Memerlukan verifikasi 6 digit PIN otorisasi Tanda Tangan Elektronik (TTE) Camat melalui pop-up sandi.
                         </p>
                     </div>
 
                     <!-- 5. Tombol Simpan Perubahan Status (Tanpa Perlu PIN) -->
-                    <button type="submit" 
-                            formaction="{{ route('admin.letters.update-status', $letter->id ?? 1) }}"
-                            formmethod="POST"
-                            class="w-full py-3 px-4 rounded-2xl border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold text-xs shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer">
-                        <i class="fa-solid fa-arrows-rotate text-blue-600"></i>
-                        <span>Simpan Perubahan Status</span>
-                    </button>
+                    @if($letter->isGenerated())
+                        <button type="button"
+                                disabled
+                                class="w-full py-3 px-4 rounded-2xl border border-slate-200 bg-slate-100 text-slate-400 font-bold text-xs flex items-center justify-center gap-2 cursor-not-allowed">
+                            <i class="fa-solid fa-lock"></i>
+                            <span>Status Terkunci (Sudah Di-generate)</span>
+                        </button>
+                    @else
+                        <button type="submit" 
+                                formaction="{{ route('admin.letters.update-status', $letter->id ?? 1) }}"
+                                formmethod="POST"
+                                class="w-full py-3 px-4 rounded-2xl border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold text-xs shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-arrows-rotate text-blue-600"></i>
+                            <span>Simpan Perubahan Status</span>
+                        </button>
+                    @endif
                 </form>
             </div>
         </div>
@@ -451,13 +528,13 @@
                         <div class="font-bold">CAMAT MALLUSETASI,</div>
                         <div class="my-3 min-h-[75px] flex items-center justify-start">
                             @if($letter->status === 'completed' && $letter->tte_hash)
-                                <a href="{{ route('verify-tte', $letter->tte_hash) }}" target="_blank" title="Pindai / Klik untuk Verifikasi TTE" class="p-2 border border-slate-300 rounded-lg bg-white hover:bg-slate-50 transition-all flex items-center justify-center shrink-0 shadow-xs group">
+                                <a href="{{ route('verify-tte', $letter->tte_hash) }}" target="_blank" title="Pindai / Klik untuk Verifikasi Tanda Tangan Elektronik (TTE)" class="p-2 border border-slate-300 rounded-lg bg-white hover:bg-slate-50 transition-all flex items-center justify-center shrink-0 shadow-xs group">
                                     <i class="fa-solid fa-qrcode text-slate-900 text-4xl group-hover:text-blue-600 transition-colors"></i>
                                 </a>
                             @else
                                 <div class="px-3.5 py-2.5 border border-dashed border-slate-300 rounded-xl bg-slate-50 text-[11px] text-slate-400 italic font-sans flex items-center gap-2">
                                     <i class="fa-solid fa-qrcode text-slate-400 text-base"></i>
-                                    <span>[Ruang QR Code TTE Camat]</span>
+                                    <span>[Ruang QR Code Tanda Tangan Elektronik (TTE) Camat]</span>
                                 </div>
                             @endif
                         </div>
@@ -541,13 +618,13 @@
                         <div class="font-bold">CAMAT MALLUSETASI,</div>
                         <div class="my-3 min-h-[75px] flex items-center justify-start">
                             @if($letter->status === 'completed' && $letter->tte_hash)
-                                <a href="{{ route('verify-tte', $letter->tte_hash) }}" target="_blank" title="Pindai / Klik untuk Verifikasi TTE" class="p-2 border border-slate-300 rounded-lg bg-white hover:bg-slate-50 transition-all flex items-center justify-center shrink-0 shadow-xs group">
+                                <a href="{{ route('verify-tte', $letter->tte_hash) }}" target="_blank" title="Pindai / Klik untuk Verifikasi Tanda Tangan Elektronik (TTE)" class="p-2 border border-slate-300 rounded-lg bg-white hover:bg-slate-50 transition-all flex items-center justify-center shrink-0 shadow-xs group">
                                     <i class="fa-solid fa-qrcode text-slate-900 text-4xl group-hover:text-blue-600 transition-colors"></i>
                                 </a>
                             @else
                                 <div class="px-3.5 py-2.5 border border-dashed border-slate-300 rounded-xl bg-slate-50 text-[11px] text-slate-400 italic font-sans flex items-center gap-2">
                                     <i class="fa-solid fa-qrcode text-slate-400 text-base"></i>
-                                    <span>[Ruang QR Code TTE Camat]</span>
+                                    <span>[Ruang QR Code Tanda Tangan Elektronik (TTE) Camat]</span>
                                 </div>
                             @endif
                         </div>
@@ -575,8 +652,8 @@
                     <i class="fa-solid fa-shield-halved"></i>
                 </div>
                 <div>
-                    <h4 class="text-base font-extrabold text-white leading-snug">Otorisasi TTE Camat</h4>
-                    <p class="text-xs text-slate-300 mt-0.5">Penerbitan Dokumen Resmi Ber-TTE</p>
+                    <h4 class="text-base font-extrabold text-white leading-snug">Otorisasi Tanda Tangan Elektronik (TTE) Camat</h4>
+                    <p class="text-xs text-slate-300 mt-0.5">Penerbitan Dokumen Resmi Tanda Tangan Elektronik Tanda Tangan Elektronik (Tanda Tangan Elektronik (TTE))</p>
                 </div>
             </div>
             <button type="button" onclick="closeTtePinModal()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white border border-white/20 transition-all cursor-pointer flex items-center gap-1.5">
@@ -587,7 +664,7 @@
         <!-- Modal Body Description -->
         <div class="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 space-y-1">
             <p class="text-xs text-emerald-200 font-medium leading-relaxed">
-                Surat resmi ini akan dibubuhi <strong class="text-white">QR Code TTE Camat Mallusetasi</strong> beserta nilai hash SHA-256 integritas dokumen.
+                Surat resmi ini akan dibubuhi <strong class="text-white">QR Code Tanda Tangan Elektronik (TTE) Camat Mallusetasi</strong> beserta nilai hash SHA-256 integritas dokumen.
             </p>
             <p class="text-[11px] text-emerald-300/80">
                 Silakan masukkan <strong class="text-emerald-200">6 digit PIN sandi otorisasi</strong> untuk memvalidasi dan menerbitkan naskah dinas.
@@ -597,7 +674,7 @@
         <!-- PIN Input Field -->
         <div class="space-y-2">
             <label for="modal_pin_input" class="block text-xs font-bold text-slate-300 uppercase tracking-wider">
-                PIN Sandi Otorisasi TTE (6 Digit) <span class="text-rose-400">*</span>
+                PIN Sandi Otorisasi Tanda Tangan Elektronik (TTE) (6 Digit) <span class="text-rose-400">*</span>
             </label>
             <div class="relative">
                 <input type="password" 
@@ -618,8 +695,7 @@
                 <i class="fa-solid fa-circle-exclamation text-rose-400"></i>
                 <span id="modalPinErrorText">PIN otorisasi wajib 6 digit angka.</span>
             </div>
-            <div class="flex items-center justify-between text-[11px] text-slate-400 pt-0.5">
-                <span>Default sistem: <strong class="text-slate-200 font-mono">123456</strong></span>
+            <div class="flex items-center justify-end text-[11px] text-slate-400 pt-0.5">
                 <a href="{{ route('admin.settings') }}" target="_blank" class="text-sky-400 hover:underline inline-flex items-center gap-1">
                     <span>Ubah PIN</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
@@ -639,7 +715,7 @@
                     onclick="confirmAndSubmitTte()" 
                     class="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow-lg shadow-emerald-950/40 transition-all flex items-center justify-center gap-2 cursor-pointer">
                 <i class="fa-solid fa-stamp text-amber-300"></i>
-                <span>Verifikasi & Terbitkan TTE</span>
+                <span>Verifikasi & Terbitkan Tanda Tangan Elektronik (TTE)</span>
             </button>
         </div>
     </div>
@@ -699,7 +775,7 @@ function confirmAndSubmitTte() {
     const val = pinInput.value.trim();
     if (!val || val.length < 6) {
         if (pinError && pinErrorText) {
-            pinErrorText.textContent = 'Mohon masukkan 6 digit PIN sandi otorisasi TTE Camat.';
+            pinErrorText.textContent = 'Mohon masukkan 6 digit PIN sandi otorisasi Tanda Tangan Elektronik (TTE) Camat.';
             pinError.classList.remove('hidden');
         }
         pinInput.focus();
@@ -729,11 +805,11 @@ function confirmAndSubmitTte() {
     if (confirmBtn) {
         confirmBtn.disabled = true;
         confirmBtn.classList.add('opacity-75', 'cursor-not-allowed');
-        confirmBtn.innerHTML = '<svg class="animate-spin h-4 w-4 text-white inline-block mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg> <span>Memverifikasi PIN & TTE...</span>';
+        confirmBtn.innerHTML = '<svg class="animate-spin h-4 w-4 text-white inline-block mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg> <span>Memverifikasi PIN & Tanda Tangan Elektronik (TTE)...</span>';
     }
 
     if (typeof window.showLoadingScreen === 'function') {
-        window.showLoadingScreen('Menerbitkan Surat Resmi & TTE', 'Sedang memvalidasi PIN Otorisasi TTE Camat dan membubuhkan QR Code resmi...');
+        window.showLoadingScreen('Menerbitkan Surat Resmi & Tanda Tangan Elektronik (TTE)', 'Sedang memvalidasi PIN Otorisasi Tanda Tangan Elektronik (TTE) Camat dan membubuhkan QR Code resmi...');
     }
 
     form.submit();

@@ -27,7 +27,7 @@ class TourismManageController extends Controller
                 return count($item['galeri'] ?? []);
             }),
             'terpetakan' => $allDestinations->filter(function ($item) {
-                return !empty($item['latitude']) && !empty($item['longitude']);
+                return !empty($item['embed_map_url']) || (!empty($item['latitude']) && !empty($item['longitude']));
             })->count(),
             'kategori_count' => $allDestinations->pluck('kategori')->unique()->count(),
         ];
@@ -97,17 +97,30 @@ class TourismManageController extends Controller
             'tagline' => 'nullable|string|max:255',
             'lokasi' => 'required|string|max:255',
             'desa' => 'required|string|max:255',
-            'latitude' => 'required|numeric',
-            'longitude' => 'required|numeric',
+            'embed_iframe' => 'required|string|max:5000',
             'jam_operasional' => 'required|string|max:255',
             'tiket_masuk' => 'required|string|max:255',
             'ringkasan' => 'required|string',
             'foto_utama' => 'nullable',
             'galeri' => 'nullable|array',
+        ], [
+            'embed_iframe.required' => 'Kode iframe atau URL Google Maps wajib diisi.',
         ]);
+
+        $mapData = $this->parseMapIframe($validated['embed_iframe']);
+        if (!$mapData['embed_map_url']) {
+            return back()->withInput()->withErrors([
+                'embed_iframe' => 'Format iframe atau URL Google Maps tidak valid. Pastikan berisi tag <iframe> dengan atribut src="https://..." atau URL Google Maps Embed yang valid.',
+            ]);
+        }
+        $validated['embed_map_url'] = $mapData['embed_map_url'];
+        $validated['latitude'] = $mapData['latitude'];
+        $validated['longitude'] = $mapData['longitude'];
+        $validated['google_maps_url'] = $mapData['google_maps_url'];
 
         // Simpan berkas Foto Utama yang diunggah
         if ($request->hasFile('foto_utama')) {
+            $request->validate(['foto_utama' => ['image', 'mimes:jpeg,png,jpg,webp', 'max:5120']]);
             $path = $request->file('foto_utama')->store('tourism', 'public');
             $validated['foto_utama'] = '/storage/' . $path;
         } elseif ($request->filled('foto_utama') && is_string($request->input('foto_utama'))) {
@@ -139,6 +152,7 @@ class TourismManageController extends Controller
         // Simpan berkas foto galeri slider yang diunggah
         $galeriList = [];
         if ($request->hasFile('galeri')) {
+            $request->validate(['galeri.*' => ['image', 'mimes:jpeg,png,jpg,webp', 'max:5120']]);
             foreach ($request->file('galeri') as $file) {
                 if ($file && $file->isValid()) {
                     $path = $file->store('tourism/galeri', 'public');
@@ -190,8 +204,7 @@ class TourismManageController extends Controller
             'tagline' => 'nullable|string|max:255',
             'lokasi' => 'required|string|max:255',
             'desa' => 'required|string|max:255',
-            'latitude' => 'required|numeric',
-            'longitude' => 'required|numeric',
+            'embed_iframe' => 'required|string|max:5000',
             'jam_operasional' => 'required|string|max:255',
             'tiket_masuk' => 'required|string|max:255',
             'ringkasan' => 'required|string',
@@ -199,10 +212,24 @@ class TourismManageController extends Controller
             'existing_foto_utama' => 'nullable|string',
             'galeri' => 'nullable|array',
             'existing_galeri' => 'nullable|array',
+        ], [
+            'embed_iframe.required' => 'Kode iframe atau URL Google Maps wajib diisi.',
         ]);
+
+        $mapData = $this->parseMapIframe(
+            $validated['embed_iframe'],
+            isset($wisata['latitude']) ? (float) $wisata['latitude'] : null,
+            isset($wisata['longitude']) ? (float) $wisata['longitude'] : null
+        );
+        if (!$mapData['embed_map_url']) {
+            return back()->withInput()->withErrors([
+                'embed_iframe' => 'Format iframe atau URL Google Maps tidak valid. Pastikan berisi tag <iframe> dengan atribut src="https://..." atau URL Google Maps Embed yang valid.',
+            ]);
+        }
 
         // 1. Pemrosesan Foto Utama Baru atau Lama
         if ($request->hasFile('foto_utama')) {
+            $request->validate(['foto_utama' => ['image', 'mimes:jpeg,png,jpg,webp', 'max:5120']]);
             // Hapus file lama jika disimpan di disk lokal public
             $oldFoto = $wisata['foto_utama'] ?? '';
             if ($oldFoto && str_starts_with($oldFoto, '/storage/tourism/')) {
@@ -259,6 +286,7 @@ class TourismManageController extends Controller
         $finalGaleri = array_values(array_filter($retainedGaleri));
 
         if ($request->hasFile('galeri')) {
+            $request->validate(['galeri.*' => ['image', 'mimes:jpeg,png,jpg,webp', 'max:5120']]);
             foreach ($request->file('galeri') as $file) {
                 if ($file && $file->isValid()) {
                     $path = $file->store('tourism/galeri', 'public');
@@ -287,15 +315,57 @@ class TourismManageController extends Controller
             $validated['id'] = $uniqueSlug;
         }
 
-        // Update embed map url sesuai koordinat baru
-        $lat = $validated['latitude'];
-        $lng = $validated['longitude'];
-        $validated['google_maps_url'] = "https://maps.google.com/?q={$lat},{$lng}";
-        $validated['embed_map_url'] = "https://maps.google.com/maps?q={$lat},{$lng}&hl=id&z=15&output=embed";
+        // Update embed map url dan koordinat dari iframe Google Maps
+        $validated['embed_map_url'] = $mapData['embed_map_url'];
+        $validated['latitude'] = $mapData['latitude'];
+        $validated['longitude'] = $mapData['longitude'];
+        $validated['google_maps_url'] = $mapData['google_maps_url'];
 
         TourismService::updateBySlug($slug, $validated);
 
         return redirect()->route('admin.tourism.index')->with('success', "Informasi objek wisata '{$validated['nama']}' berhasil diperbarui.");
+    }
+
+    /**
+     * Ekstrak URL src dan koordinat (opsional) dari kode iframe Google Maps atau URL langsung.
+     */
+    protected function parseMapIframe(string $rawInput, ?float $fallbackLat = null, ?float $fallbackLng = null): array
+    {
+        $raw = trim($rawInput);
+        $embedUrl = null;
+
+        if (preg_match('/<iframe[^>]+src=["\']([^"\']+)["\']/i', $raw, $matches)) {
+            $embedUrl = html_entity_decode(trim($matches[1]), ENT_QUOTES, 'UTF-8');
+        } elseif (filter_var($raw, FILTER_VALIDATE_URL)) {
+            $embedUrl = $raw;
+        }
+
+        if (!$embedUrl || !preg_match('/^https?:\/\//i', $embedUrl)) {
+            return [
+                'embed_map_url' => null,
+                'latitude' => $fallbackLat ?? -4.1834,
+                'longitude' => $fallbackLng ?? 119.6272,
+                'google_maps_url' => 'https://maps.google.com/?q=' . ($fallbackLat ?? -4.1834) . ',' . ($fallbackLng ?? 119.6272),
+            ];
+        }
+
+        $lat = $fallbackLat ?? -4.1834;
+        $lng = $fallbackLng ?? 119.6272;
+
+        if (preg_match('/!2d(-?\d+(?:\.\d+)?)!3d(-?\d+(?:\.\d+)?)/', $embedUrl, $coordMatch)) {
+            $lng = (float) $coordMatch[1];
+            $lat = (float) $coordMatch[2];
+        } elseif (preg_match('/[?&]q=(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/', $embedUrl, $coordMatch)) {
+            $lat = (float) $coordMatch[1];
+            $lng = (float) $coordMatch[2];
+        }
+
+        return [
+            'embed_map_url' => $embedUrl,
+            'latitude' => $lat,
+            'longitude' => $lng,
+            'google_maps_url' => "https://maps.google.com/?q={$lat},{$lng}",
+        ];
     }
 
     /**

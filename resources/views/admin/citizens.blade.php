@@ -8,11 +8,13 @@
 <div class="space-y-8" x-data="{ 
     exportModal: false, 
     createModal: false, 
+    createStatus: 'terverifikasi',
     detailModal: false, 
     editModal: false,
+    ktpLightbox: false,
     selectedCitizen: {},
     editCitizen: {}
-}">
+}" @keydown.escape.window="ktpLightbox = false">
 
     <!-- ============================================================ -->
     <!-- 1. BANNER DATABASE KEPENDUDUKAN (SESUAI MOCKUP SCREENSHOT)   -->
@@ -48,7 +50,7 @@
                     class="px-5 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-500/20 flex items-center gap-2 transition-all cursor-pointer"
                 >
                     <i class="fa-solid fa-user-plus"></i>
-                    <span>+ Tambah Warga</span>
+                    <span>Tambah Warga</span>
                 </button>
 
                 <button 
@@ -227,6 +229,7 @@
                         <option value="">Status: Semua</option>
                         <option value="terverifikasi">Terverifikasi</option>
                         <option value="perlu_validasi">Perlu Validasi</option>
+                        <option value="perlu_perbaikan">Perlu Perbaikan</option>
                     </select>
                 </div>
 
@@ -259,14 +262,15 @@
                     <thead class="bg-[#0B1727] text-white uppercase tracking-wider font-bold text-[10px]">
                         <tr>
                             <th class="py-4 px-5 rounded-l-2xl">Nama Lengkap & NIK</th>
-                            <th class="py-4 px-5">Status Verifikasi</th>
                             <th class="py-4 px-5 text-right rounded-r-2xl">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
                         @forelse($citizens as $citizen)
                             @php
-                                $isVerified = ($citizen->masyarakat?->status_verifikasi ?? 'perlu_validasi') === 'terverifikasi';
+                                $statusVerifikasi = $citizen->masyarakat?->status_verifikasi ?? 'perlu_validasi';
+                                $isVerified = $statusVerifikasi === 'terverifikasi';
+                                $catatanVerifikasi = $citizen->masyarakat?->catatan_verifikasi ?? '';
                                 $nik = $citizen->masyarakat?->nik ?? '-';
                                 $village = $citizen->desa_kelurahan ?? 'Kecamatan Mallusetasi';
                                 $alamat = $citizen->alamat ?? '-';
@@ -274,7 +278,7 @@
                                 $email = $citizen->email ?? $citizen->alamat_email ?? '-';
                                 $pekerjaan = $citizen->pekerjaan ?? 'Wiraswasta';
                                 $registeredAt = $citizen->created_at ? $citizen->created_at->translatedFormat('d M Y, H:i') : '-';
-                                $fotoKtp = $citizen->masyarakat?->foto_ktp ? asset('storage/' . $citizen->masyarakat->foto_ktp) : null;
+                                $fotoKtp = $citizen->masyarakat?->foto_ktp_url;
                             @endphp
                             <tr class="hover:bg-slate-50/80 transition-colors">
                                 <td class="py-4 px-5">
@@ -285,15 +289,15 @@
                                         <i class="fa-regular fa-id-card text-[10px]"></i>
                                         <span>{{ $nik }}</span>
                                     </div>
-                                </td>
-                                <td class="py-4 px-5">
-                                    @include('admin.partials.badge', [
-                                        'status' => $isVerified ? 'terverifikasi' : 'menunggu',
-                                        'text' => $isVerified ? 'Terverifikasi' : 'Perlu Validasi'
-                                    ])
+                                    @if($statusVerifikasi === 'perlu_perbaikan' && !empty($catatanVerifikasi))
+                                        <div class="mt-1.5 inline-flex items-start gap-1.5 px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-[11px]">
+                                            <i class="fa-solid fa-triangle-exclamation mt-0.5 shrink-0"></i>
+                                            <span><strong class="font-bold">Perlu Perbaikan:</strong> {{ \Illuminate\Support\Str::limit($catatanVerifikasi, 80) }}</span>
+                                        </div>
+                                    @endif
                                 </td>
                                 <td class="py-4 px-5 text-right">
-                                    <div class="inline-flex items-center gap-1.5">
+                                    <div class="inline-flex items-center flex-wrap justify-end gap-1.5">
                                         <!-- Tombol Detail -->
                                         <button 
                                             type="button" 
@@ -307,6 +311,8 @@
                                                 email: '{{ $email }}',
                                                 pekerjaan: '{{ addslashes($pekerjaan) }}',
                                                 isVerified: {{ $isVerified ? 'true' : 'false' }},
+                                                statusVerifikasi: '{{ $statusVerifikasi }}',
+                                                catatanVerifikasi: {{ \Illuminate\Support\Js::from($catatanVerifikasi) }},
                                                 registeredAt: '{{ $registeredAt }}',
                                                 fotoKtp: '{{ $fotoKtp }}'
                                             }; detailModal = true"
@@ -328,7 +334,10 @@
                                                 phone: '{{ $phone }}',
                                                 email: '{{ $email !== '-' ? addslashes($email) : '' }}',
                                                 pekerjaan: '{{ addslashes($pekerjaan) }}',
-                                                status_verifikasi: '{{ $isVerified ? 'terverifikasi' : 'perlu_validasi' }}'
+                                                status_verifikasi: '{{ $statusVerifikasi }}',
+                                                original_status: '{{ $statusVerifikasi }}',
+                                                markNeedsRevision: {{ $statusVerifikasi === 'perlu_perbaikan' ? 'true' : 'false' }},
+                                                catatan_verifikasi: {{ \Illuminate\Support\Js::from($catatanVerifikasi) }}
                                             }; editModal = true"
                                             class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 font-bold text-xs transition-colors cursor-pointer"
                                             title="Edit Data Warga"
@@ -387,7 +396,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="3" class="py-8 text-center">
+                                <td colspan="2" class="py-8 text-center">
                                     @include('admin.partials.empty-state', [
                                         'icon' => 'fa-solid fa-user-slash',
                                         'title' => 'Tidak Ada Data Warga Ditemukan',
@@ -498,19 +507,34 @@
                     <div>
                         <div class="text-[10px] text-slate-400 font-semibold uppercase">Status Akun</div>
                         <div class="mt-1">
-                            <template x-if="selectedCitizen.isVerified">
+                            <template x-if="selectedCitizen.statusVerifikasi === 'terverifikasi'">
                                 <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
                                     <i class="fa-solid fa-circle-check"></i> Terverifikasi
                                 </span>
                             </template>
-                            <template x-if="!selectedCitizen.isVerified">
+                            <template x-if="selectedCitizen.statusVerifikasi === 'perlu_perbaikan'">
+                                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">
+                                    <i class="fa-solid fa-triangle-exclamation"></i> Perlu Perbaikan
+                                </span>
+                            </template>
+                            <template x-if="selectedCitizen.statusVerifikasi !== 'terverifikasi' && selectedCitizen.statusVerifikasi !== 'perlu_perbaikan'">
                                 <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
-                                    <i class="fa-solid fa-triangle-exclamation"></i> Perlu Validasi
+                                    <i class="fa-solid fa-clock"></i> Perlu Validasi
                                 </span>
                             </template>
                         </div>
                     </div>
                 </div>
+
+                <template x-if="selectedCitizen.statusVerifikasi === 'perlu_perbaikan' && selectedCitizen.catatanVerifikasi">
+                    <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 space-y-1">
+                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-rose-700 flex items-center gap-1.5">
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                            <span>Keterangan Perbaikan</span>
+                        </div>
+                        <div class="text-xs leading-relaxed whitespace-pre-line" x-text="selectedCitizen.catatanVerifikasi"></div>
+                    </div>
+                </template>
 
                 <div class="grid grid-cols-2 gap-3">
                     <div>
@@ -544,10 +568,36 @@
 
                 <!-- Foto KTP -->
                 <div>
-                    <div class="text-slate-400 font-semibold text-[11px] mb-1">Foto KTP Warga:</div>
+                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                        <div class="text-slate-400 font-semibold text-[11px]">Foto KTP Warga:</div>
+                        <template x-if="selectedCitizen.fotoKtp && selectedCitizen.fotoKtp !== ''">
+                            <div class="flex items-center gap-2">
+                                <button type="button"
+                                        @click="ktpLightbox = true"
+                                        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-bold transition-colors cursor-pointer">
+                                    <i class="fa-solid fa-magnifying-glass-plus text-[10px]"></i>
+                                    <span>Perbesar</span>
+                                </button>
+                                <a :href="selectedCitizen.fotoKtp"
+                                   target="_blank"
+                                   rel="noopener noreferrer"
+                                   class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition-colors">
+                                    <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                                    <span>Buka Tab Baru</span>
+                                </a>
+                            </div>
+                        </template>
+                    </div>
                     <template x-if="selectedCitizen.fotoKtp && selectedCitizen.fotoKtp !== ''">
-                        <div class="border border-slate-200 rounded-2xl overflow-hidden p-2 bg-slate-50">
-                            <img :src="selectedCitizen.fotoKtp" alt="Foto KTP" class="max-h-48 w-full object-contain rounded-xl">
+                        <div @click="ktpLightbox = true"
+                             title="Klik untuk memperbesar foto KTP"
+                             class="relative group border border-slate-200 rounded-2xl overflow-hidden p-2 bg-slate-50 cursor-zoom-in hover:border-blue-300 transition-colors">
+                            <img :src="selectedCitizen.fotoKtp" alt="Foto KTP" class="max-h-52 w-full object-contain rounded-xl bg-white">
+                            <div class="absolute inset-0 bg-slate-900/0 group-hover:bg-slate-900/10 transition-colors flex items-end justify-end p-3 pointer-events-none">
+                                <span class="opacity-0 group-hover:opacity-100 transition-opacity px-2.5 py-1 rounded-lg bg-slate-900/80 text-white text-[10px] font-bold">
+                                    <i class="fa-solid fa-expand mr-1"></i> Klik untuk Perbesar
+                                </span>
+                            </div>
                         </div>
                     </template>
                     <template x-if="!selectedCitizen.fotoKtp || selectedCitizen.fotoKtp === ''">
@@ -563,20 +613,46 @@
             </div>
 
             <div class="flex gap-2 pt-2 border-t border-slate-100">
-                <button type="button" @click="detailModal = false" class="flex-1 py-3 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50">
+                <button type="button" @click="detailModal = false" class="flex-1 py-3 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 cursor-pointer">
                     Tutup
                 </button>
                 <form :action="'{{ url('admin/masyarakat') }}/' + selectedCitizen.id + '/toggle-verify'" method="POST" class="flex-1">
                     @csrf
                     <button 
                         type="submit" 
-                        class="w-full py-3 rounded-xl font-bold text-xs text-white shadow-xs transition-colors"
+                        class="w-full py-3 rounded-xl font-bold text-xs text-white shadow-xs transition-colors cursor-pointer"
                         :class="selectedCitizen.isVerified ? 'bg-amber-600 hover:bg-amber-700' : 'bg-emerald-600 hover:bg-emerald-700'"
                         x-text="selectedCitizen.isVerified ? 'Batalkan Verifikasi' : 'Verifikasi Akun Ini'"
                     ></button>
                 </form>
             </div>
         </div>
+        </div>
+    </template>
+
+    <!-- Lightbox Pratinjau Penuh Foto KTP -->
+    <template x-teleport="body">
+        <div x-show="ktpLightbox" x-cloak class="fixed inset-0 z-[100000] w-screen h-screen bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4" @click="ktpLightbox = false">
+            <div @click.stop class="relative max-w-4xl w-full bg-white rounded-3xl p-4 sm:p-6 shadow-2xl space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <div>
+                        <div class="text-[11px] font-bold text-blue-600 uppercase tracking-wider">Dokumen Identitas Warga</div>
+                        <h4 class="text-base font-extrabold text-slate-900" x-text="'Foto KTP — ' + (selectedCitizen.nama || '')"></h4>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <a :href="selectedCitizen.fotoKtp" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors">
+                            <i class="fa-solid fa-arrow-up-right-from-square text-[11px]"></i>
+                            <span>Buka Tab Baru</span>
+                        </a>
+                        <button type="button" @click="ktpLightbox = false" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer transition-colors">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="bg-slate-900 rounded-2xl overflow-hidden flex items-center justify-center max-h-[75vh]">
+                    <img :src="selectedCitizen.fotoKtp" alt="Foto KTP Penuh" class="max-h-[75vh] w-auto object-contain">
+                </div>
+            </div>
         </div>
     </template>
 
@@ -644,16 +720,25 @@
 
                 <div>
                     <label class="block font-bold text-slate-700 mb-1">Status Verifikasi Awal</label>
-                    <div class="grid grid-cols-2 gap-2">
+                    <div class="grid grid-cols-3 gap-2">
                         <label class="p-2.5 rounded-xl border border-slate-200 flex items-center gap-2 cursor-pointer hover:bg-slate-50">
-                            <input type="radio" name="status_verifikasi" value="terverifikasi" checked class="text-emerald-600">
+                            <input type="radio" name="status_verifikasi" value="terverifikasi" x-model="createStatus" class="text-emerald-600">
                             <span class="font-bold text-slate-800">Terverifikasi</span>
                         </label>
                         <label class="p-2.5 rounded-xl border border-slate-200 flex items-center gap-2 cursor-pointer hover:bg-slate-50">
-                            <input type="radio" name="status_verifikasi" value="perlu_validasi" class="text-amber-600">
+                            <input type="radio" name="status_verifikasi" value="perlu_validasi" x-model="createStatus" class="text-amber-600">
                             <span class="font-bold text-slate-800">Perlu Validasi</span>
                         </label>
+                        <label class="p-2.5 rounded-xl border border-slate-200 flex items-center gap-2 cursor-pointer hover:bg-slate-50">
+                            <input type="radio" name="status_verifikasi" value="perlu_perbaikan" x-model="createStatus" class="text-rose-600">
+                            <span class="font-bold text-slate-800">Perlu Perbaikan</span>
+                        </label>
                     </div>
+                </div>
+
+                <div x-show="createStatus === 'perlu_perbaikan'" x-cloak>
+                    <label class="block font-bold text-slate-700 mb-1">Keterangan Apa yang Harus Diperbaiki <span class="text-rose-500">*</span></label>
+                    <textarea name="catatan_verifikasi" rows="3" :required="createStatus === 'perlu_perbaikan'" placeholder="Jelaskan data atau dokumen apa yang perlu diperbaiki oleh warga..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:border-rose-500 outline-none"></textarea>
                 </div>
 
                 <div class="flex gap-2 pt-3 border-t border-slate-100">
@@ -770,16 +855,23 @@
 
                 <div>
                     <label class="block font-bold text-slate-700 mb-1">Status Verifikasi</label>
-                    <div class="grid grid-cols-2 gap-2">
-                        <label class="p-2.5 rounded-xl border border-slate-200 flex items-center gap-2 cursor-pointer hover:bg-slate-50">
-                            <input type="radio" name="status_verifikasi" value="terverifikasi" x-model="editCitizen.status_verifikasi" class="text-emerald-600">
-                            <span class="font-bold text-slate-800">Terverifikasi</span>
-                        </label>
-                        <label class="p-2.5 rounded-xl border border-slate-200 flex items-center gap-2 cursor-pointer hover:bg-slate-50">
-                            <input type="radio" name="status_verifikasi" value="perlu_validasi" x-model="editCitizen.status_verifikasi" class="text-amber-600">
-                            <span class="font-bold text-slate-800">Perlu Validasi</span>
-                        </label>
-                    </div>
+                    <input
+                        type="hidden"
+                        name="status_verifikasi"
+                        :value="editCitizen.markNeedsRevision ? 'perlu_perbaikan' : (editCitizen.original_status === 'perlu_perbaikan' ? 'perlu_validasi' : (editCitizen.original_status || 'perlu_validasi'))"
+                    >
+                    <label class="p-3 rounded-xl border flex items-center gap-2.5 cursor-pointer transition-colors" :class="editCitizen.markNeedsRevision ? 'border-rose-300 bg-rose-50/70' : 'border-slate-200 hover:bg-slate-50'">
+                        <input type="checkbox" x-model="editCitizen.markNeedsRevision" class="rounded text-rose-600 focus:ring-rose-500">
+                        <div>
+                            <span class="font-bold text-slate-800 block">Perlu Perbaikan</span>
+                            <span class="text-[11px] text-slate-500">Centang jika data atau foto KTP warga perlu diperbaiki ulang</span>
+                        </div>
+                    </label>
+                </div>
+
+                <div x-show="editCitizen.markNeedsRevision" x-cloak>
+                    <label class="block font-bold text-slate-700 mb-1">Keterangan Apa yang Harus Diperbaiki <span class="text-rose-500">*</span></label>
+                    <textarea name="catatan_verifikasi" x-model="editCitizen.catatan_verifikasi" rows="3" :required="editCitizen.markNeedsRevision" placeholder="Jelaskan data atau foto KTP yang perlu diperbaiki oleh warga..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:border-rose-500 outline-none"></textarea>
                 </div>
 
                 <div class="flex gap-2 pt-3 border-t border-slate-100">

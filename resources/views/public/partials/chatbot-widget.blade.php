@@ -28,7 +28,7 @@
             </div>
             <button 
                 type="button" 
-                @click.stop="showTooltip = false" 
+                @click.stop="dismissTooltip()" 
                 class="text-slate-400 hover:text-slate-600 ml-1 text-sm leading-none p-0.5 rounded"
                 title="Tutup pesan"
             >&times;</button>
@@ -305,6 +305,7 @@ function simalluChatbot() {
     return {
         isOpen: false,
         showTooltip: true,
+        tooltipTimer: null,
         isLoading: false,
         inputMessage: '',
         messages: [],
@@ -323,12 +324,24 @@ function simalluChatbot() {
                     this.messages = JSON.parse(saved);
                 }
             } catch (e) {}
+
+            this.tooltipTimer = setTimeout(() => {
+                this.showTooltip = false;
+            }, 10000);
+        },
+
+        dismissTooltip() {
+            this.showTooltip = false;
+            if (this.tooltipTimer) {
+                clearTimeout(this.tooltipTimer);
+                this.tooltipTimer = null;
+            }
         },
 
         toggleChat() {
             this.isOpen = !this.isOpen;
             if (this.isOpen) {
-                this.showTooltip = false;
+                this.dismissTooltip();
                 this.$nextTick(() => {
                     this.scrollToBottom();
                 });

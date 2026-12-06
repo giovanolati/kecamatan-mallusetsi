@@ -281,14 +281,6 @@
 
                         <!-- Floating Caption -->
                         <div class="absolute bottom-0 inset-x-0 p-5 sm:p-6 text-white space-y-1.5">
-                            <div class="flex items-center gap-2">
-                                <span class="px-2.5 py-0.5 rounded-full bg-blue-600 text-white font-extrabold text-[10px] uppercase tracking-wider">
-                                    {{ $wisata['desa'] }}
-                                </span>
-                                <span class="px-2.5 py-0.5 rounded-full bg-white/20 text-cyan-200 font-bold text-[10px] backdrop-blur-md">
-                                    Foto {{ $sIdx + 1 }} dari {{ count($wisata['galeri']) }}
-                                </span>
-                            </div>
                             <h4 class="text-lg sm:text-xl font-black text-white">{{ $wisata['nama'] }}</h4>
                             <p class="text-slate-200 text-xs line-clamp-2">{{ $wisata['ringkasan'] }}</p>
                         </div>

@@ -182,11 +182,37 @@
 
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-2">Tindakan Keputusan</label>
-                        <select name="status" class="w-full px-4 py-3 rounded-2xl bg-[#F8FAFD] border border-slate-200/80 text-xs text-slate-800 font-bold outline-none focus:border-blue-600 cursor-pointer">
-                            <option value="unread" {{ $complaint->status === 'unread' ? 'selected' : '' }}>Kembalikan ke Antrean (Menunggu)</option>
-                            <option value="read" {{ $complaint->status === 'read' ? 'selected' : '' }}>Terima & Dalam Penanganan</option>
-                            <option value="followed_up" {{ $complaint->status === 'followed_up' ? 'selected' : '' }}>Tandai Selesai Ditindaklanjuti</option>
-                        </select>
+                        <div class="relative" x-data="{
+                            open: false,
+                            selected: '{{ $complaint->status ?? 'unread' }}',
+                            options: [
+                                { value: 'unread', label: 'Kembalikan ke Antrean (Menunggu)' },
+                                { value: 'read', label: 'Terima & Dalam Penanganan' },
+                                { value: 'followed_up', label: 'Tandai Selesai Ditindaklanjuti' }
+                            ],
+                            get currentLabel() {
+                                return (this.options.find(o => o.value === this.selected) || this.options[0]).label;
+                            }
+                        }" @click.outside="open = false">
+                            <input type="hidden" name="status" :value="selected">
+                            <button type="button" @click="open = !open"
+                                    class="w-full px-4 py-3 rounded-2xl bg-[#F8FAFD] border border-slate-200/80 text-xs text-slate-800 font-bold outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 flex items-center justify-between gap-2 cursor-pointer text-left">
+                                <span x-text="currentLabel" class="truncate"></span>
+                                <i class="fa-solid fa-chevron-down text-[10px] text-slate-400 transition-transform duration-150 shrink-0" :class="open ? 'rotate-180' : ''"></i>
+                            </button>
+                            <div x-show="open" x-cloak
+                                 class="absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-2xl shadow-lg py-1.5 z-50 overflow-hidden">
+                                <template x-for="opt in options" :key="opt.value">
+                                    <button type="button"
+                                            @click="selected = opt.value; open = false"
+                                            class="w-full px-4 py-2.5 text-left text-xs font-semibold flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                                            :class="selected === opt.value ? 'bg-blue-600 text-white' : 'text-slate-700 hover:bg-slate-100'">
+                                        <span x-text="opt.label"></span>
+                                        <i x-show="selected === opt.value" class="fa-solid fa-check text-[10px]"></i>
+                                    </button>
+                                </template>
+                            </div>
+                        </div>
                     </div>
 
                     <div>

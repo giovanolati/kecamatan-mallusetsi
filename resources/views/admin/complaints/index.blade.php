@@ -349,12 +349,14 @@
     <!-- ============================================================ -->
     <!-- 4. MODAL VIEW DETAIL PENGADUAN MASYARAKAT                   -->
     <!-- ============================================================ -->
-    <div 
-        x-show="detailModal" 
-        x-cloak 
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto"
-        @keydown.escape.window="detailModal = false"
-    >
+    <template x-teleport="body">
+        <div 
+            x-show="detailModal" 
+            x-cloak 
+            class="fixed inset-0 z-[99999] w-screen h-screen overflow-y-auto flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+            style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; width: 100vw; height: 100vh; z-index: 99999;"
+            @keydown.escape.window="detailModal = false"
+        >
         <div 
             @click.away="detailModal = false"
             x-show="detailModal"
@@ -364,7 +366,7 @@
             x-transition:leave="transition ease-in duration-200"
             x-transition:leave-start="opacity-100 transform scale-100"
             x-transition:leave-end="opacity-0 transform scale-95"
-            class="bg-white rounded-[32px] border border-slate-200 shadow-2xl max-w-2xl w-full p-6 sm:p-8 space-y-6 relative my-8"
+            class="bg-white rounded-[32px] border border-slate-200 shadow-2xl max-w-2xl w-full p-6 sm:p-8 space-y-6 relative my-auto"
         >
             <!-- Modal Header -->
             <div class="flex items-center justify-between border-b border-slate-100 pb-4">
@@ -511,7 +513,8 @@
                 </a>
             </div>
         </div>
-    </div>
+        </div>
+    </template>
 
 </div>
 @endsection

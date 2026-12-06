@@ -9,6 +9,7 @@ use App\Models\Profile;
 use App\Models\Village;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -23,9 +24,10 @@ class ServiceController extends Controller
 
         $user = auth()->user();
         $isProfileComplete = $user ? $user->isProfileComplete() : false;
+        $isVerified = $user ? $user->isVerified() : false;
         $missingFields = $user ? $user->getMissingProfileFields() : [];
 
-        return view('public.services.index', compact('villages', 'user', 'isProfileComplete', 'missingFields'));
+        return view('public.services.index', compact('villages', 'user', 'isProfileComplete', 'isVerified', 'missingFields'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -72,6 +74,12 @@ class ServiceController extends Controller
                 ->with('warning', "Profil data kependudukan Anda belum lengkap ({$missing}). Silakan lengkapi profil terlebih dahulu sebelum mengajukan permohonan surat.");
         }
 
+        // 3. Cek status verifikasi akun warga oleh Admin Kecamatan (wajib terverifikasi)
+        if (! $user->isVerified()) {
+            return redirect()->route('services.index')
+                ->with('warning', 'Profil Anda telah tercatat, namun akun masih menunggu verifikasi Admin Kecamatan Mallusetasi. Anda baru dapat mengajukan permohonan surat setelah akun diverifikasi.');
+        }
+
         $serviceType = $request->input('service_type');
 
         // Resolusi village_id jika dikirimkan sebagai kode wilayah Kemendagri dari API emsifa (10 digit)
@@ -97,6 +105,10 @@ class ServiceController extends Controller
                 'phone_number' => 'nullable|string|max:20',
                 'nik' => 'nullable|string|max:16',
                 'sub_type_note' => 'nullable|string|max:255',
+                'attachment' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
+            ], [
+                'attachment.mimes' => 'Format berkas lampiran harus JPG, PNG, atau PDF.',
+                'attachment.max' => 'Ukuran berkas lampiran maksimal 5 MB.',
             ]);
             $validated['religion'] = $validated['religion'] ?? ($user->agama ?? 'Islam');
             $validated['job'] = $validated['job'] ?? ($user->pekerjaan ?? 'Wiraswasta');
@@ -116,6 +128,10 @@ class ServiceController extends Controller
                 'reference_number' => 'nullable|string|max:100',
                 'reference_date' => 'nullable|string|max:50',
                 'sub_type_note' => 'nullable|string|max:255',
+                'attachment' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
+            ], [
+                'attachment.mimes' => 'Format berkas lampiran harus JPG, PNG, atau PDF.',
+                'attachment.max' => 'Ukuran berkas lampiran maksimal 5 MB.',
             ]);
         } else {
             $validated = $request->validate([
@@ -143,7 +159,6 @@ class ServiceController extends Controller
         $photoPath = null;
         if ($request->hasFile('attachment')) {
             $photoPath = $request->file('attachment')->store('letter_attachments', 'public');
-            $validated['pdf_file_path'] = $photoPath;
         }
 
         $validated['tracking_code'] = $trackingCode;
@@ -175,13 +190,17 @@ class ServiceController extends Controller
 
         if ($search) {
             $search = trim($search);
-            // Cek apakah input berupa NIK (16 angka) atau Kode Tracking
+            // Cek apakah input berupa NIK (16 angka) — hanya diizinkan bagi pemilik terautentikasi atau admin
             if (is_numeric($search) && strlen($search) === 16) {
-                $letters = LetterRequest::with('village')
-                    ->where('nik', $search)
-                    ->orderBy('created_at', 'desc')
-                    ->get();
-                $letter = $letters->first();
+                if (Auth::check()) {
+                    $user = Auth::user();
+                    $query = LetterRequest::with('village')->where('nik', $search);
+                    if (! $user->isAdmin()) {
+                        $query->where('user_id', $user->id_user ?? $user->id);
+                    }
+                    $letters = $query->orderBy('created_at', 'desc')->get();
+                    $letter = $letters->first();
+                }
             } else {
                 $letter = LetterRequest::with('village')
                     ->where('tracking_code', $search)
@@ -199,8 +218,10 @@ class ServiceController extends Controller
     {
         $letter = LetterRequest::with('village')
             ->where('tracking_code', $code)
-            ->orWhere('id_letter_request', $code)
             ->firstOrFail();
+
+        $user = Auth::user();
+        abort_unless($user && ($user->isAdmin() || $letter->user_id === ($user->id_user ?? $user->id)), 403, 'Anda tidak memiliki akses untuk mengubah permohonan surat ini.');
 
         if ($letter->status !== 'rejected') {
             return redirect()->route('services.track', ['code' => $letter->tracking_code])
@@ -220,8 +241,10 @@ class ServiceController extends Controller
     public function update(Request $request, string $code): RedirectResponse
     {
         $letter = LetterRequest::where('tracking_code', $code)
-            ->orWhere('id_letter_request', $code)
             ->firstOrFail();
+
+        $user = Auth::user();
+        abort_unless($user && ($user->isAdmin() || $letter->user_id === ($user->id_user ?? $user->id)), 403, 'Anda tidak memiliki akses untuk memperbarui permohonan surat ini.');
 
         if ($letter->status !== 'rejected') {
             return redirect()->route('services.track', ['code' => $letter->tracking_code])
@@ -286,7 +309,6 @@ class ServiceController extends Controller
 
         if ($request->hasFile('attachment')) {
             $photoPath = $request->file('attachment')->store('letter_attachments', 'public');
-            $validated['pdf_file_path'] = $photoPath;
             $formData = $letter->form_data ?? [];
             $formData['attachment_path'] = $photoPath;
             $validated['form_data'] = $formData;
@@ -294,11 +316,6 @@ class ServiceController extends Controller
 
         // Ubah status kembali menjadi pending agar ditinjau ulang oleh admin verifikator
         $validated['status'] = 'pending';
-
-        // Pisahkan info perbaikan surat dari alasan penolakan
-        $userNotes = $request->filled('revision_notes') ? trim($request->input('revision_notes')) : 'Data dan/atau dokumen persyaratan telah diperbaiki oleh pemohon.';
-        $infoPerbaikan = '[Perbaikan Pemohon ' . now()->translatedFormat('d F Y, H:i') . ' WITA]: ' . $userNotes;
-        $validated['revision_notes'] = $infoPerbaikan;
 
         // Amankan alasan penolakan terdahulu di kolom rejection_reason agar tidak hilang
         if (empty($letter->rejection_reason) && !empty($letter->admin_notes)) {
@@ -325,6 +342,9 @@ class ServiceController extends Controller
     {
         $letter = LetterRequest::where('tracking_code', $tracking_code)->firstOrFail();
 
+        $user = Auth::user();
+        abort_unless($user && ($user->isAdmin() || $letter->user_id === ($user->id_user ?? $user->id)), 403, 'Anda tidak memiliki akses untuk mengunduh dokumen surat ini.');
+
         if ($letter->status !== 'completed' || ! $letter->pdf_file_path || ! Storage::disk('public')->exists($letter->pdf_file_path)) {
             return back()->with('error', 'Dokumen PDF surat belum diterbitkan atau belum disetujui.');
         }
@@ -349,10 +369,9 @@ class ServiceController extends Controller
         if ($signature) {
             $letter = $signature->letterRequest;
         } else {
-            // 2. Fallback pencarian langsung ke LetterRequest
+            // 2. Fallback pencarian langsung ke LetterRequest berdasarkan tte_hash
             $letter = LetterRequest::with('village')
                 ->where('tte_hash', $hash)
-                ->orWhere('tracking_code', $hash)
                 ->first();
 
             if ($letter) {

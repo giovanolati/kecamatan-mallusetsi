@@ -2,7 +2,7 @@
 
 @section('title', 'Lacak Status Permohonan Surat - Kecamatan Mallusetasi')
 @section('meta_description', 'Pantau status verifikasi dan progres pengajuan surat online Anda di Kecamatan Mallusetasi secara real-time menggunakan kode pelacakan (tracking code) resmi.')
-@section('meta_keywords', 'Lacak Surat Mallusetasi, Cek Status Permohonan Surat, Tracking Code Surat Kecamatan, Unduh Surat TTE Barru')
+@section('meta_keywords', 'Lacak Surat Mallusetasi, Cek Status Permohonan Surat, Tracking Code Surat Kecamatan, Unduh Surat Tanda Tangan Elektronik (TTE) Barru')
 @section('markdown_url', route('seo.md.services.track'))
 
 @push('structured_data')
@@ -12,7 +12,7 @@
         '@type' => 'WebPage',
         'url' => route('services.track'),
         'name' => 'Lacak Status Permohonan Surat - Kecamatan Mallusetasi',
-        'description' => 'Pelacakan status pengajuan surat dan pengunduhan dokumen resmi ber-TTE Kecamatan Mallusetasi.',
+        'description' => 'Pelacakan status pengajuan surat dan pengunduhan dokumen resmi dengan Tanda Tangan Elektronik Tanda Tangan Elektronik (Tanda Tangan Elektronik (TTE)) Kecamatan Mallusetasi.',
         'inLanguage' => 'id-ID',
         'isPartOf' => ['@id' => url('/#website')],
     ];
@@ -79,12 +79,12 @@
                 <!-- Headline -->
                 <h1 class="text-3xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight leading-[1.15] drop-shadow-md">
                     Lacak Status Permohonan<br>
-                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-white via-sky-200 to-sky-300">Surat & Dokumen TTE</span>
+                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-white via-sky-200 to-sky-300">Surat & Dokumen Tanda Tangan Elektronik (TTE)</span>
                 </h1>
 
                 <!-- Deskripsi Subjudul -->
                 <p class="text-slate-200 text-sm sm:text-base leading-relaxed max-w-2xl font-normal drop-shadow-sm">
-                    Pantau proses verifikasi permohonan surat Anda secara transparan dan unduh salinan dokumen resmi ber-TTE setelah disetujui Camat.
+                    Pantau proses verifikasi permohonan surat Anda secara transparan dan unduh salinan dokumen resmi dengan Tanda Tangan Elektronik Tanda Tangan Elektronik (Tanda Tangan Elektronik (TTE)) setelah disetujui Camat.
                 </p>
 
                 <!-- Badges Informasi (Glassmorphism Pills Sesuai Profil & Berita) -->
@@ -208,7 +208,7 @@
                             <div class="p-4 rounded-2xl {{ $letter->status === 'completed' ? 'bg-blue-50/60 border-blue-200' : 'bg-slate-50 border-slate-200 opacity-60' }} border flex flex-col justify-between space-y-2">
                                 <div class="w-8 h-8 rounded-xl {{ $letter->status === 'completed' ? 'bg-blue-600 text-white' : 'bg-slate-300 text-slate-700' }} font-bold text-xs flex items-center justify-center">3</div>
                                 <div>
-                                    <div class="text-xs font-bold text-slate-900">Persetujuan & TTE</div>
+                                    <div class="text-xs font-bold text-slate-900">Persetujuan & Tanda Tangan Elektronik (TTE)</div>
                                     <div class="text-[10px] text-slate-500">Tanda tangan Camat</div>
                                 </div>
                                 @if($letter->status === 'completed')
@@ -309,11 +309,6 @@
                                     <div class="text-rose-800 leading-relaxed">
                                         <strong class="font-semibold text-rose-950">Alasan Penolakan dari Petugas:</strong> {{ $letter->rejection_reason ?: ($letter->admin_notes ?: 'Terdapat dokumen persyaratan yang belum lengkap atau data yang perlu diperbaiki.') }}
                                     </div>
-                                    @if(!empty($letter->revision_notes))
-                                        <div class="text-blue-900 bg-white/70 p-2.5 rounded-xl border border-rose-200/80 mt-1.5 leading-relaxed">
-                                            <strong class="font-semibold text-blue-950">Info Perbaikan Terakhir:</strong> {{ $letter->revision_notes }}
-                                        </div>
-                                    @endif
                                     <p class="text-[11px] text-rose-700">Silakan perbaiki data atau berkas Anda agar dapat ditinjau kembali oleh petugas kecamatan.</p>
                                 </div>
                             </div>
@@ -332,15 +327,6 @@
                                 <div class="text-blue-700 leading-relaxed">
                                     Petugas pelayanan administrasi Kecamatan Mallusetasi sedang memverifikasi kelengkapan dokumen persyaratan Anda. Notifikasi tindak lanjut juga akan dikirimkan melalui WhatsApp.
                                 </div>
-                                @if(!empty($letter->revision_notes))
-                                    <div class="p-3 rounded-xl bg-white/90 border border-blue-200/90 text-blue-950 text-xs space-y-0.5">
-                                        <div class="font-bold text-blue-900 flex items-center gap-1.5">
-                                            <i class="fa-solid fa-clock-rotate-left text-blue-600"></i>
-                                            <span>Info Perbaikan Surat yang Diajukan:</span>
-                                        </div>
-                                        <div class="text-slate-700 leading-relaxed pl-5">{{ $letter->revision_notes }}</div>
-                                    </div>
-                                @endif
                             </div>
                         </div>
                     @endif

@@ -290,7 +290,7 @@
                     <div class="camat-title">CAMAT MALLUSETASI,</div>
                     <div class="qr-wrapper">
                         @if(!empty($qrCode))
-                            <img src="{{ $qrCode }}" class="qr-img" alt="TTE QR Code Camat">
+                            <img src="{{ $qrCode }}" class="qr-img" alt="Tanda Tangan Elektronik (TTE) QR Code Camat">
                         @else
                             <div style="height: 80px;"></div>
                         @endif

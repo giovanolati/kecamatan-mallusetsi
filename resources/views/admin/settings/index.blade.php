@@ -91,12 +91,12 @@
             ])
 
             @include('admin.partials.stat-card', [
-                'title' => 'Konfigurasi TTE',
+                'title' => 'Konfigurasi Tanda Tangan Elektronik (TTE)',
                 'value' => 'Terhubung',
-                'subtitle' => 'TTE Elektronik Aktif',
+                'subtitle' => 'Tanda Tangan Elektronik (TTE) Elektronik Aktif',
                 'icon' => 'fa-solid fa-signature',
                 'color' => 'blue',
-                'badge' => 'TTE Siap',
+                'badge' => 'Tanda Tangan Elektronik (TTE) Siap',
                 'link' => route('admin.settings')
             ])
 
@@ -145,7 +145,7 @@
                     class="px-5 py-2.5 rounded-xl transition-all cursor-pointer flex items-center gap-2"
                 >
                     <i class="fa-solid fa-signature"></i>
-                    <span>Konfigurasi TTE</span>
+                    <span>Konfigurasi Tanda Tangan Elektronik (TTE)</span>
                 </button>
                 <button 
                     type="button" 
@@ -254,7 +254,7 @@
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-2">URL Server API TTE</label>
+                        <label class="block text-xs font-bold text-slate-700 mb-2">URL Server API Tanda Tangan Elektronik (TTE)</label>
                         <input 
                             type="url" 
                             name="bsre_api_url"
@@ -275,20 +275,21 @@
                     </div>
                     <div class="md:col-span-2">
                         <label class="block text-xs font-bold text-slate-700 mb-2">
-                            PIN Otorisasi TTE Camat (6 Digit) <span class="text-rose-500">*</span>
+                            PIN Otorisasi Tanda Tangan Elektronik (TTE) Camat (6 Digit) <span class="text-rose-500">*</span>
                         </label>
                         <input 
                             type="password" 
                             name="tte_pin"
-                            value="{{ old('tte_pin', $settings['tte_pin'] ?? '123456') }}" 
+                            type="password"
+                            value="" 
                             maxlength="6"
-                            placeholder="6 Digit PIN (default: 123456)" 
+                            placeholder="Kosongkan jika tidak ingin mengubah PIN" 
                             class="w-full sm:w-80 px-4 py-3 rounded-2xl bg-[#F8FAFD] border border-slate-200/80 text-xs font-mono font-bold tracking-widest text-slate-800 outline-none focus:border-blue-600"
                         >
-                        <p class="text-[10px] text-slate-400 mt-1">PIN otorisasi yang wajib dimasukkan setiap kali admin atau pejabat mengesahkan/generate TTE pada dokumen naskah dinas.</p>
+                        <p class="text-[10px] text-slate-400 mt-1">PIN otorisasi yang wajib dimasukkan setiap kali admin atau pejabat mengesahkan/generate Tanda Tangan Elektronik (TTE) pada dokumen naskah dinas.</p>
                     </div>
                     <div class="md:col-span-2">
-                        <label class="block text-xs font-bold text-slate-700 mb-2">Format Tampilan QR Code TTE</label>
+                        <label class="block text-xs font-bold text-slate-700 mb-2">Format Tampilan QR Code Tanda Tangan Elektronik (TTE)</label>
                         @php $layout = old('qr_layout', $settings['qr_layout'] ?? 'qr_text'); @endphp
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                             <label class="p-4 rounded-2xl border-2 {{ $layout === 'qr_text' ? 'border-blue-600 bg-blue-50/20' : 'border-slate-200 bg-white' }} flex items-center gap-3 cursor-pointer">
@@ -324,7 +325,7 @@
                             @if(!empty($profile->tte_signature_image) || !empty($settings['tte_signature_image']))
                                 <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold shrink-0">
                                     <i class="fa-solid fa-signature text-emerald-600 text-xs"></i>
-                                    <span>Spesimen TTE Tersimpan & Aktif</span>
+                                    <span>Spesimen Tanda Tangan Elektronik (TTE) Tersimpan & Aktif</span>
                                 </div>
                             @endif
                         </div>
@@ -444,9 +445,9 @@
                                 <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                                     <div class="text-xs font-bold text-slate-900 flex items-center gap-2">
                                         <i class="fa-solid fa-stamp text-emerald-600"></i>
-                                        <span>Pratinjau Pengesahan TTE</span>
+                                        <span>Pratinjau Pengesahan Tanda Tangan Elektronik (TTE)</span>
                                     </div>
-                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue-50 text-blue-700">TTE Resmi</span>
+                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue-50 text-blue-700">Tanda Tangan Elektronik (TTE) Resmi</span>
                                 </div>
 
                                 <!-- Simulasi Lembar Naskah Dinas Camat Mallusetasi -->
@@ -485,7 +486,7 @@
                                     <div class="pt-2">
                                         <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 text-[10px] font-semibold border border-emerald-200">
                                             <i class="fa-solid fa-shield-halved text-emerald-600"></i>
-                                            <span>Segel Digital TTE / Sah Hukum</span>
+                                            <span>Segel Digital Tanda Tangan Elektronik (TTE) / Sah Hukum</span>
                                         </div>
                                     </div>
                                 </div>
@@ -522,7 +523,8 @@
                         <input 
                             type="text" 
                             name="whatsapp_token"
-                            value="{{ old('whatsapp_token', $settings['whatsapp_token'] ?? 'sAuhwd45Gjt7nD3M8qb9') }}" 
+                            type="password"
+                            value="{{ old('whatsapp_token', $settings['whatsapp_token'] ?? '') }}" 
                             required
                             class="w-full px-4 py-3 rounded-2xl bg-[#F8FAFD] border border-slate-200/80 text-xs font-mono text-slate-800 outline-none focus:border-blue-600"
                         >
@@ -534,7 +536,7 @@
                             rows="4" 
                             required
                             class="w-full px-4 py-3 rounded-2xl bg-[#F8FAFD] border border-slate-200/80 text-xs text-slate-800 font-mono outline-none focus:border-blue-600 leading-relaxed"
-                        >{{ old('whatsapp_template', $settings['whatsapp_template'] ?? 'Halo {nama_pemohon}, permohonan surat {jenis_surat} dengan nomor referensi {nomor_surat} telah selesai diverifikasi dan disahkan oleh Camat Mallusetasi. Dokumen digital ber-TTE resmi dapat diunduh pada tautan berikut: {link_unduh}. Terima kasih.') }}</textarea>
+                        >{{ old('whatsapp_template', $settings['whatsapp_template'] ?? 'Halo {nama_pemohon}, permohonan surat {jenis_surat} dengan nomor referensi {nomor_surat} telah selesai diverifikasi dan disahkan oleh Camat Mallusetasi. Dokumen digital dengan Tanda Tangan Elektronik Tanda Tangan Elektronik (Tanda Tangan Elektronik (TTE)) resmi dapat diunduh pada tautan berikut: {link_unduh}. Terima kasih.') }}</textarea>
                     </div>
                 </div>
 

@@ -190,7 +190,7 @@
                                         $badgeCfg = match($letter->status) {
                                             'pending' => ['bg' => 'bg-amber-50 text-amber-700 border-amber-200', 'label' => 'Menunggu Verifikasi'],
                                             'processing' => ['bg' => 'bg-blue-50 text-blue-700 border-blue-200', 'label' => 'Sedang Diproses'],
-                                            'completed' => ['bg' => 'bg-emerald-50 text-emerald-700 border-emerald-200', 'label' => 'Selesai (TTE)'],
+                                            'completed' => ['bg' => 'bg-emerald-50 text-emerald-700 border-emerald-200', 'label' => 'Selesai Tanda Tangan Elektronik (Tanda Tangan Elektronik (TTE))'],
                                             'rejected' => ['bg' => 'bg-rose-50 text-rose-700 border-rose-200', 'label' => 'Ditolak'],
                                             default => ['bg' => 'bg-slate-50 text-slate-700 border-slate-200', 'label' => $letter->status],
                                         };
@@ -242,7 +242,7 @@
                                         <a 
                                             href="{{ route('services.download-pdf', ['tracking_code' => $letter->tracking_code]) }}" 
                                             class="inline-flex items-center justify-center px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-xs transition-all"
-                                            title="Unduh Dokumen PDF TTE Resmi"
+                                            title="Unduh Dokumen PDF Tanda Tangan Elektronik (TTE) Resmi"
                                         >
                                             <i class="fa-solid fa-download text-xs"></i>
                                         </a>

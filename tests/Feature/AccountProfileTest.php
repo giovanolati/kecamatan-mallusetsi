@@ -208,5 +208,42 @@ class AccountProfileTest extends TestCase
         ]);
         $response->assertJsonStructure(['status', 'message', 'user', 'token']);
     }
+
+    public function test_pengguna_dapat_mengunggah_dan_menghapus_foto_ktp_pada_profil_pribadi(): void
+    {
+        Storage::fake('public');
+        [$user, , $cookies] = $this->authenticateUser();
+
+        $ktpFile = UploadedFile::fake()->image('ktp-warga.jpg', 800, 500);
+
+        $uploadResponse = $this->withCookies($cookies)->post('/akun/profil', [
+            'nama' => $user->nama,
+            'email' => $user->email,
+            'foto_ktp' => $ktpFile,
+        ]);
+
+        $uploadResponse->assertRedirect('/akun/profil');
+        $uploadResponse->assertSessionHas('success');
+
+        $user->refresh();
+        $this->assertNotNull($user->masyarakat);
+        $this->assertNotNull($user->masyarakat->foto_ktp);
+        $this->assertStringStartsWith('/storage/ktp/', $user->masyarakat->foto_ktp);
+
+        $storedPath = str_replace('/storage/', '', $user->masyarakat->foto_ktp);
+        Storage::disk('public')->assertExists($storedPath);
+
+        // Uji hapus foto KTP
+        $deleteResponse = $this->withCookies($cookies)->post('/akun/profil', [
+            'nama' => $user->nama,
+            'email' => $user->email,
+            'delete_foto_ktp' => '1',
+        ]);
+
+        $deleteResponse->assertRedirect('/akun/profil');
+        $user->refresh();
+        $this->assertNull($user->masyarakat->foto_ktp);
+        Storage::disk('public')->assertMissing($storedPath);
+    }
 }
 

@@ -103,7 +103,7 @@ class NvidiaAiService
 
     public function __construct()
     {
-        $this->apiKey = (string) config('services.nvidia.api_key', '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');
+        $this->apiKey = (string) config('services.nvidia.api_key', '');
         $this->baseUrl = rtrim((string) config('services.nvidia.base_url', 'https://integrate.api.nvidia.com/v1'), '/');
         $this->defaultModel = (string) config('services.nvidia.default_model', 'nvidia/nemotron-3.5-bolt-e4b');
     }

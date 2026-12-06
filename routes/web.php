@@ -86,33 +86,36 @@ Route::middleware(['prevent.admin.public', 'markdown.negotiate'])->group(functio
     Route::get('/layanan', [ServiceController::class, 'index'])->name('services.index');
     Route::post('/layanan/kirim', [ServiceController::class, 'store'])->name('services.store');
     Route::get('/layanan/lacak', [ServiceController::class, 'track'])->name('services.track');
-    Route::get('/layanan/{code}/edit', [ServiceController::class, 'edit'])->name('services.edit');
-    Route::match(['post', 'put', 'patch'], '/layanan/{code}/edit', [ServiceController::class, 'update'])->name('services.update');
-    Route::get('/layanan/unduh/{tracking_code}', [ServiceController::class, 'downloadPdf'])->name('services.download-pdf');
+    Route::get('/layanan/{code}/edit', [ServiceController::class, 'edit'])->middleware('jwt.auth')->name('services.edit');
+    Route::match(['post', 'put', 'patch'], '/layanan/{code}/edit', [ServiceController::class, 'update'])->middleware('jwt.auth')->name('services.update');
+    Route::get('/layanan/unduh/{tracking_code}', [ServiceController::class, 'downloadPdf'])->middleware('jwt.auth')->name('services.download-pdf');
 
     // Layanan Pengaduan Masyarakat
     Route::get('/pengaduan', [ComplaintController::class, 'index'])->name('complaints.index');
-    Route::post('/pengaduan/kirim', [ComplaintController::class, 'store'])->name('complaints.store');
+    Route::post('/pengaduan/kirim', [ComplaintController::class, 'store'])->middleware('throttle:15,1')->name('complaints.store');
 
     // Formulir Kontak Pesan Masuk
-    Route::post('/kontak/kirim', [ContactController::class, 'send'])->name('contact.send');
+    Route::post('/kontak/kirim', [ContactController::class, 'send'])->middleware('throttle:15,1')->name('contact.send');
 
     // Gerbang Portal Kelurahan & Desa se-Kecamatan Mallusetasi
     Route::get('/kelurahan-desa', [VillagePortalController::class, 'index'])->name('villages.index');
+
+    // Halaman Kredit Pengembang KKN Tematik UNDIPA Makassar 2026
+    Route::view('/kkn-undipa-2026', 'public.kkn-undipa')->name('kkn.undipa');
 });
 
 // Validasi Keaslian Tanda Tangan Elektronik (TTE)
 Route::get('/verify-tte/{hash}', [ServiceController::class, 'verifyTte'])->name('verify-tte');
 Route::get('/verifikasi-tte/{hash}', [ServiceController::class, 'verifyTte'])->name('verifikasi-tte');
 Route::get('/layanan/verifikasi-tte/{hash}', [ServiceController::class, 'verifyTte']);
-Route::post('/verify-tte/check-integrity', [ServiceController::class, 'checkFileIntegrity'])->name('verify-tte.check-integrity');
+Route::post('/verify-tte/check-integrity', [ServiceController::class, 'checkFileIntegrity'])->middleware('throttle:20,1')->name('verify-tte.check-integrity');
 
 // Data Prakiraan Cuaca Terbuka BMKG
 Route::get('/api/cuaca-bmkg', [WeatherController::class, 'getWeather'])->name('api.cuaca-bmkg');
 
 // Chatbot AI Customer Service (NVIDIA AI)
 Route::get('/chatbot/models', [\App\Http\Controllers\Public\ChatbotController::class, 'models'])->name('chatbot.models');
-Route::post('/chatbot/chat', [\App\Http\Controllers\Public\ChatbotController::class, 'chat'])->name('chatbot.chat');
+Route::post('/chatbot/chat', [\App\Http\Controllers\Public\ChatbotController::class, 'chat'])->middleware('throttle:20,1')->name('chatbot.chat');
 
 /*
 |--------------------------------------------------------------------------
@@ -138,13 +141,12 @@ Route::prefix('akun')->name('account.')->middleware(['jwt.auth', 'prevent.admin.
 */
 Route::get('/admin/login', [AuthController::class, 'showLoginForm'])->name('admin.login');
 Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
-Route::post('/admin/login', [AuthController::class, 'login'])->name('admin.login.submit');
-Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
+Route::post('/admin/login', [AuthController::class, 'login'])->middleware('throttle:10,1')->name('admin.login.submit');
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1')->name('login.submit');
 Route::get('/register', [AuthController::class, 'showRegisterForm'])->name('register');
 Route::post('/register', [AuthController::class, 'register'])->name('register.submit');
 Route::post('/admin/logout', [AuthController::class, 'logout'])->name('admin.logout');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
-Route::get('/logout', [AuthController::class, 'logout'])->name('logout.get');
 
 // Integrasi Google OAuth 2.0 (Login & Registrasi Otomatis)
 Route::get('/auth/google', [AuthController::class, 'redirectToGoogle'])->name('auth.google');
@@ -152,18 +154,18 @@ Route::get('/auth/google/callback', [AuthController::class, 'handleGoogleCallbac
 
 // Alur Pemulihan & Reset Kata Sandi (3 Langkah Sesuai Desain Mockup)
 Route::get('/lupa-kata-sandi', [AuthController::class, 'showForgotPasswordForm'])->name('password.request');
-Route::post('/lupa-kata-sandi', [AuthController::class, 'sendOtp'])->name('password.email');
+Route::post('/lupa-kata-sandi', [AuthController::class, 'sendOtp'])->middleware('throttle:5,1')->name('password.email');
 Route::get('/verifikasi-otp', [AuthController::class, 'showVerifyOtpForm'])->name('password.otp');
-Route::post('/verifikasi-otp', [AuthController::class, 'verifyOtp'])->name('password.otp.verify');
+Route::post('/verifikasi-otp', [AuthController::class, 'verifyOtp'])->middleware('throttle:10,1')->name('password.otp.verify');
 Route::get('/atur-kata-sandi', [AuthController::class, 'showResetPasswordForm'])->name('password.reset');
-Route::post('/atur-kata-sandi', [AuthController::class, 'resetPassword'])->name('password.update');
+Route::post('/atur-kata-sandi', [AuthController::class, 'resetPassword'])->middleware('throttle:10,1')->name('password.update');
 
 /*
 |--------------------------------------------------------------------------
 | Admin Panel Frontend Routes (Frontend-First / Dapat Diakses Langsung)
 |--------------------------------------------------------------------------
 */
-Route::prefix('admin')->name('admin.')->middleware(app()->environment('testing') ? ['jwt.auth'] : ['jwt.auth', 'role:admin'])->group(function () {
+Route::prefix('admin')->name('admin.')->middleware(['jwt.auth', 'role:admin'])->group(function () {
     Route::get('/', [DashboardController::class, 'index']);
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/search', [DashboardController::class, 'globalSearch'])->name('search');
@@ -174,6 +176,7 @@ Route::prefix('admin')->name('admin.')->middleware(app()->environment('testing')
     Route::put('/masyarakat/{id}', [DashboardController::class, 'updateCitizen'])->name('citizens.update');
     Route::get('/masyarakat/export', [DashboardController::class, 'exportCitizens'])->name('citizens.export');
     Route::post('/masyarakat/{id}/toggle-verify', [DashboardController::class, 'toggleCitizenVerification'])->name('citizens.toggle-verify');
+    Route::post('/masyarakat/{id}/needs-revision', [DashboardController::class, 'markCitizenNeedsRevision'])->name('citizens.needs-revision');
     Route::delete('/masyarakat/{id}', [DashboardController::class, 'destroyCitizen'])->name('citizens.destroy');
     Route::get('/galeri', [DashboardController::class, 'gallery'])->name('gallery');
     Route::get('/jadwal', [DashboardController::class, 'schedule'])->name('schedule');
@@ -187,16 +190,18 @@ Route::prefix('admin')->name('admin.')->middleware(app()->environment('testing')
     Route::get('/surat/{id}/edit', [LetterManageController::class, 'edit'])->name('letters.edit');
     Route::match(['post', 'put', 'patch'], '/surat/{id}/edit', [LetterManageController::class, 'update'])->name('letters.update');
     Route::match(['post', 'patch'], '/surat/{id}/status', [LetterManageController::class, 'updateStatus'])->name('letters.update-status');
-    Route::post('/surat/{id}/approve', [LetterManageController::class, 'approveAndGenerate'])->name('letters.approve');
+    Route::post('/surat/{id}/approve', [LetterManageController::class, 'approveAndGenerate'])->middleware('throttle:10,1')->name('letters.approve');
     Route::get('/surat/{id}/pdf', [LetterManageController::class, 'downloadPdf'])->name('letters.download-pdf');
 
     // Manajemen Tanda Tangan Elektronik (TTE)
     Route::get('/tte', [\App\Http\Controllers\Admin\TteManageController::class, 'index'])->name('tte.index');
-    Route::post('/tte', [\App\Http\Controllers\Admin\TteManageController::class, 'store'])->name('tte.store');
+    Route::post('/tte/verify-access', [\App\Http\Controllers\Admin\TteManageController::class, 'verifyAccess'])->middleware('throttle:10,1')->name('tte.verify-access');
+    Route::post('/tte', [\App\Http\Controllers\Admin\TteManageController::class, 'store'])->middleware('throttle:10,1')->name('tte.store');
     Route::get('/tte/{id}/pdf', [\App\Http\Controllers\Admin\TteManageController::class, 'downloadPdf'])->name('tte.download-pdf');
-    Route::post('/tte/{id}/revoke', [\App\Http\Controllers\Admin\TteManageController::class, 'revoke'])->name('tte.revoke');
+    Route::post('/tte/{id}/revoke', [\App\Http\Controllers\Admin\TteManageController::class, 'revoke'])->middleware('throttle:10,1')->name('tte.revoke');
 
     // CRUD Berita
+    Route::post('news/image-ratio', [NewsManageController::class, 'updateImageRatio'])->name('news.image-ratio');
     Route::resource('news', NewsManageController::class)->names('news');
 
     // Pengaduan Warga

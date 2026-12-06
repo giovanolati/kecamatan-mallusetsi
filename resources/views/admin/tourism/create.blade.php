@@ -126,38 +126,27 @@
                     </div>
                 </div>
 
-                <!-- Card 2: Koordinat GPS & Jam/Tiket -->
+                <!-- Card 2: Iframe Peta Google & Jam/Tiket -->
                 <div class="bg-white border border-slate-200/80 rounded-[32px] p-6 sm:p-8 shadow-xs space-y-5">
                     <h4 class="text-base font-black text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
                         <i class="fa-solid fa-map-location-dot text-emerald-600"></i>
-                        <span>Koordinat GPS & Jam Operasional</span>
+                        <span>Peta Lokasi (Iframe) & Jam Operasional</span>
                     </h4>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div class="space-y-1">
-                            <label class="text-xs font-bold text-slate-700">Garis Lintang (Latitude) <span class="text-rose-500">*</span></label>
-                            <input 
-                                type="number" 
-                                step="any" 
-                                name="latitude" 
-                                x-model="lat"
-                                placeholder="-4.1834"
+                        <div class="sm:col-span-2 space-y-1.5">
+                            <label class="text-xs font-bold text-slate-700">Embed Iframe Google Maps <span class="text-rose-500">*</span></label>
+                            <textarea 
+                                name="embed_iframe" 
+                                x-model="embedIframe"
+                                rows="3"
+                                placeholder='<iframe src="https://www.google.com/maps/embed?pb=..." width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy"></iframe>'
                                 required
-                                class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-100 text-xs font-mono text-slate-800 transition-all outline-none"
-                            >
-                        </div>
-
-                        <div class="space-y-1">
-                            <label class="text-xs font-bold text-slate-700">Garis Bujur (Longitude) <span class="text-rose-500">*</span></label>
-                            <input 
-                                type="number" 
-                                step="any" 
-                                name="longitude" 
-                                x-model="lng"
-                                placeholder="119.6272"
-                                required
-                                class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-100 text-xs font-mono text-slate-800 transition-all outline-none"
-                            >
+                                class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-100 text-xs font-mono text-slate-800 transition-all outline-none leading-relaxed"
+                            >{{ old('embed_iframe') }}</textarea>
+                            <p class="text-[11px] text-slate-500">
+                                Salin &amp; tempel kode <code class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-mono">&lt;iframe ...&gt;</code> dari Google Maps (Bagikan &rarr; Sematkan peta) atau langsung tempel URL <code class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-mono">src</code>-nya.
+                            </p>
                         </div>
 
                         <div class="space-y-1">
@@ -470,6 +459,35 @@
                     </div>
                 </div>
 
+                <!-- Pratinjau Peta Google -->
+                <div class="bg-white border border-slate-200/80 rounded-[32px] p-6 shadow-xs space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <h4 class="text-sm font-black text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-map text-emerald-600"></i>
+                            <span>Pratinjau Peta Google</span>
+                        </h4>
+                        <span class="text-[10px] font-mono text-cyan-600 font-bold">Live Peta</span>
+                    </div>
+
+                    <div class="h-56 rounded-2xl overflow-hidden bg-slate-100 border border-slate-200 flex items-center justify-center">
+                        <template x-if="extractedMapUrl">
+                            <iframe 
+                                :src="extractedMapUrl" 
+                                class="w-full h-full border-0" 
+                                loading="lazy"
+                                referrerpolicy="no-referrer-when-downgrade"
+                                title="Pratinjau Peta Wisata"
+                            ></iframe>
+                        </template>
+                        <template x-if="!extractedMapUrl">
+                            <div class="text-center p-4 text-xs text-slate-400 space-y-1">
+                                <i class="fa-solid fa-map-location-dot text-2xl text-slate-300"></i>
+                                <p>Tempel kode iframe Google Maps untuk melihat pratinjau peta.</p>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+
                 <!-- Tombol Aksi Simpan -->
                 <div class="bg-white border border-slate-200/80 rounded-[32px] p-6 shadow-xs space-y-3">
                     <button 
@@ -500,8 +518,15 @@
     function createWisataForm() {
         return {
             nama: '',
-            lat: -4.1834,
-            lng: 119.6272,
+            embedIframe: @json(old('embed_iframe', '')),
+            get extractedMapUrl() {
+                const raw = (this.embedIframe || '').trim();
+                if (!raw) return '';
+                const match = raw.match(/<iframe[^>]+src=["']([^"']+)["']/i);
+                if (match && match[1]) return match[1];
+                if (/^https?:\/\//i.test(raw)) return raw;
+                return '';
+            },
             fotoUtamaPreview: '',
             fotoUtamaName: '',
             galeriPreviews: [],

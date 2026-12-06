@@ -24,7 +24,7 @@
                 </h2>
                 
                 <p class="text-slate-500 text-sm max-w-2xl font-normal leading-relaxed">
-                    Pencatatan riwayat kronologis seluruh peristiwa otentikasi akun, verifikasi dokumen kependudukan, pengesahan TTE, dan perubahan konfigurasi sistem secara otomatis.
+                    Pencatatan riwayat kronologis seluruh peristiwa otentikasi akun, verifikasi dokumen kependudukan, pengesahan Tanda Tangan Elektronik (TTE), dan perubahan konfigurasi sistem secara otomatis.
                 </p>
             </div>
 
@@ -82,7 +82,7 @@
         ])
 
         @include('admin.partials.stat-card', [
-            'title' => 'Pengesahan TTE',
+            'title' => 'Pengesahan Tanda Tangan Elektronik (TTE)',
             'value' => (string) $tteCount,
             'subtitle' => 'Dokumen resmi disahkan Camat',
             'icon' => 'fa-solid fa-signature',
@@ -127,8 +127,8 @@
                     @if(!$modules->contains('Persuratan'))
                         <option value="Persuratan" {{ request('module') === 'Persuratan' ? 'selected' : '' }}>Persuratan</option>
                     @endif
-                    @if(!$modules->contains('TTE Elektronik'))
-                        <option value="TTE Elektronik" {{ request('module') === 'TTE Elektronik' ? 'selected' : '' }}>TTE Elektronik</option>
+                    @if(!$modules->contains('Tanda Tangan Elektronik (TTE) Elektronik'))
+                        <option value="Tanda Tangan Elektronik (TTE) Elektronik" {{ request('module') === 'Tanda Tangan Elektronik (TTE) Elektronik' ? 'selected' : '' }}>Tanda Tangan Elektronik (TTE) Elektronik</option>
                     @endif
                     @if(!$modules->contains('Pengaduan'))
                         <option value="Pengaduan" {{ request('module') === 'Pengaduan' ? 'selected' : '' }}>Pengaduan</option>

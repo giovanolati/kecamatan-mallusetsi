@@ -39,6 +39,26 @@
                     </p>
                 </div>
 
+                @if (($user->status_verifikasi_raw ?? '') === 'perlu_perbaikan')
+                    <div class="mb-6 p-4 sm:p-5 rounded-2xl bg-rose-50 border-2 border-rose-200 text-rose-950 flex items-start gap-3.5 shadow-xs">
+                        <div class="w-10 h-10 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 text-base">
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                        </div>
+                        <div class="space-y-1">
+                            <div class="font-extrabold text-sm text-rose-950">Akun & Profil Anda Perlu Perbaikan</div>
+                            @if (!empty($user->catatan_verifikasi))
+                                <div class="text-xs text-rose-800 leading-relaxed">
+                                    <span class="font-bold">Keterangan yang harus diperbaiki:</span> {{ $user->catatan_verifikasi }}
+                                </div>
+                            @else
+                                <div class="text-xs text-rose-800 leading-relaxed">
+                                    Silakan periksa kembali data kependudukan dan unggahan foto KTP Anda, lalu simpan perubahan agar admin dapat melakukan verifikasi ulang.
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                @endif
+
                 @if ($errors->any())
                     <div class="mb-6 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 flex items-start gap-3 shadow-xs animate-fade-in">
                         <i class="fa-solid fa-circle-exclamation text-rose-600 mt-0.5 text-base shrink-0"></i>
@@ -345,6 +365,100 @@
                             placeholder="Jalan, nomor rumah, lorong, dan rincian domisili saat ini"
                         >{{ old('alamat', $user->alamat) }}</textarea>
                         @error('alamat')
+                            <p class="text-xs text-rose-600 mt-1">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    {{-- Upload Foto KTP --}}
+                    <div class="space-y-3"
+                         x-data="{
+                             ktpPreview: null,
+                             existingKtp: '{{ $user->foto_ktp ?? '' }}',
+                             deleteKtp: false,
+                             ktpName: '',
+                             handleKtpChange(e) {
+                                 const file = e.target.files[0];
+                                 if (!file) return;
+                                 this.deleteKtp = false;
+                                 this.ktpName = file.name;
+                                 const reader = new FileReader();
+                                 reader.onload = (ev) => { this.ktpPreview = ev.target.result; };
+                                 reader.readAsDataURL(file);
+                             },
+                             removeKtp() {
+                                 this.ktpPreview = null;
+                                 this.ktpName = '';
+                                 this.deleteKtp = true;
+                                 const inp = document.getElementById('foto-ktp-input');
+                                 if (inp) inp.value = '';
+                             }
+                         }">
+                        <div class="flex items-center justify-between gap-2">
+                            <label class="block text-xs font-semibold text-slate-800">
+                                Foto Kartu Tanda Penduduk (KTP)
+                            </label>
+                            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full {{ !empty($user->foto_ktp) ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200' }}">
+                                {{ !empty($user->foto_ktp) ? 'KTP Terunggah' : 'Belum Diunggah' }}
+                            </span>
+                        </div>
+
+                        <div class="bg-[#F4F8FD] border @error('foto_ktp') border-rose-300 @else border-blue-200 @enderror border-dashed rounded-2xl p-5 sm:p-6 transition-colors">
+                            <div class="flex flex-col sm:flex-row items-center gap-5">
+                                {{-- Pratinjau Gambar KTP --}}
+                                <div class="w-full sm:w-52 h-32 rounded-xl overflow-hidden bg-white border border-slate-200 flex items-center justify-center shrink-0 shadow-2xs">
+                                    <template x-if="ktpPreview">
+                                        <img :src="ktpPreview" alt="Pratinjau KTP" class="w-full h-full object-cover">
+                                    </template>
+                                    <template x-if="!ktpPreview && !deleteKtp && existingKtp">
+                                        <img :src="existingKtp" alt="Foto KTP" class="w-full h-full object-cover">
+                                    </template>
+                                    <template x-if="!ktpPreview && (deleteKtp || !existingKtp)">
+                                        <div class="flex flex-col items-center justify-center text-slate-400 p-3 text-center">
+                                            <i class="fa-regular fa-id-card text-2xl mb-1 text-blue-400"></i>
+                                            <span class="text-[11px] font-medium">Belum ada foto KTP</span>
+                                        </div>
+                                    </template>
+                                </div>
+
+                                {{-- Tombol Pilih & Hapus KTP --}}
+                                <div class="flex-1 space-y-2.5 text-center sm:text-left min-w-0">
+                                    <div class="text-xs font-bold text-slate-900">
+                                        Unggah atau perbarui foto KTP Anda
+                                    </div>
+                                    <p class="text-[11px] text-slate-500 leading-relaxed">
+                                        Pastikan seluruh data pada KTP terlihat jelas, tidak buram, dan berformat JPG, PNG, atau WebP (maks. 3MB).
+                                    </p>
+
+                                    <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 pt-1">
+                                        <label class="cursor-pointer px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shadow-xs transition-all inline-flex items-center gap-2">
+                                            <i class="fa-solid fa-cloud-arrow-up text-xs"></i>
+                                            <span x-text="ktpName ? ktpName : (existingKtp && !deleteKtp ? 'Ganti Foto KTP' : 'Pilih Foto KTP')"></span>
+                                            <input
+                                                type="file"
+                                                id="foto-ktp-input"
+                                                name="foto_ktp"
+                                                accept="image/jpeg,image/png,image/webp"
+                                                class="hidden"
+                                                @change="handleKtpChange($event)"
+                                            >
+                                        </label>
+                                        <input type="hidden" name="delete_foto_ktp" :value="deleteKtp ? '1' : '0'">
+
+                                        <button
+                                            type="button"
+                                            x-show="ktpPreview || (!deleteKtp && existingKtp)"
+                                            x-cloak
+                                            @click="removeKtp()"
+                                            class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 font-semibold text-xs transition-all cursor-pointer"
+                                        >
+                                            Hapus KTP
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        @error('foto_ktp')
                             <p class="text-xs text-rose-600 mt-1">{{ $message }}</p>
                         @enderror
                     </div>

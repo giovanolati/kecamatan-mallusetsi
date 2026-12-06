@@ -34,6 +34,7 @@ class AdminTteTableTest extends TestCase
         $this->admin = User::create([
             'name' => 'Admin Mallusetasi',
             'email' => 'admin@mallusetasi.go.id',
+            'role' => 'admin',
             'password' => Hash::make('password'),
         ]);
 
@@ -59,7 +60,7 @@ class AdminTteTableTest extends TestCase
 
     public function test_admin_tte_table_has_exactly_four_columns_and_view_detail(): void
     {
-        $response = $this->actingAs($this->admin)->get(route('admin.tte.index'));
+        $response = $this->actingAs($this->admin)->withSession(['tte_access_unlocked' => true])->get(route('admin.tte.index'));
 
         $response->assertStatus(200);
 
@@ -132,7 +133,7 @@ class AdminTteTableTest extends TestCase
         ]);
 
         // 1. Kombinasi q="Izin Usaha" + status="valid" hanya menampilkan dokumen valid yang cocok
-        $validResponse = $this->actingAs($this->admin)->get(route('admin.tte.index', [
+        $validResponse = $this->actingAs($this->admin)->withSession(['tte_access_unlocked' => true])->get(route('admin.tte.index', [
             'q' => 'Izin Usaha',
             'status' => 'valid',
         ]));
@@ -143,7 +144,7 @@ class AdminTteTableTest extends TestCase
         $validResponse->assertDontSee('TTE-MLS-20261123-AA11');
 
         // 2. Kombinasi q="Izin Usaha" + status="revoked" hanya menampilkan dokumen dicabut yang cocok
-        $revokedResponse = $this->actingAs($this->admin)->get(route('admin.tte.index', [
+        $revokedResponse = $this->actingAs($this->admin)->withSession(['tte_access_unlocked' => true])->get(route('admin.tte.index', [
             'q' => 'Izin Usaha',
             'status' => 'revoked',
         ]));
@@ -154,7 +155,7 @@ class AdminTteTableTest extends TestCase
         $revokedResponse->assertDontSee('TTE-MLS-20261123-AA11');
 
         // 3. Kombinasi dengan header AJAX live search juga mengembalikan hasil yang sesuai
-        $ajaxResponse = $this->actingAs($this->admin)
+        $ajaxResponse = $this->actingAs($this->admin)->withSession(['tte_access_unlocked' => true])
             ->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
             ->get(route('admin.tte.index', [
                 'q' => 'Budi Santoso',

@@ -2,7 +2,7 @@
 
 @section('title', 'Pelayanan Surat Mandiri Online - Kecamatan Mallusetasi')
 @section('meta_description', 'Layanan pengajuan surat keterangan mandiri secara daring di Kantor Kecamatan Mallusetasi meliputi Rekomendasi Nikah dan Izin Penggunaan Fasilitas Umum dengan Tanda Tangan Elektronik (TTE).')
-@section('meta_keywords', 'Pelayanan Surat Online Mallusetasi, Rekomendasi Nikah Kecamatan, Izin Fasilitas Umum, Tanda Tangan Elektronik, TTE Kecamatan Mallusetasi, Administrasi Kecamatan Barru')
+@section('meta_keywords', 'Pelayanan Surat Online Mallusetasi, Rekomendasi Nikah Kecamatan, Izin Fasilitas Umum, Tanda Tangan Elektronik, Tanda Tangan Elektronik (TTE) Kecamatan Mallusetasi, Administrasi Kecamatan Barru')
 @section('markdown_url', route('seo.md.services.index'))
 
 @push('structured_data')
@@ -89,7 +89,7 @@
                 <!-- Headline -->
                 <h1 class="text-3xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight leading-[1.15] drop-shadow-md">
                     Layanan Persuratan Online<br>
-                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-white via-sky-200 to-sky-300">Berbasis TTE Sah</span>
+                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-white via-sky-200 to-sky-300">Berbasis Tanda Tangan Elektronik (TTE) Sah</span>
                 </h1>
 
                 <!-- Deskripsi Subjudul -->
@@ -103,7 +103,7 @@
                         <span>Pelayanan Administrasi Terpadu</span>
                     </span>
                     <span class="inline-flex items-center px-3 py-1.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/15 text-xs font-semibold text-slate-100 shadow-xs">
-                        <span>TTE Sah Kedinasan</span>
+                        <span>Tanda Tangan Elektronik (TTE) Sah Kedinasan</span>
                     </span>
                     <span class="inline-flex items-center px-3 py-1.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/15 text-xs font-semibold text-slate-100 shadow-xs">
                         <span>Cepat & Mandiri</span>
@@ -161,7 +161,7 @@
                         <div class="w-5 h-5 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 mt-0.5 font-bold text-[10px]">
                             <i class="fa-solid fa-check"></i>
                         </div>
-                        <span>Surat resmi yang disetujui dilengkapi <strong>Barcode TTE Camat</strong> yang dapat langsung dicetak atau diunduh format PDF resmi.</span>
+                        <span>Surat resmi yang disetujui dilengkapi <strong>Barcode Tanda Tangan Elektronik (TTE) Camat</strong> yang dapat langsung dicetak atau diunduh format PDF resmi.</span>
                     </li>
                 </ul>
             </div>
@@ -290,6 +290,48 @@
                             </a>
                         </div>
                     </div>
+                @elseif(!($isVerified ?? false))
+                    @if(($user->masyarakat?->status_verifikasi ?? '') === 'perlu_perbaikan')
+                        <div class="p-5 sm:p-6 rounded-2xl bg-rose-500/10 border-2 border-rose-500/30 text-rose-950 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                            <div class="flex items-start gap-4">
+                                <div class="w-11 h-11 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 shadow-sm text-lg">
+                                    <i class="fa-solid fa-triangle-exclamation"></i>
+                                </div>
+                                <div class="space-y-1">
+                                    <h4 class="text-sm font-black text-rose-950">Akun Anda Perlu Perbaikan</h4>
+                                    <p class="text-xs text-rose-900/90 leading-relaxed">
+                                        @if(!empty($user->masyarakat?->catatan_verifikasi))
+                                            <strong>Keterangan perbaikan dari Admin:</strong> {{ $user->masyarakat->catatan_verifikasi }}
+                                        @else
+                                            Data profil atau foto KTP Anda perlu diperbaiki sebelum akun dapat diverifikasi oleh Admin Kecamatan Mallusetasi.
+                                        @endif
+                                    </p>
+                                </div>
+                            </div>
+                            <a href="{{ route('account.profile') }}" class="shrink-0 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-sm transition-all">
+                                <i class="fa-solid fa-pen-to-square"></i>
+                                <span>Perbaiki Profil Sekarang</span>
+                            </a>
+                        </div>
+                    @else
+                        <div class="p-5 sm:p-6 rounded-2xl bg-amber-500/10 border-2 border-amber-500/30 text-amber-950 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                            <div class="flex items-start gap-4">
+                                <div class="w-11 h-11 rounded-xl bg-amber-600 text-white flex items-center justify-center shrink-0 shadow-sm text-lg">
+                                    <i class="fa-solid fa-hourglass-half"></i>
+                                </div>
+                                <div class="space-y-1">
+                                    <h4 class="text-sm font-black text-amber-950">Menunggu Verifikasi Admin Kecamatan</h4>
+                                    <p class="text-xs text-amber-900/90 leading-relaxed">
+                                        Profil data kependudukan Anda sudah lengkap, namun akun Anda masih dalam proses verifikasi oleh Admin Kecamatan Mallusetasi. Anda baru dapat mengajukan permohonan surat setelah akun terverifikasi.
+                                    </p>
+                                </div>
+                            </div>
+                            <a href="{{ route('account.profile') }}" class="shrink-0 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-sm transition-all">
+                                <i class="fa-solid fa-user-check"></i>
+                                <span>Lihat Profil Saya</span>
+                            </a>
+                        </div>
+                    @endif
                 @else
                     <div class="p-4 sm:p-5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-950 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div class="flex items-center gap-3.5">
@@ -307,9 +349,6 @@
                                 </div>
                             </div>
                         </div>
-                        <a href="{{ route('account.profile') }}" class="text-xs font-bold text-emerald-700 hover:text-emerald-900 underline self-end sm:self-center shrink-0">
-                            Perbarui Data Diri
-                        </a>
                     </div>
                 @endif
             @endguest
@@ -546,43 +585,99 @@
                     </div>
 
                     <!-- Upload Berkas Lampiran -->
-                    <div class="space-y-2 pt-2">
-                        <label class="block text-xs font-semibold text-slate-700">
+                    <div class="space-y-2 pt-2" x-data="{
+                        fileName: '',
+                        fileSize: '',
+                        isImage: false,
+                        previewUrl: '',
+                        handleFile(event) {
+                            const file = event.target.files[0];
+                            if (!file) return;
+                            this.fileName = file.name;
+                            this.fileSize = (file.size / 1024 / 1024).toFixed(2) + ' MB';
+                            this.isImage = file.type.startsWith('image/');
+                            if (this.isImage) {
+                                const reader = new FileReader();
+                                reader.onload = (e) => { this.previewUrl = e.target.result; };
+                                reader.readAsDataURL(file);
+                            } else {
+                                this.previewUrl = '';
+                            }
+                        },
+                        clearFile() {
+                            this.fileName = '';
+                            this.fileSize = '';
+                            this.isImage = false;
+                            this.previewUrl = '';
+                            const input = document.getElementById('attachment');
+                            if (input) input.value = '';
+                        }
+                    }">
+                        <label for="attachment" class="block text-xs font-semibold text-slate-700">
                             Upload Berkas Persyaratan / Foto KTP / Surat Pengantar <span class="text-slate-400 font-normal lowercase">(opsional)</span>
                         </label>
-                        <div class="border-2 border-dashed border-blue-200 bg-blue-50/40 hover:bg-blue-50/70 rounded-2xl p-6 text-center transition-all cursor-pointer relative">
-                            <input type="file" name="attachment" id="attachment" accept=".jpg,.jpeg,.png,.pdf" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
-                            <div class="flex items-center justify-center gap-4">
-                                <div class="w-12 h-12 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center text-xl shrink-0">
-                                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                        <div class="border-2 border-dashed rounded-2xl p-6 text-center transition-all relative"
+                             :class="fileName ? 'border-emerald-300 bg-emerald-50/40' : 'border-blue-200 bg-blue-50/40 hover:bg-blue-50/70 cursor-pointer'">
+                            <input type="file" name="attachment" id="attachment" accept=".jpg,.jpeg,.png,.pdf" @change="handleFile($event)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
+                            <template x-if="!fileName">
+                                <div class="flex items-center justify-center gap-4">
+                                    <div class="w-12 h-12 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center text-xl shrink-0">
+                                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                                    </div>
+                                    <div class="text-left">
+                                        <div class="text-xs font-bold text-blue-700">Pilih berkas atau tarik ke sini</div>
+                                        <div class="text-[11px] text-slate-500 mt-0.5">JPG, PNG, atau PDF (Maksimal 5 MB)</div>
+                                    </div>
                                 </div>
-                                <div class="text-left">
-                                    <div class="text-xs font-bold text-blue-700">Pilih berkas atau tarik ke sini</div>
-                                    <div class="text-[11px] text-slate-500 mt-0.5">JPG, PNG, atau PDF (Maksimal 5 MB)</div>
+                            </template>
+                            <template x-if="fileName">
+                                <div class="flex items-center justify-between gap-4 relative z-20">
+                                    <div class="flex items-center gap-3 text-left min-w-0">
+                                        <template x-if="isImage && previewUrl">
+                                            <img :src="previewUrl" alt="Pratinjau lampiran" class="w-12 h-12 rounded-xl object-cover border border-emerald-200 shrink-0 bg-white">
+                                        </template>
+                                        <template x-if="!isImage">
+                                            <div class="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-xl shrink-0">
+                                                <i class="fa-solid fa-file-pdf"></i>
+                                            </div>
+                                        </template>
+                                        <div class="min-w-0">
+                                            <div class="text-xs font-bold text-emerald-900 truncate" x-text="fileName"></div>
+                                            <div class="text-[11px] text-emerald-700 mt-0.5" x-text="'Siap diunggah • ' + fileSize"></div>
+                                        </div>
+                                    </div>
+                                    <button type="button" @click.stop="clearFile()" class="px-3 py-1.5 rounded-xl bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-bold shrink-0 cursor-pointer">
+                                        <i class="fa-solid fa-xmark mr-1"></i> Hapus
+                                    </button>
                                 </div>
-                            </div>
+                            </template>
                         </div>
+                        @error('attachment')
+                            <p class="text-xs text-rose-600 font-semibold mt-1">{{ $message }}</p>
+                        @enderror
                     </div>
                 </div>
 
                 <!-- Tombol Submit / Tombol Aksi Autentikasi -->
-                <div class="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
-                    <div class="text-[11px] text-slate-400 text-center sm:text-left">
-                        Dengan mengajukan surat, Anda menyatakan seluruh data yang diisikan adalah benar dan sah sesuai data kependudukan.
-                    </div>
+                <div class="pt-4 border-t border-slate-100">
                     @guest
-                        <a href="{{ route('login', ['redirect' => route('services.index')]) }}" class="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm shadow-md shadow-amber-500/20 transition-all flex items-center justify-center gap-2">
+                        <a href="{{ route('login', ['redirect' => route('services.index')]) }}" class="w-full px-8 py-3.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm shadow-md shadow-amber-500/20 transition-all flex items-center justify-center gap-2">
                             <i class="fa-solid fa-lock text-xs"></i>
                             <span>Masuk Akun untuk Mengajukan Surat</span>
                         </a>
                     @else
                         @if(!$isProfileComplete)
-                            <a href="{{ route('account.profile') }}" class="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm shadow-md shadow-rose-500/20 transition-all flex items-center justify-center gap-2">
+                            <a href="{{ route('account.profile') }}" class="w-full px-8 py-3.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm shadow-md shadow-rose-500/20 transition-all flex items-center justify-center gap-2">
                                 <i class="fa-solid fa-id-card text-xs"></i>
                                 <span>Lengkapi Profil untuk Mengajukan Surat</span>
                             </a>
+                        @elseif(!($isVerified ?? false))
+                            <button type="button" disabled class="w-full px-8 py-3.5 rounded-xl bg-amber-500/70 text-white font-bold text-sm shadow-sm cursor-not-allowed flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-hourglass-half text-xs"></i>
+                                <span>Menunggu Verifikasi Admin</span>
+                            </button>
                         @else
-                            <button type="submit" :disabled="isSubmitting" class="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md shadow-blue-500/20 transition-all flex items-center justify-center gap-2 cursor-pointer">
+                            <button type="submit" :disabled="isSubmitting" class="w-full px-8 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md shadow-blue-500/20 transition-all flex items-center justify-center gap-2 cursor-pointer">
                                 <span x-show="!isSubmitting">Kirim Permohonan Surat</span>
                                 <span x-show="isSubmitting" x-cloak class="flex items-center gap-2">
                                     <i class="fa-solid fa-spinner fa-spin"></i>

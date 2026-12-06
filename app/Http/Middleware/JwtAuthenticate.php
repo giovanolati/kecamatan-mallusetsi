@@ -47,11 +47,23 @@ class JwtAuthenticate
 
             // Autentikasi pengguna ke konteks Laravel
             $user = $this->jwtService->authenticateFromToken($token);
-            if ($user) {
-                Auth::setUser($user);
-                $request->setUserResolver(fn () => $user);
-                $request->attributes->set('jwt_payload', $payload);
+            if (! $user) {
+                if ($request->expectsJson() || $request->is('api/*')) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Pengguna token JWT tidak ditemukan atau tidak valid.',
+                    ], 401);
+                }
+
+                Auth::logout();
+                return redirect()->route('login')
+                    ->withCookie($this->jwtService->forgetCookie())
+                    ->withErrors(['identity' => 'Sesi token Anda tidak valid. Silakan masuk kembali.']);
             }
+
+            Auth::setUser($user);
+            $request->setUserResolver(fn () => $user);
+            $request->attributes->set('jwt_payload', $payload);
         }
 
         // Jika tidak ada token JWT, periksa fallback session Auth

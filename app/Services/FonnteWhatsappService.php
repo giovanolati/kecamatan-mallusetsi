@@ -17,7 +17,7 @@ class FonnteWhatsappService
 
     public function __construct()
     {
-        $this->token = (string) config('services.fonnte.token', 'sAuhwd45Gjt7nD3M8qb9');
+        $this->token = (string) config('services.fonnte.token', '');
         $this->apiUrl = (string) config('services.fonnte.url', 'https://api.fonnte.com/send');
     }
 
@@ -73,7 +73,6 @@ class FonnteWhatsappService
             try {
                 $httpResponse = Http::asForm()
                     ->timeout(20)
-                    ->withoutVerifying()
                     ->withHeaders([
                         'Authorization' => $this->token,
                     ])
@@ -118,7 +117,6 @@ class FonnteWhatsappService
             CURLOPT_HTTPHEADER => [
                 'Authorization: ' . $this->token,
             ],
-            CURLOPT_SSL_VERIFYPEER => false,
         ]);
 
         $response = curl_exec($curl);
@@ -176,7 +174,7 @@ class FonnteWhatsappService
             . "Halo Bapak/Ibu *{$applicant}*,\n\n"
             . "Permohonan layanan surat digital Anda telah *BERHASIL DITERIMA* oleh sistem pelayanan Kecamatan Mallusetasi.\n\n"
             . "📋 *Rincian Pengajuan:*\n"
-            . "• *Kode Tracking:* `{$trackingCode}`\n"
+            . "```Kode Tracking: {$trackingCode}```\n"
             . "• *Jenis Layanan:* {$serviceName}\n"
             . "• *NIK Pemohon:* " . ($letter->nik ?? '-') . "\n"
             . "• *Wilayah:* {$villageName}\n"
@@ -229,7 +227,7 @@ class FonnteWhatsappService
             . "Halo Bapak/Ibu *{$applicant}*,\n\n"
             . "Ada pembaruan status terkait permohonan surat Anda:\n\n"
             . "📋 *Rincian Surat:*\n"
-            . "• *Kode Tracking:* `{$trackingCode}`\n"
+            . "```Kode Tracking: {$trackingCode}```\n"
             . "• *Jenis Layanan:* {$serviceName}\n"
             . "• *Status Terkini:* {$statusBadge}\n"
             . $notesSection . "\n"
@@ -271,7 +269,7 @@ class FonnteWhatsappService
             . "Permohonan surat Anda telah *DISETUJUI & DITANDATANGANI SECARA ELEKTRONIK (TTE)* oleh Camat Mallusetasi.\n\n"
             . "📋 *Rincian Dokumen Resmi:*\n"
             . "• *Nomor Surat:* `{$letterNumber}`\n"
-            . "• *Kode Tracking:* `{$trackingCode}`\n"
+            . "```Kode Tracking: {$trackingCode}```\n"
             . "• *Jenis Layanan:* {$serviceName}\n"
             . "• *Status:* ✅ *SELESAI (Sah & Valid)*\n"
             . "• *Waktu Persetujuan:* {$approvedDate} WITA\n\n"
@@ -315,7 +313,7 @@ class FonnteWhatsappService
             . "Halo Sdr/i *{$senderName}*,\n\n"
             . "Laporan pengaduan Anda telah *BERHASIL DICATAT* dalam sistem pengaduan Kecamatan Mallusetasi.\n\n"
             . "📋 *Rincian Pengaduan:*\n"
-            . "• *Nomor Tiket:* `{$ticket}`\n"
+            . "```Nomor Tiket: {$ticket}```\n"
             . "• *Kategori:* {$category}\n"
             . "• *Lokasi:* {$location}\n"
             . "• *Waktu:* {$date} WITA\n"
@@ -370,7 +368,7 @@ class FonnteWhatsappService
             . "Halo Sdr/i *{$senderName}*,\n\n"
             . "Ada pembaruan tindak lanjut untuk laporan pengaduan Anda:\n\n"
             . "📋 *Status Pengaduan:*\n"
-            . "• *Nomor Tiket:* `{$ticket}`\n"
+            . "```Nomor Tiket: {$ticket}```\n"
             . "• *Kategori:* {$category}\n"
             . "• *Status Terkini:* {$statusBadge}\n"
             . $responseBlock . "\n"
@@ -457,17 +455,26 @@ class FonnteWhatsappService
                 . "_Pemerintah Kecamatan Mallusetasi_";
         } else {
             $profileUrl = url('/akun/profil');
+            $isRevision = ($masyarakat?->status_verifikasi ?? '') === 'perlu_perbaikan';
+            $statusLabel = $isRevision
+                ? '⚠️ *Akun Perlu Perbaikan Data*'
+                : '⚠️ *Perlu Pemeriksaan Ulang Identitas (Perlu Validasi)*';
+            $revisionNoteBlock = ($isRevision && !empty($masyarakat?->catatan_verifikasi))
+                ? "\n📝 *Keterangan Perbaikan dari Admin:*\n{$masyarakat->catatan_verifikasi}\n"
+                : '';
+
             $message = "🏛️ *PORTAL PELAYANAN DIGITAL KECAMATAN MALLUSETASI*\n"
                 . "━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
                 . "Pemberitahuan Akun Kependudukan:\n\n"
                 . "Halo Bapak/Ibu *{$name}*,\n\n"
                 . "Status verifikasi akun kependudukan Anda saat ini:\n"
-                . "⚠️ *Perlu Pemeriksaan Ulang Identitas (Perlu Validasi)*\n\n"
+                . "{$statusLabel}\n"
+                . "{$revisionNoteBlock}\n"
                 . "📋 *Rincian Akun:*\n"
                 . "• *Nama:* {$name}\n"
                 . "• *NIK:* `{$nik}`\n"
                 . "• *Wilayah:* {$village}\n\n"
-                . "Mohon periksa kelengkapan data diri dan pastikan foto KTP-el Anda telah terunggah dengan jelas pada profil akun Anda:\n"
+                . "Mohon periksa dan perbarui kelengkapan data diri serta foto KTP-el Anda pada profil akun Anda:\n"
                 . "{$profileUrl}\n\n"
                 . "Jika membutuhkan pendampingan, silakan hubungi loket pelayanan Kantor Kecamatan Mallusetasi.\n\n"
                 . "_Pemerintah Kecamatan Mallusetasi_";

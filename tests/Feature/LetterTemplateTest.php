@@ -43,6 +43,7 @@ class LetterTemplateTest extends TestCase
         $this->admin = User::create([
             'name' => 'Admin Mallusetasi',
             'email' => 'admin@mallusetasi.go.id',
+            'role' => 'admin',
             'password' => Hash::make('password'),
         ]);
     }

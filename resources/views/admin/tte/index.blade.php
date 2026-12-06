@@ -4,7 +4,7 @@
 @section('page_title', 'Tanda Tangan Elektronik (TTE)')
 
 @section('content')
-<div class="space-y-8" x-data="{ 
+<div class="space-y-8 {{ !($isTteUnlocked ?? false) ? 'blur-md pointer-events-none select-none' : '' }}" x-data="{ 
     modalOpen: false, 
     qrModalOpen: false, 
     detailModalOpen: false,
@@ -36,13 +36,13 @@
             <div class="space-y-3 max-w-2xl">
                 <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#EEF4FB] text-blue-600 font-extrabold text-xs uppercase">
                     <i class="fa-solid fa-stamp text-xs"></i>
-                    <span>Sistem Resmi TTE Kecamatan</span>
+                    <span>Sistem Resmi Tanda Tangan Elektronik (TTE) Kecamatan</span>
                 </div>
                 <h1 class="text-3xl sm:text-4xl font-black tracking-tight text-slate-900 leading-tight">
                     Pusat Tanda Tangan Elektronik (TTE) Kecamatan
                 </h1>
                 <p class="text-sm text-slate-500 leading-relaxed font-normal">
-                    Setiap dokumen surat yang ditandatangani memiliki <strong class="text-slate-700">ID TTE unik</strong>, <strong class="text-slate-700">QR Code otentik</strong> yang dapat dipindai langsung dengan kamera smartphone, serta <strong class="text-slate-700">nilai hash SHA-256 riil</strong> yang dihitung dari berkas dokumen untuk menjamin integritas hukum.
+                    Setiap dokumen surat yang ditandatangani memiliki <strong class="text-slate-700">ID Tanda Tangan Elektronik (TTE) unik</strong>, <strong class="text-slate-700">QR Code otentik</strong> yang dapat dipindai langsung dengan kamera smartphone, serta <strong class="text-slate-700">nilai hash SHA-256 riil</strong> yang dihitung dari berkas dokumen untuk menjamin integritas hukum.
                 </p>
             </div>
             <div class="shrink-0 flex flex-col sm:flex-row gap-3">
@@ -61,15 +61,15 @@
     <!-- Statistic Cards -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5" data-aos="fade-up">
         @include('admin.partials.stat-card', [
-            'title' => 'Total Dokumen TTE',
+            'title' => 'Total Dokumen Tanda Tangan Elektronik (TTE)',
             'value' => number_format($counts['total']),
-            'subtitle' => 'Seluruh dokumen ber-TTE',
+            'subtitle' => 'Seluruh dokumen dengan Tanda Tangan Elektronik Tanda Tangan Elektronik (Tanda Tangan Elektronik (TTE))',
             'icon' => 'fa-solid fa-file-shield',
             'color' => 'blue',
         ])
 
         @include('admin.partials.stat-card', [
-            'title' => 'TTE Sah & Aktif',
+            'title' => 'Tanda Tangan Elektronik (TTE) Sah & Aktif',
             'value' => number_format($counts['valid']),
             'subtitle' => 'Dokumen terverifikasi sah',
             'icon' => 'fa-solid fa-circle-check',
@@ -79,7 +79,7 @@
         ])
 
         @include('admin.partials.stat-card', [
-            'title' => 'TTE Bulan Ini',
+            'title' => 'Tanda Tangan Elektronik (TTE) Bulan Ini',
             'value' => number_format($counts['this_month']),
             'subtitle' => 'Diterbitkan bulan berjalan',
             'icon' => 'fa-solid fa-calendar-check',
@@ -92,7 +92,7 @@
             'subtitle' => $defaultSignerName,
             'icon' => 'fa-solid fa-user-tie',
             'color' => 'purple',
-            'badge' => 'Pejabat TTE',
+            'badge' => 'Pejabat Tanda Tangan Elektronik (TTE)',
         ])
     </div>
 
@@ -306,7 +306,7 @@
                                             'downloadUrl' => route('admin.tte.download-pdf', $sig->id_signature),
                                         ]) }}; detailModalOpen = true"
                                         class="px-3 py-2 rounded-xl bg-blue-50 text-blue-700 hover:bg-blue-600 hover:text-white border border-blue-200 transition-all font-bold text-xs flex items-center gap-1.5 shadow-xs cursor-pointer"
-                                        title="Lihat Rincian Lengkap Dokumen TTE"
+                                        title="Lihat Rincian Lengkap Dokumen Tanda Tangan Elektronik (TTE)"
                                     >
                                         <i class="fa-regular fa-eye text-xs"></i>
                                         <span>View Detail</span>
@@ -327,7 +327,7 @@
                                             type="button" 
                                             onclick="openRevokeModal('{{ $sig->id_signature }}', '{{ addslashes($sig->letter_number) }}')"
                                             class="p-2 rounded-xl bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white border border-rose-200 transition-all shadow-xs cursor-pointer"
-                                            title="Cabut / Batalkan TTE"
+                                            title="Cabut / Batalkan Tanda Tangan Elektronik (TTE)"
                                         >
                                             <i class="fa-solid fa-ban"></i>
                                         </button>
@@ -341,7 +341,7 @@
                                 <div class="w-16 h-16 rounded-2xl bg-slate-100 flex items-center justify-center text-2xl mx-auto mb-3 text-slate-400 shadow-inner">
                                     <i class="fa-solid fa-signature"></i>
                                 </div>
-                                <h4 class="font-bold text-slate-700 text-sm">Belum Ada Dokumen TTE</h4>
+                                <h4 class="font-bold text-slate-700 text-sm">Belum Ada Dokumen Tanda Tangan Elektronik (TTE)</h4>
                                 <p class="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
                                     Klik tombol <strong>"Tanda Tangani Surat Baru"</strong> untuk menandatangani surat dinas atau mengunggah berkas PDF.
                                 </p>
@@ -395,7 +395,7 @@
                     </div>
                     <div>
                         <h3 class="font-extrabold text-white text-base">Tanda Tangani Surat Secara Elektronik</h3>
-                        <p class="text-xs text-slate-300">Penerbitan TTE unik dengan QR Code asli dan hash SHA-256</p>
+                        <p class="text-xs text-slate-300">Penerbitan Tanda Tangan Elektronik (TTE) unik dengan QR Code asli dan hash SHA-256</p>
                     </div>
                 </div>
                 <button type="button" @click="modalOpen = false" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white border border-white/20 transition-all cursor-pointer flex items-center gap-1.5">
@@ -418,7 +418,7 @@
                             <i class="fa-solid fa-file-arrow-up text-base" :class="docSource === 'upload' ? 'text-sky-300' : 'text-slate-400'"></i>
                             <div>
                                 <span class="text-xs block text-white">Unggah Berkas PDF</span>
-                                <span class="text-[10px] text-slate-400 font-normal">Sematkan Lembar Pengesahan TTE</span>
+                                <span class="text-[10px] text-slate-400 font-normal">Sematkan Lembar Pengesahan Tanda Tangan Elektronik (TTE)</span>
                             </div>
                         </label>
 
@@ -530,7 +530,7 @@
                 <div class="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-2">
                     <div class="flex items-center justify-between text-xs font-bold text-slate-200">
                         <span>Identitas Penandatangan Resmi:</span>
-                        <span class="text-[10px] font-mono text-emerald-400 px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/20">Terdaftar Sistem TTE</span>
+                        <span class="text-[10px] font-mono text-emerald-400 px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/20">Terdaftar Sistem Tanda Tangan Elektronik (TTE)</span>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-slate-300">
                         <div>Nama: <strong class="text-white">{{ $defaultSignerName }}</strong></div>
@@ -545,7 +545,7 @@
                     <label for="tte_pin_modal" class="block text-xs font-bold text-amber-300 uppercase tracking-wider flex items-center justify-between">
                         <span class="flex items-center gap-1.5">
                             <i class="fa-solid fa-key text-amber-400"></i>
-                            <span>PIN Otorisasi TTE Camat (6 Digit) <span class="text-rose-400">*</span></span>
+                            <span>PIN Otorisasi Tanda Tangan Elektronik (TTE) Camat (6 Digit) <span class="text-rose-400">*</span></span>
                         </span>
                         <span class="text-[10px] font-mono text-amber-400 font-normal">Wajib Diisi</span>
                     </label>
@@ -556,10 +556,10 @@
                         maxlength="6" 
                         inputmode="numeric" 
                         required 
-                        placeholder="Masukkan 6 Digit PIN (Default: 123456)" 
+                        placeholder="Masukkan 6 Digit PIN" 
                         class="w-full px-3.5 py-2.5 bg-slate-900/90 border border-amber-400/50 rounded-xl text-xs font-mono font-bold tracking-widest text-amber-300 focus:ring-2 focus:ring-amber-400"
                     >
-                    <p class="text-[10px] text-amber-300/80">PIN default: <strong class="text-amber-200">123456</strong> (dapat dikonfigurasi pada menu Pengaturan Sistem).</p>
+                    <p class="text-[10px] text-amber-300/80">Masukkan 6 digit PIN otorisasi (dapat dikonfigurasi pada menu Pengaturan Sistem).</p>
                 </div>
 
                 <!-- Submit Button -->
@@ -576,7 +576,7 @@
                         class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow-lg shadow-emerald-950/40 transition-all flex items-center gap-2 cursor-pointer"
                     >
                         <i class="fa-solid fa-stamp text-amber-300"></i>
-                        <span>Bubuhkan TTE &amp; Terbitkan Dokumen</span>
+                        <span>Bubuhkan Tanda Tangan Elektronik (TTE) &amp; Terbitkan Dokumen</span>
                     </button>
                 </div>
             </form>
@@ -638,7 +638,7 @@
                 </button>
             </div>
 
-            {{-- Identitas TTE & QR Code Card (Gaya Laman Berita) --}}
+            {{-- Identitas Tanda Tangan Elektronik (TTE) & QR Code Card (Gaya Laman Berita) --}}
             <div class="relative overflow-hidden grid grid-cols-1 sm:grid-cols-12 gap-4 p-5 rounded-2xl bg-white/5 text-white border border-white/10 shadow-lg">
                 <div class="absolute -top-12 -left-12 w-40 h-40 bg-blue-600/20 rounded-full blur-2xl pointer-events-none"></div>
                 <div class="absolute -bottom-12 -right-12 w-40 h-40 bg-sky-400/15 rounded-full blur-2xl pointer-events-none"></div>
@@ -649,7 +649,7 @@
                         <img 
                             :src="'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent(selectedTte ? selectedTte.verificationUrl : '')" 
                             class="w-full h-full object-contain" 
-                            alt="QR Code TTE"
+                            alt="QR Code Tanda Tangan Elektronik (TTE)"
                         >
                     </div>
                     <span class="text-[10px] text-sky-200 mt-2 font-medium flex items-center gap-1">
@@ -674,7 +674,7 @@
                                 type="button" 
                                 @click="copyText(selectedTte ? selectedTte.tteId : '', 'id')" 
                                 class="px-2 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 text-blue-100 text-[10px] font-semibold transition-all flex items-center gap-1 cursor-pointer"
-                                title="Salin ID TTE"
+                                title="Salin ID Tanda Tangan Elektronik (TTE)"
                             >
                                 <i class="fa-regular fa-copy"></i>
                                 <span x-text="copiedTteId ? 'Tersalin!' : 'Salin'"></span>
@@ -815,7 +815,7 @@
                             @click="detailModalOpen = false; openRevokeModal(selectedTte.id, selectedTte.letterNumber)"
                             class="px-4 py-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 font-bold text-xs transition-all cursor-pointer"
                         >
-                            <i class="fa-solid fa-ban mr-1"></i> Cabut TTE
+                            <i class="fa-solid fa-ban mr-1"></i> Cabut Tanda Tangan Elektronik (TTE)
                         </button>
                     </template>
                     <button 
@@ -869,7 +869,7 @@
 
             <div class="p-4 bg-white/5 rounded-2xl border border-white/10 flex items-center justify-center">
                 <div class="w-48 h-48 bg-white p-2.5 rounded-2xl border border-white/20 shadow-xl flex items-center justify-center">
-                    <img :src="'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent(selectedQrUrl)" class="w-full h-full object-contain" alt="QR Code TTE">
+                    <img :src="'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent(selectedQrUrl)" class="w-full h-full object-contain" alt="QR Code Tanda Tangan Elektronik (TTE)">
                 </div>
             </div>
 
@@ -926,12 +926,45 @@
                     ></textarea>
                 </div>
 
+                <div>
+                    <label for="revoke_tte_pin" class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1">
+                        PIN Sandi Otorisasi Tanda Tangan Elektronik (TTE) (6 Digit) <span class="text-rose-400">*</span>
+                    </label>
+                    <div class="relative">
+                        <input
+                            type="password"
+                            name="tte_pin"
+                            id="revoke_tte_pin"
+                            maxlength="6"
+                            minlength="6"
+                            inputmode="numeric"
+                            pattern="[0-9]{6}"
+                            required
+                            autocomplete="off"
+                            placeholder="••••••"
+                            oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 6);"
+                            class="w-full px-4 py-2.5 bg-slate-900/90 border border-slate-700 rounded-xl text-center text-base font-mono font-black tracking-[0.4em] text-rose-400 placeholder-slate-600 focus:ring-2 focus:ring-rose-500 focus:border-rose-400 focus:bg-slate-900 transition-all"
+                        >
+                        <button
+                            type="button"
+                            onclick="toggleRevokePinVisibility()"
+                            title="Tampilkan / Sembunyikan PIN"
+                            class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-sm cursor-pointer"
+                        >
+                            <i id="revokePinToggleIcon" class="fa-regular fa-eye"></i>
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-1">
+                        Wajib memasukkan 6 digit PIN otorisasi Tanda Tangan Elektronik (TTE) Camat untuk mengonfirmasi pencabutan.
+                    </p>
+                </div>
+
                 <div class="pt-2 flex justify-end gap-2">
                     <button type="button" onclick="closeRevokeModal()" class="px-4 py-2 rounded-xl border border-white/20 hover:bg-white/10 text-slate-200 font-bold text-xs transition-colors cursor-pointer">
                         Batal
                     </button>
                     <button type="submit" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs shadow-md transition-colors cursor-pointer">
-                        Konfirmasi Cabut TTE
+                        Konfirmasi Cabut Tanda Tangan Elektronik (TTE)
                     </button>
                 </div>
             </form>
@@ -952,8 +985,40 @@ function openRevokeModal(id, letterNumber) {
         }
         form.action = `/admin/tte/${id}/revoke`;
         title.innerText = 'Nomor Surat: ' + letterNumber;
+        const pinEl = document.getElementById('revoke_tte_pin');
+        if (pinEl) pinEl.value = '';
         modal.classList.remove('hidden');
         modal.classList.add('flex');
+    }
+}
+
+function toggleRevokePinVisibility() {
+    const input = document.getElementById('revoke_tte_pin');
+    const icon = document.getElementById('revokePinToggleIcon');
+    if (!input || !icon) return;
+    if (input.type === 'password') {
+        input.type = 'text';
+        icon.classList.remove('fa-eye');
+        icon.classList.add('fa-eye-slash');
+    } else {
+        input.type = 'password';
+        icon.classList.remove('fa-eye-slash');
+        icon.classList.add('fa-eye');
+    }
+}
+
+function toggleAccessPinVisibility() {
+    const input = document.getElementById('access_tte_pin_input');
+    const icon = document.getElementById('accessPinToggleIcon');
+    if (!input || !icon) return;
+    if (input.type === 'password') {
+        input.type = 'text';
+        icon.classList.remove('fa-eye');
+        icon.classList.add('fa-eye-slash');
+    } else {
+        input.type = 'password';
+        icon.classList.remove('fa-eye-slash');
+        icon.classList.add('fa-eye');
     }
 }
 
@@ -965,4 +1030,86 @@ function closeRevokeModal() {
     }
 }
 </script>
+
+@if(!($isTteUnlocked ?? false))
+<!-- ============================================================ -->
+<!-- MODAL POP-UP: OTORISASI PIN TTE CAMAT (MASUK LAMAN TTE)      -->
+<!-- ============================================================ -->
+<div id="tteAccessPinModal" class="fixed inset-0 z-[99999] w-screen h-screen flex items-center justify-center p-4 bg-[#020713]/90 backdrop-blur-2xl select-none" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; width: 100vw; height: 100vh; z-index: 99999; margin: 0;">
+    <div class="relative w-full max-w-md bg-[#0B1727]/95 backdrop-blur-2xl rounded-3xl shadow-2xl border border-white/20 text-white overflow-hidden p-6 sm:p-7 space-y-5">
+        <div class="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent pointer-events-none"></div>
+
+        <div class="flex items-center justify-between gap-3">
+            <p class="text-sm font-bold text-white leading-snug">Akses Manajemen Tanda Tangan Elektronik</p>
+            <a href="{{ route('admin.dashboard') }}" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white border border-white/20 transition-all flex items-center gap-1.5 shrink-0">
+                <i class="fa-solid fa-arrow-left"></i> Kembali
+            </a>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 space-y-1">
+            <p class="text-xs text-emerald-200 font-medium leading-relaxed">
+                Halaman <strong class="text-white">Tanda Tangan Elektronik (TTE)</strong> dilindungi otorisasi keamanan Camat Mallusetasi.
+            </p>
+            <p class="text-[11px] text-emerald-300/80">
+                Silakan masukkan <strong class="text-emerald-200">6 digit PIN sandi otorisasi</strong> untuk membuka manajemen dokumen dengan Tanda Tangan Elektronik Tanda Tangan Elektronik (Tanda Tangan Elektronik (TTE)).
+            </p>
+        </div>
+
+        <form method="POST" action="{{ route('admin.tte.verify-access') }}" class="space-y-4">
+            @csrf
+            <div class="space-y-2">
+                <label for="access_tte_pin_input" class="block text-xs font-bold text-slate-300 uppercase tracking-wider">
+                    PIN Sandi Otorisasi Tanda Tangan Elektronik (TTE) (6 Digit) <span class="text-rose-400">*</span>
+                </label>
+                <div class="relative">
+                    <input
+                        type="password"
+                        name="tte_pin"
+                        id="access_tte_pin_input"
+                        maxlength="6"
+                        minlength="6"
+                        inputmode="numeric"
+                        pattern="[0-9]{6}"
+                        required
+                        autofocus
+                        autocomplete="off"
+                        placeholder="••••••"
+                        oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 6);"
+                        class="block w-full px-4 py-3 bg-slate-900/90 border border-slate-700 rounded-2xl text-center text-lg font-mono font-black tracking-[0.4em] text-emerald-400 placeholder-slate-600 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-400 focus:bg-slate-900 transition-all"
+                    >
+                    <button
+                        type="button"
+                        onclick="toggleAccessPinVisibility()"
+                        title="Tampilkan / Sembunyikan PIN"
+                        class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-sm cursor-pointer"
+                    >
+                        <i id="accessPinToggleIcon" class="fa-regular fa-eye"></i>
+                    </button>
+                </div>
+
+                @if(session('tte_access_error'))
+                    <div class="text-xs text-rose-400 font-semibold flex items-center gap-1.5 mt-1">
+                        <i class="fa-solid fa-circle-exclamation text-rose-400"></i>
+                        <span>{{ session('tte_access_error') }}</span>
+                    </div>
+                @endif
+                @error('tte_pin')
+                    <div class="text-xs text-rose-400 font-semibold flex items-center gap-1.5 mt-1">
+                        <i class="fa-solid fa-circle-exclamation text-rose-400"></i>
+                        <span>{{ $message }}</span>
+                    </div>
+                @enderror
+            </div>
+
+            <button
+                type="submit"
+                class="w-full py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-lg shadow-emerald-600/25 transition-all flex items-center justify-center gap-2 cursor-pointer"
+            >
+                <i class="fa-solid fa-unlock-keyhole"></i>
+                <span>Verifikasi &amp; Buka Halaman Tanda Tangan Elektronik (TTE)</span>
+            </button>
+        </form>
+    </div>
+</div>
+@endif
 @endsection

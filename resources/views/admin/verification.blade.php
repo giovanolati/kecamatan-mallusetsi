@@ -292,7 +292,7 @@
             <div class="pt-2">
                 <button 
                     type="button" 
-                    onclick="alert('Seluruh berkas yang valid diteruskan ke proses TTE (Mode Pratinjau FE).');"
+                    onclick="alert('Seluruh berkas yang valid diteruskan ke proses Tanda Tangan Elektronik (TTE) (Mode Pratinjau FE).');"
                     class="w-full py-3.5 px-4 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md shadow-blue-500/20 text-center block transition-all"
                 >
                     Proses Semua Berkas Valid

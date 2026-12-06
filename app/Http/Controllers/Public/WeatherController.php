@@ -14,8 +14,11 @@ class WeatherController extends Controller
      */
     public function getWeather(Request $request, BmkgWeatherService $service): JsonResponse
     {
-        $adm4 = $request->input('adm4', BmkgWeatherService::DEFAULT_ADM4);
-        $force = $request->boolean('refresh', false);
+        $adm4 = (string) $request->input('adm4', BmkgWeatherService::DEFAULT_ADM4);
+        if (! preg_match('/^\d{2}\.\d{2}\.\d{2}\.\d{4}$/', $adm4)) {
+            $adm4 = BmkgWeatherService::DEFAULT_ADM4;
+        }
+        $force = $request->user()?->isAdmin() && $request->boolean('refresh', false);
 
         $weatherData = $service->getWeather($adm4, $force);
 

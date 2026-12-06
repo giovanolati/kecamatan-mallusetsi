@@ -4,7 +4,7 @@
     Fitur:
     1. Otomatis aktif saat form dengan class 'form-loading' atau atribut 'data-loading' di-submit.
     2. Dapat dipanggil manual via JavaScript:
-       - window.showLoadingScreen('Memproses Dokumen TTE...', 'Sistem sedang men-generate berkas PDF resmi')
+       - window.showLoadingScreen('Memproses Dokumen Tanda Tangan Elektronik (TTE)...', 'Sistem sedang men-generate berkas PDF resmi')
        - window.hideLoadingScreen()
     3. Mencegah klik ganda (double-submit) dan memberi umpan balik visual kedinasan yang memukau.
 --}}

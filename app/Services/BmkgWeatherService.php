@@ -62,10 +62,6 @@ class BmkgWeatherService
                     'timeout' => 5,
                     'header' => "Accept: application/json\r\nUser-Agent: Portal-Kecamatan-Mallusetasi/1.0\r\n",
                 ],
-                'ssl' => [
-                    'verify_peer' => false,
-                    'verify_peer_name' => false,
-                ],
             ]);
 
             $rawContent = @file_get_contents($apiUrl, false, $context);

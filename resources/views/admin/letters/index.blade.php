@@ -97,7 +97,7 @@
         @include('admin.partials.stat-card', [
             'title' => 'Surat diterbitkan',
             'value' => number_format($counts['completed']),
-            'subtitle' => 'Selesai & bertanda TTE',
+            'subtitle' => 'Selesai & bertanda Tanda Tangan Elektronik (TTE)',
             'icon' => 'fa-solid fa-check',
             'color' => 'emerald',
             'trend' => 'Selesai',
@@ -304,7 +304,7 @@
                                         <a 
                                             href="{{ route('admin.letters.download-pdf', $item->id) }}" 
                                             class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white font-bold text-xs border border-emerald-200 transition-colors shadow-xs"
-                                            title="Unduh Berkas PDF Resmi Bertanda TTE"
+                                            title="Unduh Berkas PDF Resmi Bertanda Tanda Tangan Elektronik (TTE)"
                                         >
                                             <i class="fa-solid fa-file-pdf"></i>
                                             <span>Unduh PDF</span>
@@ -320,7 +320,7 @@
                                             <span>Verifikasi</span>
                                         @elseif($item->status === 'processing')
                                             <i class="fa-solid fa-pen-nib"></i>
-                                            <span>Proses TTE</span>
+                                            <span>Proses Tanda Tangan Elektronik (TTE)</span>
                                         @elseif($item->status === 'completed')
                                             <i class="fa-regular fa-eye"></i>
                                             <span>Detail</span>

@@ -23,7 +23,10 @@ class JwtAuthService
 
     public function __construct()
     {
-        $rawSecret = config('jwt.secret', config('app.key', 'secret-key-mallusetasi'));
+        $rawSecret = (string) (config('jwt.secret') ?: config('app.key') ?: '');
+        if ($rawSecret === '') {
+            throw new \RuntimeException('JWT secret or APP_KEY must be configured.');
+        }
         // Bersihkan prefix base64: jika ada pada Laravel APP_KEY
         if (str_starts_with($rawSecret, 'base64:')) {
             $rawSecret = base64_decode(substr($rawSecret, 7)) ?: $rawSecret;
@@ -107,11 +110,6 @@ class JwtAuthService
         // 2. Cek HttpOnly Cookie
         if ($request->hasCookie($this->cookieName)) {
             return $request->cookie($this->cookieName);
-        }
-
-        // 3. Cek Parameter Query (untuk verifikasi URL tertentu)
-        if ($request->has('token')) {
-            return $request->query('token');
         }
 
         return null;

@@ -250,7 +250,7 @@
                     </div>
                 </div>
                 <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                    <span class="truncate font-medium">Telah diterbitkan & ber-TTE</span>
+                    <span class="truncate font-medium">Telah diterbitkan & memiliki Tanda Tangan Elektronik Tanda Tangan Elektronik (Tanda Tangan Elektronik (TTE))</span>
                     <i class="fa-solid fa-arrow-right text-[11px] text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-1 transition-all duration-200"></i>
                 </div>
             </div>
@@ -426,7 +426,7 @@
                                 <i class="fa-solid fa-landmark"></i>
                             </div>
                             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/60">
-                                TTE Aktif
+                                Tanda Tangan Elektronik (TTE) Aktif
                             </span>
                         </div>
                         <h4 class="text-sm font-black text-slate-900 tracking-tight leading-snug">Profil Instansi</h4>
@@ -668,13 +668,13 @@
                             </span>
                         </div>
                         <h4 class="text-base font-black text-slate-900 tracking-tight">Pengaturan Sistem</h4>
-                        <p class="text-xs text-slate-500 mt-1">Konfigurasi TTE kedinasan, WhatsApp gateway, dan parameter portal.</p>
+                        <p class="text-xs text-slate-500 mt-1">Konfigurasi Tanda Tangan Elektronik (TTE) kedinasan, WhatsApp gateway, dan parameter portal.</p>
                         
                         <div class="mt-4 pt-4 border-t border-slate-100 space-y-1.5 text-xs text-slate-600">
                             <div class="flex items-center justify-between">
-                                <span class="text-slate-400">Integrasi TTE:</span>
+                                <span class="text-slate-400">Integrasi Tanda Tangan Elektronik (TTE):</span>
                                 <span class="font-bold text-emerald-600 flex items-center gap-1">
-                                    <i class="fa-solid fa-shield-check text-[10px]"></i> TTE Kedinasan Aktif
+                                    <i class="fa-solid fa-shield-check text-[10px]"></i> Tanda Tangan Elektronik (TTE) Kedinasan Aktif
                                 </span>
                             </div>
                             <div class="flex items-center justify-between">

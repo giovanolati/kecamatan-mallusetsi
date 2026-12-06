@@ -33,6 +33,7 @@ class Post extends Model
         'sorotan',
         'rincian',
         'is_published',
+        'views',
         'author_id',
         'published_at',
     ];
@@ -51,6 +52,7 @@ class Post extends Model
     {
         return [
             'is_published' => 'boolean',
+            'views' => 'integer',
             'published_at' => 'datetime',
             'tanggal_kegiatan' => 'date',
             'gambar_pendukung' => 'array',

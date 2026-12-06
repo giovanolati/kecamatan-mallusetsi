@@ -322,6 +322,7 @@
 
         // 4. Tangani submit form di portal publik
         document.addEventListener('submit', function(e) {
+            if (e.defaultPrevented) return;
             const form = e.target;
             if (!form || !(form instanceof HTMLFormElement)) return;
 

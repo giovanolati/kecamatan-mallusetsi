@@ -27,8 +27,9 @@ class NewsController extends Controller
 
         $beritaList = $query->latest('published_at')->latest('created_at')->paginate(6)->withQueryString();
         $kategoriList = Post::where('is_published', true)->distinct()->pluck('category')->filter()->values();
+        $latestBerita = Post::where('is_published', true)->latest('published_at')->latest('created_at')->first();
 
-        return view('public.news.index', compact('beritaList', 'kategoriList'));
+        return view('public.news.index', compact('beritaList', 'kategoriList', 'latestBerita'));
     }
 
     public function show(string $slug): View
@@ -44,6 +45,8 @@ class NewsController extends Controller
                 abort(404, 'Berita tidak ditemukan.');
             }
         }
+
+        $berita->increment('views');
 
         $beritaLainnya = Post::where('id_post', '!=', $berita->id_post)
             ->where('is_published', true)

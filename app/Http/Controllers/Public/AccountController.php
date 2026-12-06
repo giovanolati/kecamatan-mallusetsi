@@ -7,6 +7,7 @@ use App\Services\JwtAuthService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
@@ -258,13 +259,112 @@ class AccountController extends Controller
     }
 
     /**
-     * Privasi & Keamanan — Pengaturan privasi dan keamanan akun.
+     * Privasi & Keamanan — Pengaturan privasi dan keamanan akun (termasuk 2FA Authenticator App).
      */
-    public function privacy()
+    public function privacy(\App\Services\TotpService $totp)
     {
         $user = $this->getActiveUserData();
+        $authUser = Auth::user();
+        $isTwoFactorEnabled = $authUser ? $authUser->hasTwoFactorEnabled() : false;
 
-        return view('public.account.privacy', compact('user'));
+        $pendingSecret = null;
+        $qrCodeDataUri = null;
+
+        if (! $isTwoFactorEnabled) {
+            $pendingSecret = session('two_factor_pending_secret');
+            if (empty($pendingSecret)) {
+                $pendingSecret = $totp->generateSecret();
+                session(['two_factor_pending_secret' => $pendingSecret]);
+            }
+
+            $accountLabel = $authUser?->email ?: ($authUser?->alamat_email ?: ($user->email ?: 'warga@mallusetasi.go.id'));
+            $otpauthUri = $totp->getOtpAuthUri('Kecamatan Mallusetasi', $accountLabel, $pendingSecret);
+            $qrCodeDataUri = $totp->generateQrDataUri($otpauthUri);
+        }
+
+        return view('public.account.privacy', compact('user', 'isTwoFactorEnabled', 'pendingSecret', 'qrCodeDataUri'));
+    }
+
+    /**
+     * Aktifkan Autentikasi Dua Faktor (Aplikasi Authenticator) setelah verifikasi kode TOTP 6 digit.
+     */
+    public function enableTwoFactor(Request $request, \App\Services\TotpService $totp): RedirectResponse
+    {
+        $request->validate([
+            'code' => ['required', 'string', 'digits:6'],
+        ], [
+            'code.required' => 'Kode verifikasi 6 digit dari aplikasi Authenticator wajib diisi.',
+            'code.digits' => 'Kode verifikasi harus terdiri dari tepat 6 digit angka.',
+        ]);
+
+        $authUser = Auth::user();
+        if (! $authUser) {
+            return redirect()->route('login');
+        }
+
+        $pendingSecret = (string) session('two_factor_pending_secret', '');
+        if ($pendingSecret === '' || ! $totp->verifyCode($pendingSecret, (string) $request->input('code'))) {
+            return back()->withErrors([
+                'code' => 'Kode autentikasi tidak valid atau sudah kedaluwarsa. Pastikan jam perangkat Anda sinkron.',
+            ]);
+        }
+
+        $authUser->two_factor_secret = \Illuminate\Support\Facades\Crypt::encryptString($pendingSecret);
+        $authUser->two_factor_enabled_at = now();
+        $authUser->save();
+
+        session()->forget('two_factor_pending_secret');
+
+        return redirect()->route('account.privacy')
+            ->with('success', 'Autentikasi aplikasi (2FA) berhasil diaktifkan pada akun Anda.');
+    }
+
+    /**
+     * Nonaktifkan Autentikasi Dua Faktor setelah verifikasi kode TOTP 6 digit saat ini.
+     */
+    public function disableTwoFactor(Request $request, \App\Services\TotpService $totp): RedirectResponse
+    {
+        $request->validate([
+            'code' => ['required', 'string', 'digits:6'],
+        ], [
+            'code.required' => 'Masukkan 6 digit kode dari aplikasi Authenticator untuk menonaktifkan 2FA.',
+            'code.digits' => 'Kode verifikasi harus terdiri dari tepat 6 digit angka.',
+        ]);
+
+        $authUser = Auth::user();
+        if (! $authUser || ! $authUser->hasTwoFactorEnabled()) {
+            return redirect()->route('account.privacy');
+        }
+
+        try {
+            $secret = \Illuminate\Support\Facades\Crypt::decryptString((string) $authUser->two_factor_secret);
+        } catch (\Throwable $e) {
+            $secret = '';
+        }
+
+        if ($secret === '' || ! $totp->verifyCode($secret, (string) $request->input('code'))) {
+            return back()->withErrors([
+                'disable_code' => 'Kode autentikasi tidak valid. Penonaktifan 2FA dibatalkan.',
+            ]);
+        }
+
+        $authUser->two_factor_secret = null;
+        $authUser->two_factor_enabled_at = null;
+        $authUser->save();
+
+        return redirect()->route('account.privacy')
+            ->with('success', 'Autentikasi aplikasi (2FA) telah dinonaktifkan.');
+    }
+
+    /**
+     * Buat ulang secret QR Code sebelum aktivasi.
+     */
+    public function regenerateTwoFactorSecret(\App\Services\TotpService $totp): RedirectResponse
+    {
+        session(['two_factor_pending_secret' => $totp->generateSecret()]);
+
+        return redirect()->route('account.privacy')
+            ->with('info', 'Kode QR rahasia baru telah dibuat. Silakan pindai ulang di aplikasi Authenticator.');
     }
 
     /**

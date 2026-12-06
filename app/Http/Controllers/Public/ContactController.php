@@ -34,6 +34,12 @@ class ContactController extends Controller
             'message.max' => 'Pesan maksimal 3000 karakter.',
         ]);
 
+        if (! app(\App\Services\TurnstileService::class)->verify($request)) {
+            return back()->withInput()->withErrors([
+                'cf-turnstile-response' => 'Verifikasi keamanan Cloudflare Turnstile gagal atau belum diselesaikan.',
+            ]);
+        }
+
         $contactMessage = ContactMessage::create([
             'name' => trim($validated['name']),
             'email' => trim($validated['email']),

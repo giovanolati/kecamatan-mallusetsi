@@ -130,6 +130,9 @@ Route::prefix('akun')->name('account.')->middleware(['jwt.auth', 'prevent.admin.
     Route::get('/kata-sandi', [AccountController::class, 'password'])->name('password');
     Route::get('/notifikasi', [AccountController::class, 'notifications'])->name('notifications');
     Route::get('/privasi', [AccountController::class, 'privacy'])->name('privacy');
+    Route::post('/privasi/2fa/enable', [AccountController::class, 'enableTwoFactor'])->middleware('throttle:10,1')->name('privacy.2fa.enable');
+    Route::post('/privasi/2fa/disable', [AccountController::class, 'disableTwoFactor'])->middleware('throttle:10,1')->name('privacy.2fa.disable');
+    Route::post('/privasi/2fa/regenerate', [AccountController::class, 'regenerateTwoFactorSecret'])->middleware('throttle:10,1')->name('privacy.2fa.regenerate');
     Route::get('/aktivitas', [AccountController::class, 'activity'])->name('activity');
     Route::get('/riwayat', [AccountController::class, 'history'])->name('history');
 });
@@ -159,6 +162,10 @@ Route::get('/verifikasi-otp', [AuthController::class, 'showVerifyOtpForm'])->nam
 Route::post('/verifikasi-otp', [AuthController::class, 'verifyOtp'])->middleware('throttle:10,1')->name('password.otp.verify');
 Route::get('/atur-kata-sandi', [AuthController::class, 'showResetPasswordForm'])->name('password.reset');
 Route::post('/atur-kata-sandi', [AuthController::class, 'resetPassword'])->middleware('throttle:10,1')->name('password.update');
+
+// Tantangan Autentikasi Dua Faktor (2FA Aplikasi Authenticator)
+Route::get('/verifikasi-2fa', [AuthController::class, 'showTwoFactorChallenge'])->name('two-factor.challenge');
+Route::post('/verifikasi-2fa', [AuthController::class, 'verifyTwoFactorChallenge'])->middleware('throttle:10,1')->name('two-factor.verify');
 
 /*
 |--------------------------------------------------------------------------

@@ -57,4 +57,10 @@ return [
         'force_live_in_testing' => env('NVIDIA_FORCE_LIVE_IN_TESTING', false),
     ],
 
+    'turnstile' => [
+        'enabled' => env('TURNSTILE_ENABLED', true),
+        'site_key' => env('TURNSTILE_SITE_KEY', ''),
+        'secret_key' => env('TURNSTILE_SECRET_KEY', ''),
+    ],
+
 ];

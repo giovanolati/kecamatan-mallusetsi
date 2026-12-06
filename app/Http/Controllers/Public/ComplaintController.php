@@ -45,6 +45,12 @@ class ComplaintController extends Controller
             }
         }
 
+        if (! app(\App\Services\TurnstileService::class)->verify($request)) {
+            return back()->withInput()->withErrors([
+                'cf-turnstile-response' => 'Verifikasi keamanan Cloudflare Turnstile gagal atau belum diselesaikan.',
+            ]);
+        }
+
         $user = auth()->user();
 
         $category = $request->input('category');

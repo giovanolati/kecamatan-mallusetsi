@@ -109,6 +109,7 @@ class MallusetasiPortalTest extends TestCase
         $admin = User::create([
             'name' => 'Admin Kecamatan',
             'email' => 'admin@mallusetasi.go.id',
+            'role' => 'admin',
             'password' => Hash::make('password'),
         ]);
 
@@ -129,6 +130,7 @@ class MallusetasiPortalTest extends TestCase
         $response = $this->actingAs($admin)->post("/admin/surat/{$letter->id}/approve", [
             'letter_number' => '474.2/01/KMT/X/2026',
             'admin_notes' => 'Disetujui dan diterbitkan secara sah.',
+            'tte_pin' => '123456',
         ]);
 
         $response->assertRedirect(route('admin.letters.show', $letter->id));
@@ -150,7 +152,7 @@ class MallusetasiPortalTest extends TestCase
     public function test_public_services_synced_with_admin_dashboard(): void
     {
         $village = Village::first();
-        $admin = User::first() ?? User::factory()->create();
+        $admin = User::where('role', 'admin')->first() ?? User::factory()->create(['role' => 'admin']);
 
         // 1. Warga mengajukan surat izin fasilitas umum di website publik
         $submitResponse = $this->post('/layanan/kirim', [
@@ -189,6 +191,7 @@ class MallusetasiPortalTest extends TestCase
             'status' => 'completed',
             'letter_number' => '426.1/99/KMT/XI/2026',
             'admin_notes' => 'Disetujui untuk pemakaian aula.',
+            'tte_pin' => '123456',
         ]);
         $approveResponse->assertRedirect(route('admin.letters.show', $letter->id));
 
@@ -197,6 +200,8 @@ class MallusetasiPortalTest extends TestCase
         $this->assertEquals('426.1/99/KMT/XI/2026', $letter->letter_number);
 
         // 5. Warga melacak surat di website publik dan melihat status selesai
+        $this->app['auth']->logout();
+        $this->flushSession();
         $trackResponse = $this->get('/layanan/lacak?code=' . $letter->tracking_code);
         $trackResponse->assertStatus(200);
         $trackResponse->assertSee('426.1/99/KMT/XI/2026');
@@ -244,8 +249,15 @@ class MallusetasiPortalTest extends TestCase
         $trackCodeResponse->assertSee('MLS-20261026-TRACK');
         $trackCodeResponse->assertSee('Hasbi Maulana');
 
-        // Track by NIK
-        $trackNikResponse = $this->get('/layanan/lacak?code='.$letter->nik);
+        // Track by NIK (memerlukan akun pemilik atau admin)
+        $citizen = User::create([
+            'name' => 'Hasbi Maulana',
+            'email' => 'hasbi@example.com',
+            'role' => 'masyarakat',
+            'password' => Hash::make('password'),
+        ]);
+        $letter->update(['user_id' => $citizen->id_user]);
+        $trackNikResponse = $this->actingAs($citizen)->get('/layanan/lacak?code='.$letter->nik);
         $trackNikResponse->assertStatus(200);
         $trackNikResponse->assertSee('MLS-20261026-TRACK');
     }
@@ -286,6 +298,7 @@ class MallusetasiPortalTest extends TestCase
         $admin = User::create([
             'name' => 'Operator',
             'email' => 'operator@mallusetasi.go.id',
+            'role' => 'admin',
             'password' => Hash::make('password'),
         ]);
 
@@ -299,6 +312,7 @@ class MallusetasiPortalTest extends TestCase
         $admin = User::create([
             'name' => 'Operator Aduan',
             'email' => 'aduan@mallusetasi.go.id',
+            'role' => 'admin',
             'password' => Hash::make('password'),
         ]);
 
@@ -325,6 +339,7 @@ class MallusetasiPortalTest extends TestCase
         $admin = User::create([
             'name' => 'Admin Berita',
             'email' => 'admin-crud@mallusetasi.go.id',
+            'role' => 'admin',
             'password' => Hash::make('password'),
         ]);
 
@@ -384,7 +399,7 @@ class MallusetasiPortalTest extends TestCase
 
     public function test_admin_can_update_service_schedule(): void
     {
-        $admin = User::first() ?? User::factory()->create();
+        $admin = User::where('role', 'admin')->first() ?? User::factory()->create(['role' => 'admin']);
 
         $response = $this->actingAs($admin)->post('/admin/jadwal', [
             'senin_kamis' => [
@@ -403,7 +418,9 @@ class MallusetasiPortalTest extends TestCase
         $this->assertEquals('08:30', $profile->jadwal_pelayanan['senin_kamis']['buka']);
         $this->assertEquals('16:30', $profile->jadwal_pelayanan['senin_kamis']['tutup']);
 
-        // Pastikan tampil di beranda publik di kotak Jam Layanan
+        // Pastikan tampil di beranda publik di kotak Jam Layanan (sebagai pengunjung publik)
+        $this->app['auth']->logout();
+        $this->flushSession();
         $homeResponse = $this->get('/');
         $homeResponse->assertStatus(200);
         $homeResponse->assertSee('JAM LAYANAN');
@@ -429,9 +446,10 @@ class MallusetasiPortalTest extends TestCase
 
     public function test_verification_is_merged_into_letters_management(): void
     {
-        $admin = User::first() ?? User::create([
+        $admin = User::where('role', 'admin')->first() ?? User::create([
             'name' => 'Admin Verifikasi',
             'email' => 'admin-verif@mallusetasi.go.id',
+            'role' => 'admin',
             'password' => Hash::make('password'),
         ]);
 
@@ -458,9 +476,10 @@ class MallusetasiPortalTest extends TestCase
 
     public function test_admin_can_upload_edit_and_delete_history_photo(): void
     {
-        $admin = User::first() ?? User::create([
+        $admin = User::where('role', 'admin')->first() ?? User::create([
             'name' => 'Admin Profil',
             'email' => 'admin-profil@mallusetasi.go.id',
+            'role' => 'admin',
             'password' => Hash::make('password'),
         ]);
 
@@ -529,9 +548,10 @@ class MallusetasiPortalTest extends TestCase
 
     public function test_operator_can_submit_offline_letter_for_walkin_citizens(): void
     {
-        $admin = User::first() ?? User::create([
+        $admin = User::where('role', 'admin')->first() ?? User::create([
             'name' => 'Operator Loket',
             'email' => 'operator-loket@mallusetasi.go.id',
+            'role' => 'admin',
             'password' => Hash::make('password'),
         ]);
 

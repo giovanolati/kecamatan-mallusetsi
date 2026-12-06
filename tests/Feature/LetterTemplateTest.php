@@ -222,6 +222,7 @@ class LetterTemplateTest extends TestCase
             'status' => 'pending',
             'letter_number' => '400.8.1/099/Kec. Mallusetasi',
             'admin_notes' => 'Surat rekomendasi nikah disetujui Camat Mallusetasi.',
+            'tte_pin' => '123456',
         ]);
 
         $response->assertRedirect(route('admin.letters.show', $letter->id));
@@ -287,6 +288,7 @@ class LetterTemplateTest extends TestCase
             'status' => 'completed',
             'letter_number' => '400.8.1/101/Kec. Mallusetasi',
             'admin_notes' => 'Disetujui pertama kali.',
+            'tte_pin' => '123456',
         ]);
         $response1->assertRedirect(route('admin.letters.show', $letter->id));
         $letter->refresh();
@@ -304,6 +306,7 @@ class LetterTemplateTest extends TestCase
             'status' => 'completed',
             'letter_number' => '400.8.1/101/Kec. Mallusetasi',
             'admin_notes' => 'Disetujui dan ditandatangani ulang.',
+            'tte_pin' => '123456',
         ]);
         $response2->assertRedirect(route('admin.letters.show', $letter->id));
         $letter->refresh();
@@ -373,7 +376,7 @@ class LetterTemplateTest extends TestCase
         ])->render();
 
         $this->assertStringContainsString('class="qr-img"', $renderedPdf);
-        $this->assertStringContainsString('alt="TTE QR Code Camat"', $renderedPdf);
+        $this->assertStringContainsString('alt="Tanda Tangan Elektronik (TTE) QR Code Camat"', $renderedPdf);
         $this->assertStringContainsString('data:image/svg+xml;base64,fake', $renderedPdf);
         $this->assertStringContainsString('ANDI SANDY MULAPUTRA, S.E., M.M.', $renderedPdf);
         $this->assertStringContainsString('198105142006041014', $renderedPdf);

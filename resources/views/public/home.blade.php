@@ -1219,6 +1219,8 @@
                         >{{ old('message') }}</textarea>
                     </div>
 
+                    @include('partials.turnstile')
+
                     <div class="pt-2 flex justify-end">
                         <button 
                             type="submit" 

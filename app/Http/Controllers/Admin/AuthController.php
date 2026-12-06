@@ -43,6 +43,12 @@ class AuthController extends Controller
             'password.required' => 'Kata sandi wajib diisi.',
         ]);
 
+        if (! $request->is('api/*') && ! app(\App\Services\TurnstileService::class)->verify($request)) {
+            return back()->withInput($request->only('identity', 'remember'))->withErrors([
+                'cf-turnstile-response' => 'Verifikasi keamanan Cloudflare Turnstile gagal atau belum dicentang.',
+            ]);
+        }
+
         $identity = trim($request->input('identity'));
         $password = $request->input('password');
         $remember = $request->boolean('remember');
@@ -62,6 +68,16 @@ class AuthController extends Controller
             return back()->withInput($request->only('identity', 'remember'))->withErrors([
                 'identity' => 'Kredensial yang Anda masukkan tidak sesuai dengan catatan kami.',
             ]);
+        }
+
+        if (! $request->expectsJson() && ! $request->is('api/*') && $user->hasTwoFactorEnabled()) {
+            session([
+                'two_factor_login_user_id' => $user->id_user,
+                'two_factor_login_remember' => $remember,
+                'two_factor_login_expires_at' => now()->addMinutes(10),
+            ]);
+
+            return redirect()->route('two-factor.challenge');
         }
 
         Auth::login($user, $remember);
@@ -145,6 +161,12 @@ class AuthController extends Controller
             'foto_ktp.image' => 'Berkas foto KTP harus berupa gambar.',
             'foto_ktp.max' => 'Ukuran foto KTP maksimal 5MB.',
         ]);
+
+        if (! $request->is('api/*') && ! app(\App\Services\TurnstileService::class)->verify($request)) {
+            return back()->withInput($request->except(['password', 'password_confirmation']))->withErrors([
+                'cf-turnstile-response' => 'Verifikasi keamanan Cloudflare Turnstile gagal atau belum dicentang.',
+            ]);
+        }
 
         $fotoKtpPath = null;
         if ($request->hasFile('foto_ktp')) {
@@ -327,6 +349,85 @@ class AuthController extends Controller
     }
 
     /**
+     * Tampilkan halaman tantangan kode 6 digit Authenticator App (2FA) saat login
+     */
+    public function showTwoFactorChallenge(): View|RedirectResponse
+    {
+        if (! session('two_factor_login_user_id') || now()->greaterThan(session('two_factor_login_expires_at', now()->subMinute()))) {
+            session()->forget(['two_factor_login_user_id', 'two_factor_login_remember', 'two_factor_login_expires_at']);
+            return redirect()->route('login')->withErrors([
+                'identity' => 'Sesi verifikasi dua faktor telah kedaluwarsa. Silakan masuk kembali.',
+            ]);
+        }
+
+        return view('admin.auth.two-factor-challenge');
+    }
+
+    /**
+     * Verifikasi kode TOTP 6 digit dari aplikasi Authenticator dan selesaikan login
+     */
+    public function verifyTwoFactorChallenge(Request $request, \App\Services\TotpService $totp): RedirectResponse
+    {
+        $request->validate([
+            'code' => ['required', 'string', 'digits:6'],
+        ], [
+            'code.required' => 'Kode 6 digit dari aplikasi Authenticator wajib diisi.',
+            'code.digits' => 'Kode autentikasi harus berupa 6 digit angka.',
+        ]);
+
+        $userId = session('two_factor_login_user_id');
+        $expiresAt = session('two_factor_login_expires_at');
+        if (! $userId || ! $expiresAt || now()->greaterThan($expiresAt)) {
+            session()->forget(['two_factor_login_user_id', 'two_factor_login_remember', 'two_factor_login_expires_at']);
+            return redirect()->route('login')->withErrors([
+                'identity' => 'Sesi verifikasi dua faktor telah kedaluwarsa. Silakan masuk kembali.',
+            ]);
+        }
+
+        $user = User::where('id_user', $userId)->first();
+        if (! $user || ! $user->hasTwoFactorEnabled()) {
+            session()->forget(['two_factor_login_user_id', 'two_factor_login_remember', 'two_factor_login_expires_at']);
+            return redirect()->route('login')->withErrors([
+                'identity' => 'Akun tidak ditemukan atau autentikasi dua faktor tidak aktif.',
+            ]);
+        }
+
+        try {
+            $secret = \Illuminate\Support\Facades\Crypt::decryptString((string) $user->two_factor_secret);
+        } catch (\Throwable $e) {
+            $secret = '';
+        }
+
+        if ($secret === '' || ! $totp->verifyCode($secret, (string) $request->input('code'))) {
+            return back()->withErrors([
+                'code' => 'Kode autentikasi tidak valid atau sudah kedaluwarsa. Silakan periksa aplikasi Authenticator Anda.',
+            ]);
+        }
+
+        $remember = (bool) session('two_factor_login_remember', false);
+        session()->forget(['two_factor_login_user_id', 'two_factor_login_remember', 'two_factor_login_expires_at']);
+
+        Auth::login($user, $remember);
+        if ($request->hasSession()) {
+            $request->session()->regenerate();
+        }
+
+        $jwtService = app(\App\Services\JwtAuthService::class);
+        $jwtToken = $jwtService->generateToken($user);
+        $jwtCookie = $jwtService->makeCookie($jwtToken);
+
+        if ($user->isAdmin()) {
+            return redirect()->intended(route('admin.dashboard'))
+                ->withCookie($jwtCookie)
+                ->with('success', 'Selamat datang kembali di Panel Administrator Kecamatan Mallusetasi.');
+        }
+
+        return redirect()->intended(route('home'))
+            ->withCookie($jwtCookie)
+            ->with('success', 'Selamat datang kembali, ' . ($user->nama ?: $user->name) . '!');
+    }
+
+    /**
      * Keluar dari sesi login
      */
     public function logout(Request $request): RedirectResponse|\Illuminate\Http\JsonResponse
@@ -419,6 +520,16 @@ class AuthController extends Controller
                     'status_verifikasi' => 'perlu_validasi',
                 ]
             );
+        }
+
+        if ($user->hasTwoFactorEnabled()) {
+            session([
+                'two_factor_login_user_id' => $user->id_user,
+                'two_factor_login_remember' => true,
+                'two_factor_login_expires_at' => now()->addMinutes(10),
+            ]);
+
+            return redirect()->route('two-factor.challenge');
         }
 
         Auth::login($user, true);

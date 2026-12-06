@@ -247,6 +247,8 @@
             </label>
         </div>
 
+        @include('partials.turnstile')
+
         <!-- Tombol Submit: Daftar Akun -->
         <button 
             type="submit" 

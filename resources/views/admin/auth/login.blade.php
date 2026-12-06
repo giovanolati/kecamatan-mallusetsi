@@ -102,6 +102,8 @@
             </a>
         </div>
 
+        @include('partials.turnstile')
+
         <!-- Tombol Submit: Masuk ke Akun -->
         <button 
             type="submit" 

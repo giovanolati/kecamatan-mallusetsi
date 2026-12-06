@@ -508,6 +508,8 @@
                     </div>
                 </div>
 
+                @include('partials.turnstile')
+
                 <!-- Tombol Kirim Pengaduan Solid Blue -->
                 <div class="pt-1">
                     <button type="submit" :disabled="isSubmitting" class="w-full py-3 px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm shadow-md shadow-blue-500/20 transition-all flex items-center justify-center gap-2 cursor-pointer">

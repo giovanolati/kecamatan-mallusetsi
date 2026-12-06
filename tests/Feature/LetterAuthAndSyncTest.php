@@ -385,13 +385,13 @@ class LetterAuthAndSyncTest extends TestCase
             'revision_notes' => 'Catatan lama',
         ]);
 
-        $editPage = $this->get(route('services.edit', $letter->tracking_code));
+        $editPage = $this->actingAs($this->citizen)->get(route('services.edit', $letter->tracking_code));
         $editPage->assertOk();
         $editPage->assertDontSee('Catatan / Rincian Perbaikan Anda');
         $editPage->assertDontSee('Info Perbaikan Sebelumnya');
 
         $newFile = \Illuminate\Http\UploadedFile::fake()->image('ktp-baru.png');
-        $updateResponse = $this->post(route('services.update', $letter->tracking_code), [
+        $updateResponse = $this->actingAs($this->citizen)->post(route('services.update', $letter->tracking_code), [
             'applicant_name' => $this->citizen->nama,
             'nik' => $this->citizen->nik,
             'birth_place' => 'Barru',

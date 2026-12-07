@@ -297,8 +297,9 @@ class AuthController extends Controller
                 $targetEmail = $user->email ?: $user->alamat_email ?: $normalizedIdentity;
                 $userName = $user->nama ?: ($user->name ?: 'Pengguna');
 
-                \Illuminate\Support\Facades\Mail::raw(
-                    "Halo {$userName},\n\nKode OTP pengaturan ulang kata sandi Anda adalah: {$otp}\n\nKode ini berlaku selama 15 menit. Jangan bagikan kode ini kepada siapa pun.\n\nPemerintah Kecamatan Mallusetasi",
+                \Illuminate\Support\Facades\Mail::send(
+                    'emails.otp-reset',
+                    ['userName' => $userName, 'otp' => $otp],
                     function ($message) use ($targetEmail) {
                         $message->to($targetEmail)
                             ->subject('Kode OTP Pengaturan Ulang Kata Sandi - Kecamatan Mallusetasi');

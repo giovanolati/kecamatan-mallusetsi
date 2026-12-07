@@ -740,89 +740,21 @@
                 @php
                     try {
                         $notifAdminId = Auth::user()?->id_user ?? Auth::id() ?? 'admin';
-                        $notifReadKeys = \Illuminate\Support\Facades\Cache::get('admin_read_notifs_' . $notifAdminId, []);
-                        if (! is_array($notifReadKeys)) {
-                            $notifReadKeys = [];
-                        }
-
-                        $editedLetterFilter = function ($q) {
-                            $q->where(function ($sub) {
-                                $sub->whereNotNull('rejection_reason')->where('rejection_reason', '!=', '');
-                            })->orWhere(function ($sub) {
-                                $sub->whereNotNull('revision_notes')->where('revision_notes', '!=', '');
-                            });
-                        };
-
-                        $allEditedLetters = \App\Models\LetterRequest::whereIn('status', ['pending', 'submitted'])
-                            ->where($editedLetterFilter)
-                            ->latest('updated_at')
-                            ->get()
-                            ->map(function ($item) {
-                                $item->notif_key = 'letter:' . $item->id . ':' . ($item->updated_at?->timestamp ?? 0);
-                                return $item;
-                            })
-                            ->reject(fn ($item) => in_array($item->notif_key, $notifReadKeys, true))
-                            ->values();
-                        $notifEditedLettersCount = $allEditedLetters->count();
-                        $notifEditedLetters = $allEditedLetters->take(4);
-
-                        $allPendingLetters = \App\Models\LetterRequest::whereIn('status', ['pending', 'submitted'])
-                            ->where(function ($q) {
-                                $q->whereNull('rejection_reason')->orWhere('rejection_reason', '');
-                            })
-                            ->where(function ($q) {
-                                $q->whereNull('revision_notes')->orWhere('revision_notes', '');
-                            })
-                            ->latest('created_at')
-                            ->get()
-                            ->map(function ($item) {
-                                $item->notif_key = 'letter:' . $item->id . ':' . ($item->updated_at?->timestamp ?? 0);
-                                return $item;
-                            })
-                            ->reject(fn ($item) => in_array($item->notif_key, $notifReadKeys, true))
-                            ->values();
-                        $notifPendingLettersCount = $allPendingLetters->count();
-                        $notifPendingLetters = $allPendingLetters->take(4);
-
-                        $allUnreadComplaints = \App\Models\Complaint::where('status', 'unread')
-                            ->latest('created_at')
-                            ->get()
-                            ->map(function ($item) {
-                                $item->notif_key = 'complaint:' . $item->id;
-                                return $item;
-                            })
-                            ->reject(fn ($item) => in_array($item->notif_key, $notifReadKeys, true))
-                            ->values();
-                        $notifUnreadComplaintsCount = $allUnreadComplaints->count();
-                        $notifUnreadComplaints = $allUnreadComplaints->take(4);
-
-                        $allUnverifiedCitizens = \App\Models\User::with('masyarakat')
-                            ->where('role', '!=', 'admin')
-                            ->whereHas('masyarakat', function ($q) {
-                                $q->where('status_verifikasi', '!=', 'terverifikasi')
-                                  ->orWhereNull('status_verifikasi');
-                            })
-                            ->latest('created_at')
-                            ->get()
-                            ->map(function ($item) {
-                                $status = $item->masyarakat?->status_verifikasi ?? 'perlu_validasi';
-                                $item->notif_key = 'citizen:' . $item->id_user . ':' . $status;
-                                return $item;
-                            })
-                            ->reject(fn ($item) => in_array($item->notif_key, $notifReadKeys, true))
-                            ->values();
-                        $notifUnverifiedCitizensCount = $allUnverifiedCitizens->count();
-                        $notifUnverifiedCitizens = $allUnverifiedCitizens->take(4);
-
-                        $allUnreadNotifKeys = collect()
-                            ->merge($allPendingLetters->pluck('notif_key'))
-                            ->merge($allEditedLetters->pluck('notif_key'))
-                            ->merge($allUnreadComplaints->pluck('notif_key'))
-                            ->merge($allUnverifiedCitizens->pluck('notif_key'))
-                            ->values()
-                            ->all();
-
-                        $notifTotalCount = count($allUnreadNotifKeys);
+                        $notifPayload = \App\Http\Controllers\Admin\DashboardController::getAdminNotificationsPayload($notifAdminId);
+                        $allPendingLetters = $notifPayload['allPendingLetters'];
+                        $notifPendingLetters = $notifPayload['notifPendingLetters'];
+                        $notifPendingLettersCount = $notifPayload['notifPendingLettersCount'];
+                        $allEditedLetters = $notifPayload['allEditedLetters'];
+                        $notifEditedLetters = $notifPayload['notifEditedLetters'];
+                        $notifEditedLettersCount = $notifPayload['notifEditedLettersCount'];
+                        $allUnreadComplaints = $notifPayload['allUnreadComplaints'];
+                        $notifUnreadComplaints = $notifPayload['notifUnreadComplaints'];
+                        $notifUnreadComplaintsCount = $notifPayload['notifUnreadComplaintsCount'];
+                        $allUnverifiedCitizens = $notifPayload['allUnverifiedCitizens'];
+                        $notifUnverifiedCitizens = $notifPayload['notifUnverifiedCitizens'];
+                        $notifUnverifiedCitizensCount = $notifPayload['notifUnverifiedCitizensCount'];
+                        $allUnreadNotifKeys = $notifPayload['allUnreadNotifKeys'];
+                        $notifTotalCount = $notifPayload['notifTotalCount'];
                     } catch (\Throwable $e) {
                         \Illuminate\Support\Facades\Log::warning('[Admin Notif] Gagal memuat notifikasi: ' . $e->getMessage());
                         $allPendingLetters = collect();
@@ -1088,16 +1020,25 @@
                                     </div>
                                     @foreach($notifUnverifiedCitizens as $nCitizen)
                                         @php
-                                            $citizenStatus = $nCitizen->masyarakat?->status_verifikasi ?? 'perlu_validasi';
-                                            $citizenStatusLabel = $citizenStatus === 'perlu_perbaikan' ? 'Perlu Perbaikan' : 'Perlu Validasi';
+                                            $citizenStatus = $nCitizen->status_raw ?? ($nCitizen->masyarakat?->status_verifikasi ?? 'perlu_validasi');
+                                            $citizenStatusLabel = $nCitizen->status_label ?? ($citizenStatus === 'perlu_perbaikan' ? 'Perlu Perbaikan' : 'Perlu Validasi');
+                                            $citizenTime = $nCitizen->masyarakat?->updated_at ?? $nCitizen->updated_at ?? $nCitizen->created_at;
                                         @endphp
                                         <div x-show="!isRead(@js($nCitizen->notif_key))" class="flex items-start gap-2 px-2.5 py-2.5 rounded-xl hover:bg-indigo-50/60 transition-colors group">
                                             <a href="{{ route('admin.citizens', ['status' => $citizenStatus, 'search' => $nCitizen->nama ?: $nCitizen->name]) }}" @click="markRead(@js($nCitizen->notif_key))" class="flex items-start gap-2.5 min-w-0 flex-1">
-                                                <span class="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs shrink-0 mt-0.5">
-                                                    <i class="fa-solid fa-user-check"></i>
+                                                <span class="w-7 h-7 rounded-lg {{ ($nCitizen->is_repaired ?? false) ? 'bg-emerald-100 text-emerald-700' : 'bg-indigo-100 text-indigo-700' }} flex items-center justify-center text-xs shrink-0 mt-0.5">
+                                                    <i class="fa-solid {{ ($nCitizen->is_repaired ?? false) ? 'fa-user-pen' : 'fa-user-check' }}"></i>
                                                 </span>
                                                 <div class="min-w-0 flex-1 space-y-0.5">
-                                                    <div class="text-xs font-bold text-slate-800 break-words leading-snug">{{ $nCitizen->nama ?: $nCitizen->name }}</div>
+                                                    <div class="flex flex-wrap items-center gap-1.5">
+                                                        <span class="text-xs font-bold text-slate-800 break-words leading-snug">{{ $nCitizen->nama ?: $nCitizen->name }}</span>
+                                                        @if($nCitizen->is_google ?? false)
+                                                            <span class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200 text-[9px] font-extrabold">Google</span>
+                                                        @endif
+                                                        @if($nCitizen->is_repaired ?? false)
+                                                            <span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[9px] font-extrabold">Profil Diperbaiki</span>
+                                                        @endif
+                                                    </div>
                                                     <div class="text-[11px] text-slate-500 break-words leading-relaxed">
                                                         {{ $citizenStatusLabel }}
                                                         @if($nCitizen->masyarakat?->nik)
@@ -1105,7 +1046,7 @@
                                                         @endif
                                                     </div>
                                                     <div class="text-[10px] text-slate-400 font-medium pt-0.5">
-                                                        <i class="fa-regular fa-clock mr-1"></i>{{ $nCitizen->created_at?->diffForHumans(short: true) }}
+                                                        <i class="fa-regular fa-clock mr-1"></i>{{ $citizenTime?->diffForHumans(short: true) }}
                                                     </div>
                                                 </div>
                                             </a>
@@ -1232,25 +1173,84 @@
     </script>
     {{-- Global Restriction: Input Angka Saja untuk NIK & Nomor Telepon --}}
     @include('partials.numeric-input-filter')
-    {{-- Native Browser Notification (Tanpa API & Service Worker) --}}
+    {{-- Native Browser Notification & Polling Real-Time Admin --}}
     @include('partials.browser-notification')
-    @if(($notifTotalCount ?? 0) > 0)
-        <script>
+    <script>
+        (function () {
+            const ADMIN_CHECK_URL = @json(route('admin.notifications.status-check'));
+            let adminPolling = false;
+
+            function getSeenKeysStoreKey() {
+                const device = window.mallusetasiBrowserNotif ? window.mallusetasiBrowserNotif.getDeviceType() : 'desktop';
+                return 'mallusetasi_admin_seen_alerts_' + device;
+            }
+
+            function getSeenAlerts() {
+                try {
+                    const raw = localStorage.getItem(getSeenKeysStoreKey());
+                    const parsed = JSON.parse(raw || '[]');
+                    return Array.isArray(parsed) ? parsed : [];
+                } catch (e) {
+                    return [];
+                }
+            }
+
+            function saveSeenAlerts(keys) {
+                localStorage.setItem(getSeenKeysStoreKey(), JSON.stringify(keys.slice(-200)));
+            }
+
+            async function pollAdminNotifications() {
+                if (adminPolling) return;
+                adminPolling = true;
+                try {
+                    const res = await fetch(ADMIN_CHECK_URL, {
+                        method: 'GET',
+                        credentials: 'same-origin',
+                        headers: { 'Accept': 'application/json' }
+                    });
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    if (!data || !Array.isArray(data.alerts)) return;
+
+                    if (window.mallusetasiBrowserNotif && window.mallusetasiBrowserNotif.isActive()) {
+                        const seen = getSeenAlerts();
+                        const nextSeen = [...seen];
+
+                        data.alerts.forEach((alert) => {
+                            if (alert && alert.key && !nextSeen.includes(alert.key)) {
+                                nextSeen.push(alert.key);
+                                window.mallusetasiBrowserNotif.send(
+                                    alert.title || 'Notifikasi Admin Kecamatan Mallusetasi',
+                                    alert.body || '',
+                                    alert.url || @json(route('admin.dashboard')),
+                                    alert.key
+                                );
+                            }
+                        });
+
+                        saveSeenAlerts(nextSeen);
+                    }
+                } catch (e) {
+                } finally {
+                    adminPolling = false;
+                }
+            }
+
             document.addEventListener('DOMContentLoaded', function () {
-                if (!window.mallusetasiBrowserNotif || !window.mallusetasiBrowserNotif.isActive()) return;
-                const signature = @json(md5(implode('|', $allUnreadNotifKeys ?? [])));
-                const lastSig = sessionStorage.getItem('mallusetasi_admin_notif_sig');
-                if (lastSig !== signature) {
-                    sessionStorage.setItem('mallusetasi_admin_notif_sig', signature);
-                    window.mallusetasiBrowserNotif.send(
-                        'Notifikasi Admin Kecamatan Mallusetasi',
-                        'Ada {{ $notifTotalCount }} notifikasi baru (Surat, Edit Surat, Validasi Akun, atau Pengaduan).',
-                        @json(route('admin.dashboard')),
-                        'mallusetasi-admin-queue'
-                    );
+                pollAdminNotifications();
+                setInterval(pollAdminNotifications, 15000);
+            });
+
+            document.addEventListener('visibilitychange', function () {
+                if (document.visibilityState === 'visible') {
+                    pollAdminNotifications();
                 }
             });
-        </script>
-    @endif
+
+            window.addEventListener('mallusetasi-notif-updated', function () {
+                pollAdminNotifications();
+            });
+        })();
+    </script>
 </body>
 </html>

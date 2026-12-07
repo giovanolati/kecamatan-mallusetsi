@@ -585,6 +585,7 @@ class DashboardController extends Controller
         if ($validated['status_verifikasi'] === 'terverifikasi' && $prevStatus !== 'terverifikasi') {
             $masyarakat->verified_at = now();
             $masyarakat->save();
+            \Illuminate\Support\Facades\Cache::forget('citizen_profile_repaired_' . $user->id_user);
             try {
                 app(\App\Services\FonnteWhatsappService::class)->sendCitizenVerificationStatus($user, $masyarakat, true);
             } catch (\Throwable $e) {
@@ -637,6 +638,7 @@ class DashboardController extends Controller
             $masyarakat->verified_at = now();
             $masyarakat->catatan_verifikasi = null;
             $masyarakat->save();
+            \Illuminate\Support\Facades\Cache::forget('citizen_profile_repaired_' . $user->id_user);
             $msg = 'Identitas dan akun warga ' . $user->nama . ' (NIK: ' . $masyarakat->nik . ') BERHASIL DIVERIFIKASI!';
             try {
                 app(\App\Services\FonnteWhatsappService::class)->sendCitizenVerificationStatus($user, $masyarakat, true);
@@ -1473,5 +1475,186 @@ class DashboardController extends Controller
         \Illuminate\Support\Facades\Cache::put($cacheKey, $merged, now()->addDays(30));
 
         return response()->json(['success' => true]);
+    }
+
+    /**
+     * Kumpulkan payload notifikasi navigasi admin (Surat Baru, Surat Diperbaiki, Pengaduan, Validasi Akun & Profil Diperbaiki).
+     */
+    public static function getAdminNotificationsPayload(string|int $adminId): array
+    {
+        $notifReadKeys = \Illuminate\Support\Facades\Cache::get('admin_read_notifs_' . $adminId, []);
+        if (! is_array($notifReadKeys)) {
+            $notifReadKeys = [];
+        }
+
+        $editedLetterFilter = function ($q) {
+            $q->where(function ($sub) {
+                $sub->whereNotNull('rejection_reason')->where('rejection_reason', '!=', '');
+            })->orWhere(function ($sub) {
+                $sub->whereNotNull('revision_notes')->where('revision_notes', '!=', '');
+            })->orWhere(function ($sub) {
+                $sub->whereNotNull('admin_notes')->where('admin_notes', '!=', '');
+            });
+        };
+
+        $allEditedLetters = LetterRequest::whereIn('status', ['pending', 'submitted'])
+            ->where($editedLetterFilter)
+            ->latest('updated_at')
+            ->get()
+            ->map(function ($item) {
+                $item->notif_key = 'letter:' . $item->id . ':' . ($item->updated_at?->timestamp ?? 0);
+                return $item;
+            })
+            ->reject(fn ($item) => in_array($item->notif_key, $notifReadKeys, true))
+            ->values();
+
+        $allPendingLetters = LetterRequest::whereIn('status', ['pending', 'submitted'])
+            ->where(function ($q) {
+                $q->whereNull('rejection_reason')->orWhere('rejection_reason', '');
+            })
+            ->where(function ($q) {
+                $q->whereNull('revision_notes')->orWhere('revision_notes', '');
+            })
+            ->where(function ($q) {
+                $q->whereNull('admin_notes')->orWhere('admin_notes', '');
+            })
+            ->latest('created_at')
+            ->get()
+            ->map(function ($item) {
+                $item->notif_key = 'letter:' . $item->id . ':' . ($item->updated_at?->timestamp ?? 0);
+                return $item;
+            })
+            ->reject(fn ($item) => in_array($item->notif_key, $notifReadKeys, true))
+            ->values();
+
+        $allUnreadComplaints = Complaint::where('status', 'unread')
+            ->latest('created_at')
+            ->get()
+            ->map(function ($item) {
+                $item->notif_key = 'complaint:' . $item->id;
+                return $item;
+            })
+            ->reject(fn ($item) => in_array($item->notif_key, $notifReadKeys, true))
+            ->values();
+
+        $allUnverifiedCitizens = User::with('masyarakat')
+            ->where('role', '!=', 'admin')
+            ->where(function ($q) {
+                $q->whereDoesntHave('masyarakat')
+                    ->orWhereHas('masyarakat', function ($sub) {
+                        $sub->where('status_verifikasi', '!=', 'terverifikasi')
+                            ->orWhereNull('status_verifikasi');
+                    });
+            })
+            ->latest('updated_at')
+            ->get()
+            ->map(function ($item) {
+                $status = $item->masyarakat?->status_verifikasi ?? 'perlu_validasi';
+                $repairedAt = \Illuminate\Support\Facades\Cache::get('citizen_profile_repaired_' . $item->id_user);
+                $isRepaired = ! empty($repairedAt) && $status === 'perlu_validasi';
+                $citizenTs = max(
+                    (int) ($item->masyarakat?->updated_at?->timestamp ?? 0),
+                    (int) ($item->updated_at?->timestamp ?? 0),
+                    (int) ($repairedAt ?? 0)
+                );
+
+                $item->status_raw = $status;
+                $item->is_google = ! empty($item->google_id);
+                $item->is_repaired = $isRepaired;
+                $item->activity_ts = $citizenTs;
+                $item->status_label = $isRepaired
+                    ? 'Profil Diperbaiki Warga'
+                    : ($status === 'perlu_perbaikan' ? 'Perlu Perbaikan' : 'Perlu Validasi');
+                $item->notif_key = 'citizen:' . $item->id_user . ':' . $status . ':' . $citizenTs;
+                return $item;
+            })
+            ->sortByDesc('activity_ts')
+            ->reject(fn ($item) => in_array($item->notif_key, $notifReadKeys, true))
+            ->values();
+
+        $allUnreadNotifKeys = collect()
+            ->merge($allPendingLetters->pluck('notif_key'))
+            ->merge($allEditedLetters->pluck('notif_key'))
+            ->merge($allUnreadComplaints->pluck('notif_key'))
+            ->merge($allUnverifiedCitizens->pluck('notif_key'))
+            ->values()
+            ->all();
+
+        $latestAlerts = [];
+        foreach ($allPendingLetters->take(2) as $l) {
+            $latestAlerts[] = [
+                'key' => $l->notif_key,
+                'title' => 'Pengajuan Surat Baru',
+                'body' => ($l->applicant_name ?: 'Warga') . ' mengajukan ' . $l->service_type_label . ' (' . $l->tracking_code . ').',
+                'url' => route('admin.letters.show', $l->id),
+            ];
+        }
+        foreach ($allEditedLetters->take(2) as $e) {
+            $latestAlerts[] = [
+                'key' => $e->notif_key,
+                'title' => 'Surat Diperbaiki Warga',
+                'body' => ($e->applicant_name ?: 'Warga') . ' memperbaiki pengajuan ' . $e->service_type_label . ' (' . $e->tracking_code . ').',
+                'url' => route('admin.letters.show', $e->id),
+            ];
+        }
+        foreach ($allUnreadComplaints->take(2) as $c) {
+            $latestAlerts[] = [
+                'key' => $c->notif_key,
+                'title' => 'Pengaduan Masyarakat Baru',
+                'body' => ($c->sender_name ?: 'Warga') . ' mengirim pengaduan ' . ($c->category ?: 'Umum') . ' (' . $c->ticket_number . ').',
+                'url' => route('admin.complaints.show', $c->id),
+            ];
+        }
+        foreach ($allUnverifiedCitizens->take(2) as $u) {
+            $name = $u->nama ?: $u->name ?: 'Warga';
+            $latestAlerts[] = [
+                'key' => $u->notif_key,
+                'title' => $u->is_repaired ? 'Profil Warga Diperbaiki' : ($u->is_google ? 'Pendaftar Baru (Google)' : 'Pendaftar Akun Warga Baru'),
+                'body' => $u->is_repaired
+                    ? ($name . ' telah memperbaiki data profilnya dan siap divalidasi ulang.')
+                    : ($name . ' mendaftar' . ($u->is_google ? ' via Google' : '') . ' dan menunggu validasi akun.'),
+                'url' => route('admin.citizens', ['status' => $u->status_raw, 'search' => $name]),
+            ];
+        }
+
+        return [
+            'allPendingLetters' => $allPendingLetters,
+            'notifPendingLetters' => $allPendingLetters->take(4),
+            'notifPendingLettersCount' => $allPendingLetters->count(),
+            'allEditedLetters' => $allEditedLetters,
+            'notifEditedLetters' => $allEditedLetters->take(4),
+            'notifEditedLettersCount' => $allEditedLetters->count(),
+            'allUnreadComplaints' => $allUnreadComplaints,
+            'notifUnreadComplaints' => $allUnreadComplaints->take(4),
+            'notifUnreadComplaintsCount' => $allUnreadComplaints->count(),
+            'allUnverifiedCitizens' => $allUnverifiedCitizens,
+            'notifUnverifiedCitizens' => $allUnverifiedCitizens->take(4),
+            'notifUnverifiedCitizensCount' => $allUnverifiedCitizens->count(),
+            'allUnreadNotifKeys' => $allUnreadNotifKeys,
+            'notifTotalCount' => count($allUnreadNotifKeys),
+            'signature' => md5(implode('|', $allUnreadNotifKeys)),
+            'latestAlerts' => $latestAlerts,
+        ];
+    }
+
+    /**
+     * Endpoint polling status notifikasi masuk untuk panel admin (Desktop & Mobile).
+     */
+    public function checkAdminNotifications(): JsonResponse
+    {
+        $adminId = Auth::user()?->id_user ?? Auth::id() ?? 'admin';
+        $payload = self::getAdminNotificationsPayload($adminId);
+
+        return response()->json([
+            'total_count' => $payload['notifTotalCount'],
+            'counts' => [
+                'pending_letters' => $payload['notifPendingLettersCount'],
+                'edited_letters' => $payload['notifEditedLettersCount'],
+                'unread_complaints' => $payload['notifUnreadComplaintsCount'],
+                'unverified_citizens' => $payload['notifUnverifiedCitizensCount'],
+            ],
+            'signature' => $payload['signature'],
+            'alerts' => $payload['latestAlerts'],
+        ]);
     }
 }

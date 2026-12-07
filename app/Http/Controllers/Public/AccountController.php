@@ -185,9 +185,11 @@ class AccountController extends Controller
             $masyarakatUpdates['foto_ktp'] = null;
         }
 
-        if ($masyarakat && $masyarakat->status_verifikasi === 'perlu_perbaikan') {
+        $wasNeedsRevision = $masyarakat && $masyarakat->status_verifikasi === 'perlu_perbaikan';
+        if ($wasNeedsRevision) {
             $masyarakatUpdates['status_verifikasi'] = 'perlu_validasi';
             $masyarakatUpdates['catatan_verifikasi'] = null;
+            \Illuminate\Support\Facades\Cache::put('citizen_profile_repaired_' . $user->id_user, now()->timestamp, now()->addDays(14));
         }
 
         if (!empty($masyarakatUpdates)) {
@@ -198,6 +200,8 @@ class AccountController extends Controller
                     'status_verifikasi' => 'perlu_validasi',
                 ], $masyarakatUpdates));
             }
+        } elseif ($masyarakat && $masyarakat->status_verifikasi !== 'terverifikasi') {
+            $masyarakat->touch();
         }
 
         // 4. Terbitkan token JWT baru dengan klaim profil terbaru dan perbarui cookie

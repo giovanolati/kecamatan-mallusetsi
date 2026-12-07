@@ -177,6 +177,7 @@ Route::prefix('admin')->name('admin.')->middleware(['jwt.auth', 'role:admin'])->
     Route::get('/', [DashboardController::class, 'index']);
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/search', [DashboardController::class, 'globalSearch'])->name('search');
+    Route::get('/notifikasi/status-check', [DashboardController::class, 'checkAdminNotifications'])->name('notifications.status-check');
     Route::post('/notifikasi/baca', [DashboardController::class, 'markNotificationRead'])->name('notifications.read');
     Route::post('/notifikasi/baca-semua', [DashboardController::class, 'markAllNotificationsRead'])->name('notifications.read-all');
     Route::get('/aktivitas', [DashboardController::class, 'activity'])->name('activity');

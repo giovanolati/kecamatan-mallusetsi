@@ -913,19 +913,29 @@
                             items: [],
                             unread: 0,
                             active: false,
+                            supported: true,
                             sync() {
                                 if (window.mallusetasiNotifFeed) {
                                     this.items = window.mallusetasiNotifFeed.getItems().slice(0, 3);
                                     this.unread = window.mallusetasiNotifFeed.getUnreadCount();
                                 }
                                 if (window.mallusetasiBrowserNotif) {
+                                    this.supported = window.mallusetasiBrowserNotif.isSupported();
                                     this.active = window.mallusetasiBrowserNotif.isActive();
                                 }
                             },
                             async enableNotif() {
                                 if (window.mallusetasiBrowserNotif) {
-                                    await window.mallusetasiBrowserNotif.requestPermission();
+                                    const perm = await window.mallusetasiBrowserNotif.requestPermission();
                                     this.sync();
+                                    if (perm === 'granted') {
+                                        window.mallusetasiBrowserNotif.send(
+                                            'Notifikasi Aktif',
+                                            'Notifikasi sistem HP aktif. Pembaruan surat, pengaduan, dan validasi akun akan masuk ke panel notifikasi HP Anda.',
+                                            null,
+                                            'mallusetasi-welcome-mobile'
+                                        );
+                                    }
                                 }
                             }
                         }"
@@ -943,7 +953,7 @@
                             ></span>
                         </div>
 
-                        <template x-if="!active">
+                        <template x-if="!active && supported">
                             <button
                                 type="button"
                                 @click="enableNotif()"
@@ -951,6 +961,12 @@
                             >
                                 Aktifkan Izin Notifikasi
                             </button>
+                        </template>
+
+                        <template x-if="!supported">
+                            <p class="text-[10px] text-amber-300 leading-relaxed">
+                                Notifikasi sistem HP memerlukan koneksi HTTPS (atau tambahkan ke Layar Utama di iOS).
+                            </p>
                         </template>
 
                         <template x-if="active && items.length === 0">

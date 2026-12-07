@@ -45,12 +45,14 @@
                     x-data="{
                         supported: false,
                         permission: 'default',
-                        prefEnabled: true,
+                        prefEnabled: false,
+                        deviceLabel: 'Desktop/Laptop',
                         refreshState() {
                             if (window.mallusetasiBrowserNotif) {
                                 this.supported = window.mallusetasiBrowserNotif.isSupported();
                                 this.permission = window.mallusetasiBrowserNotif.getPermission();
                                 this.prefEnabled = window.mallusetasiBrowserNotif.isPreferenceEnabled();
+                                this.deviceLabel = window.mallusetasiBrowserNotif.isMobileDevice() ? 'Perangkat Mobile' : 'Desktop/Laptop';
                             }
                         },
                         get isActive() {
@@ -90,16 +92,20 @@
                         <div class="space-y-1">
                             <div class="flex flex-wrap items-center gap-2">
                                 <h4 class="text-sm sm:text-base font-extrabold text-slate-900">
-                                    Notifikasi Browser (HP &amp; Desktop/Laptop)
+                                    Notifikasi Sistem (<span x-text="deviceLabel"></span>)
                                 </h4>
+                                <span
+                                    class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border bg-white text-slate-700 border-slate-200"
+                                    x-text="deviceLabel"
+                                ></span>
                                 <span
                                     class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border"
                                     :class="isActive ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : (permission === 'denied' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-amber-50 text-amber-700 border-amber-200')"
-                                    x-text="isActive ? 'Aktif' : (permission === 'denied' ? 'Diblokir Browser' : (!prefEnabled ? 'Dinonaktifkan' : 'Belum Diizinkan'))"
+                                    x-text="isActive ? 'Aktif' : (permission === 'denied' ? 'Diblokir Browser' : (!prefEnabled ? 'Nonaktif di Perangkat Ini' : 'Belum Diizinkan'))"
                                 ></span>
                             </div>
                             <p class="text-xs text-slate-600 leading-relaxed">
-                                Tampilkan pemberitahuan langsung ke drawer notifikasi HP atau pusat notifikasi desktop/laptop tanpa API &amp; Service Worker. Jika belum diizinkan, notifikasi tidak aktif.
+                                Izin notifikasi diatur terpisah per perangkat (HP dan Desktop/Laptop tidak saling mengaktifkan otomatis). Di HP, notifikasi masuk langsung ke panel/drawer notifikasi sistem HP Anda.
                             </p>
                             <p x-show="permission === 'denied'" x-cloak class="text-[11px] font-semibold text-rose-600">
                                 Izin notifikasi sedang diblokir oleh browser Anda. Buka pengaturan situs (ikon gembok di address bar) untuk mengizinkan notifikasi.

@@ -548,6 +548,7 @@ class AccountController extends Controller
                 'service_label' => (string) $l->service_type_label,
                 'status' => (string) $l->status,
                 'status_label' => (string) ($l->status_badge['label'] ?? $l->status),
+                'admin_note' => (string) ($l->revision_notes ?: $l->admin_notes ?: ''),
                 'url' => route('services.track', ['code' => $l->tracking_code]),
             ])
             ->values();
@@ -570,6 +571,7 @@ class AccountController extends Controller
                 'category' => (string) ($c->category ?: 'Pengaduan Masyarakat'),
                 'status' => (string) $c->status,
                 'status_label' => (string) ($c->status_badge['label'] ?? $c->status),
+                'admin_note' => (string) ($c->admin_notes ?: ''),
                 'url' => route('account.history', ['type' => 'complaints']),
             ])
             ->values();

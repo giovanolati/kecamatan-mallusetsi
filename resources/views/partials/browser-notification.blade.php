@@ -1,20 +1,48 @@
 <script>
 (function () {
-    const STORAGE_KEY = 'mallusetasi_browser_notif_enabled';
-    const PROMPTED_KEY = 'mallusetasi_browser_notif_prompted';
-    const ICON_URL = @json(asset('images/logo-barru-notif.png'));
-
-    function isSupported() {
-        return typeof window !== 'undefined' && 'Notification' in window;
-    }
-
     function isMobileDevice() {
         if (typeof navigator === 'undefined') return false;
-        return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth < 768;
+        const uaMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+        const coarsePointer = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+        return uaMobile || coarsePointer || window.innerWidth < 768;
     }
 
     function getDeviceType() {
         return isMobileDevice() ? 'mobile' : 'desktop';
+    }
+
+    const DEVICE_TYPE = getDeviceType();
+    const STORAGE_KEY = 'mallusetasi_browser_notif_enabled_' + DEVICE_TYPE;
+    const PROMPTED_KEY = 'mallusetasi_browser_notif_prompted_' + DEVICE_TYPE;
+    const ICON_URL = @json(asset('images/logo-barru-notif.png'));
+    const BADGE_URL = @json(asset('images/logo-barru-badge.png'));
+    let swRegPromise = null;
+
+    function isSecureContextSupported() {
+        return typeof window !== 'undefined' && window.isSecureContext !== false;
+    }
+
+    function isSupported() {
+        return typeof window !== 'undefined' && isSecureContextSupported() && 'Notification' in window;
+    }
+
+    function ensureServiceWorker() {
+        if (typeof navigator === 'undefined' || !('serviceWorker' in navigator) || !isSecureContextSupported()) {
+            return Promise.resolve(null);
+        }
+        if (!swRegPromise) {
+            swRegPromise = navigator.serviceWorker.register('/sw-notif.js', { scope: '/' })
+                .then(function (reg) {
+                    return navigator.serviceWorker.ready
+                        .then(function (readyReg) { return readyReg || reg; })
+                        .catch(function () { return reg; });
+                })
+                .catch(function () {
+                    swRegPromise = null;
+                    return null;
+                });
+        }
+        return swRegPromise;
     }
 
     function getPermission() {
@@ -22,8 +50,7 @@
     }
 
     function isPreferenceEnabled() {
-        const val = localStorage.getItem(STORAGE_KEY);
-        return val === null ? true : val === 'true';
+        return localStorage.getItem(STORAGE_KEY) === 'true';
     }
 
     function isBrowserNotifActive() {
@@ -34,6 +61,7 @@
         if (!isSupported()) {
             return 'unsupported';
         }
+        ensureServiceWorker();
         if (Notification.permission === 'granted') {
             localStorage.setItem(STORAGE_KEY, 'true');
             window.dispatchEvent(new CustomEvent('mallusetasi-notif-updated'));
@@ -57,6 +85,9 @@
 
     function setBrowserNotifEnabled(enabled) {
         localStorage.setItem(STORAGE_KEY, enabled ? 'true' : 'false');
+        if (enabled && isSupported()) {
+            ensureServiceWorker();
+        }
         window.dispatchEvent(new CustomEvent('mallusetasi-notif-updated'));
         if (enabled && isSupported() && Notification.permission === 'default') {
             return requestBrowserNotifPermission();
@@ -64,28 +95,66 @@
         return Promise.resolve(getPermission());
     }
 
+    function showViaServiceWorker(notifTitle, notifBody, targetUrl, notifTag) {
+        const options = {
+            body: notifBody,
+            icon: ICON_URL,
+            badge: BADGE_URL,
+            tag: notifTag,
+            timestamp: Date.now(),
+            vibrate: [200, 100, 200],
+            renotify: true,
+            silent: false,
+            data: { url: targetUrl || '/' },
+        };
+
+        return ensureServiceWorker().then(function (reg) {
+            if (reg && typeof reg.showNotification === 'function') {
+                return reg.showNotification(notifTitle, options);
+            }
+            if (typeof navigator !== 'undefined' && navigator.serviceWorker && navigator.serviceWorker.controller) {
+                navigator.serviceWorker.controller.postMessage({
+                    type: 'SHOW_NOTIFICATION',
+                    payload: { title: notifTitle, options: options },
+                });
+                return true;
+            }
+            return null;
+        }).catch(function () {
+            return null;
+        });
+    }
+
     function sendBrowserNotification(title, body, targetUrl = null, tag = null) {
         if (!isBrowserNotifActive()) {
             return null;
         }
 
-        // Kirim event agar card notifikasi mobile/desktop di UI ikut muncul saat izin aktif
+        const notifTitle = title || 'Portal Kecamatan Mallusetasi';
+        const notifBody = body || '';
+        const notifTag = tag || 'mallusetasi-' + Date.now();
+
+        // Kirim event agar card notifikasi mobile/desktop di UI ikut muncul saat izin aktif di perangkat ini
         window.dispatchEvent(new CustomEvent('mallusetasi-toast-notif', {
             detail: {
-                title: title || 'Portal Kecamatan Mallusetasi',
-                body: body || '',
+                title: notifTitle,
+                body: notifBody,
                 url: targetUrl,
-                device: getDeviceType(),
-                tag: tag || 'mallusetasi-' + Date.now(),
+                device: DEVICE_TYPE,
+                tag: notifTag,
             }
         }));
 
+        if (isMobileDevice()) {
+            return showViaServiceWorker(notifTitle, notifBody, targetUrl, notifTag);
+        }
+
         try {
-            const notif = new Notification(title || 'Portal Kecamatan Mallusetasi', {
-                body: body || '',
+            const notif = new Notification(notifTitle, {
+                body: notifBody,
                 icon: ICON_URL,
                 badge: ICON_URL,
-                tag: tag || 'mallusetasi-' + Date.now(),
+                tag: notifTag,
             });
             notif.onclick = function () {
                 window.focus();
@@ -96,12 +165,13 @@
             };
             return notif;
         } catch (e) {
-            return null;
+            return showViaServiceWorker(notifTitle, notifBody, targetUrl, notifTag);
         }
     }
 
     window.mallusetasiBrowserNotif = {
         isSupported,
+        isSecureContext: isSecureContextSupported,
         isMobileDevice,
         getDeviceType,
         getPermission,
@@ -113,20 +183,8 @@
     };
 
     document.addEventListener('DOMContentLoaded', function () {
-        if (!isSupported()) return;
-        if (Notification.permission === 'default' && isPreferenceEnabled() && localStorage.getItem(PROMPTED_KEY) !== 'true') {
-            localStorage.setItem(PROMPTED_KEY, 'true');
-            requestBrowserNotifPermission().then(function (perm) {
-                if (perm === 'default') {
-                    const askOnGesture = function () {
-                        if (Notification.permission === 'default' && isPreferenceEnabled()) {
-                            requestBrowserNotifPermission();
-                        }
-                        document.removeEventListener('click', askOnGesture);
-                    };
-                    document.addEventListener('click', askOnGesture, { once: true });
-                }
-            });
+        if (isSupported()) {
+            ensureServiceWorker();
         }
     });
 })();
@@ -135,9 +193,10 @@
 @if(auth()->check() && !auth()->user()->isAdmin())
 <script>
 (function () {
+    const DEVICE_TYPE = window.mallusetasiBrowserNotif ? window.mallusetasiBrowserNotif.getDeviceType() : 'desktop';
     const USER_ID = @json((string) (auth()->user()->id_user ?? auth()->id()));
-    const SNAP_KEY = 'mallusetasi_notif_snap_' + USER_ID;
-    const FEED_KEY = 'mallusetasi_notif_feed_' + USER_ID;
+    const SNAP_KEY = 'mallusetasi_notif_snap_' + USER_ID + '_' + DEVICE_TYPE;
+    const FEED_KEY = 'mallusetasi_notif_feed_' + USER_ID + '_' + DEVICE_TYPE;
     const CHECK_URL = @json(route('account.notifications.status-check'));
     const PROFILE_URL = @json(route('account.profile'));
     let isChecking = false;
@@ -206,14 +265,21 @@
 
             const currentSnap = {
                 verification: data.verification?.status || 'perlu_validasi',
+                verificationNote: data.verification?.note || '',
                 letters: {},
                 complaints: {},
             };
             (data.letters || []).forEach((l) => {
-                currentSnap.letters[l.id] = l.status;
+                currentSnap.letters[l.id] = {
+                    status: l.status,
+                    note: l.admin_note || '',
+                };
             });
             (data.complaints || []).forEach((c) => {
-                currentSnap.complaints[c.id] = c.status;
+                currentSnap.complaints[c.id] = {
+                    status: c.status,
+                    note: c.admin_note || '',
+                };
             });
 
             const rawPrev = localStorage.getItem(SNAP_KEY);
@@ -234,8 +300,13 @@
                 return;
             }
 
-            // 1. Cek perubahan validasi akun oleh admin
-            if (prevSnap.verification && prevSnap.verification !== currentSnap.verification) {
+            // 1. Cek perubahan validasi akun atau catatan admin
+            const verificationChanged = prevSnap.verification && prevSnap.verification !== currentSnap.verification;
+            const verificationNoteChanged = prevSnap.verificationNote !== undefined
+                && currentSnap.verificationNote
+                && prevSnap.verificationNote !== currentSnap.verificationNote;
+
+            if (verificationChanged || verificationNoteChanged) {
                 let vTitle = 'Pembaruan Status Validasi Akun';
                 let vBody = 'Status validasi akun Anda diperbarui menjadi: ' + currentSnap.verification.replace(/_/g, ' ');
                 if (currentSnap.verification === 'terverifikasi') {
@@ -246,31 +317,50 @@
                     vBody = data.verification?.note
                         ? 'Catatan admin: ' + data.verification.note
                         : 'Admin meminta perbaikan data akun Anda. Silakan periksa halaman profil.';
+                } else if (verificationNoteChanged && data.verification?.note) {
+                    vTitle = 'Catatan Validasi Akun';
+                    vBody = 'Catatan admin: ' + data.verification.note;
                 }
                 const vKey = 'verify-' + USER_ID + '-' + currentSnap.verification + '-' + (data.verification?.updated_at || Date.now());
                 pushFeedItem('account', vTitle, vBody, PROFILE_URL, vKey);
                 window.mallusetasiBrowserNotif.send(vTitle, vBody, PROFILE_URL, vKey);
             }
 
-            // 2. Cek perubahan status surat oleh admin
+            // 2. Cek perubahan status surat atau catatan admin oleh admin
             (data.letters || []).forEach((l) => {
-                const prevStatus = prevSnap.letters ? prevSnap.letters[l.id] : undefined;
-                if (prevStatus !== undefined && prevStatus !== l.status) {
-                    const lTitle = 'Pembaruan Status Surat';
-                    const lBody = 'Permohonan ' + l.service_label + ' (' + l.tracking_code + ') kini berstatus: ' + l.status_label + '.';
-                    const lKey = 'letter-' + l.id + '-' + l.status;
+                const prevEntry = prevSnap.letters ? prevSnap.letters[l.id] : undefined;
+                const prevStatus = typeof prevEntry === 'object' && prevEntry !== null ? prevEntry.status : prevEntry;
+                const prevNote = typeof prevEntry === 'object' && prevEntry !== null ? (prevEntry.note || '') : '';
+                const curNote = l.admin_note || '';
+                const statusChanged = prevStatus !== undefined && prevStatus !== l.status;
+                const noteChanged = prevEntry !== undefined && curNote && prevNote !== curNote;
+
+                if (statusChanged || noteChanged) {
+                    const lTitle = statusChanged ? 'Pembaruan Status Surat' : 'Catatan Admin pada Surat';
+                    const lBody = statusChanged
+                        ? ('Permohonan ' + l.service_label + ' (' + l.tracking_code + ') kini berstatus: ' + l.status_label + (curNote ? ' — ' + curNote : '.'))
+                        : ('Catatan admin untuk ' + l.service_label + ' (' + l.tracking_code + '): ' + curNote);
+                    const lKey = 'letter-' + l.id + '-' + l.status + '-' + curNote.length;
                     pushFeedItem('letter', lTitle, lBody, l.url, lKey);
                     window.mallusetasiBrowserNotif.send(lTitle, lBody, l.url, lKey);
                 }
             });
 
-            // 3. Cek perubahan status pengaduan oleh admin
+            // 3. Cek perubahan status pengaduan atau tanggapan admin
             (data.complaints || []).forEach((c) => {
-                const prevStatus = prevSnap.complaints ? prevSnap.complaints[c.id] : undefined;
-                if (prevStatus !== undefined && prevStatus !== c.status) {
-                    const cTitle = 'Pembaruan Status Pengaduan';
-                    const cBody = 'Pengaduan ' + c.ticket_number + ' (' + c.category + ') kini berstatus: ' + c.status_label + '.';
-                    const cKey = 'complaint-' + c.id + '-' + c.status;
+                const prevEntry = prevSnap.complaints ? prevSnap.complaints[c.id] : undefined;
+                const prevStatus = typeof prevEntry === 'object' && prevEntry !== null ? prevEntry.status : prevEntry;
+                const prevNote = typeof prevEntry === 'object' && prevEntry !== null ? (prevEntry.note || '') : '';
+                const curNote = c.admin_note || '';
+                const statusChanged = prevStatus !== undefined && prevStatus !== c.status;
+                const noteChanged = prevEntry !== undefined && curNote && prevNote !== curNote;
+
+                if (statusChanged || noteChanged) {
+                    const cTitle = statusChanged ? 'Pembaruan Status Pengaduan' : 'Tanggapan Admin Pengaduan';
+                    const cBody = statusChanged
+                        ? ('Pengaduan ' + c.ticket_number + ' (' + c.category + ') kini berstatus: ' + c.status_label + (curNote ? ' — ' + curNote : '.'))
+                        : ('Tanggapan admin untuk ' + c.ticket_number + ': ' + curNote);
+                    const cKey = 'complaint-' + c.id + '-' + c.status + '-' + curNote.length;
                     pushFeedItem('complaint', cTitle, cBody, c.url, cKey);
                     window.mallusetasiBrowserNotif.send(cTitle, cBody, c.url, cKey);
                 }
@@ -312,9 +402,11 @@
         syncPrompt() {
             if (!window.mallusetasiBrowserNotif) return;
             this.isMobile = window.mallusetasiBrowserNotif.isMobileDevice();
+            const deviceKey = 'mallusetasi_notif_prompt_dismissed_' + window.mallusetasiBrowserNotif.getDeviceType();
             const perm = window.mallusetasiBrowserNotif.getPermission();
-            const dismissed = sessionStorage.getItem('mallusetasi_notif_prompt_dismissed') === '1';
-            this.showPrompt = window.mallusetasiBrowserNotif.isSupported() && perm === 'default' && !dismissed;
+            const active = window.mallusetasiBrowserNotif.isActive();
+            const dismissed = sessionStorage.getItem(deviceKey) === '1';
+            this.showPrompt = window.mallusetasiBrowserNotif.isSupported() && !active && perm !== 'denied' && !dismissed;
         },
         async allowNotif() {
             if (!window.mallusetasiBrowserNotif) return;
@@ -323,14 +415,17 @@
             if (perm === 'granted') {
                 window.mallusetasiBrowserNotif.send(
                     'Notifikasi Aktif',
-                    'Notifikasi pembaruan surat, pengaduan, dan validasi akun kini aktif di perangkat Anda.',
+                    this.isMobile
+                        ? 'Notifikasi sistem HP aktif. Pembaruan surat, pengaduan, dan validasi akun akan muncul di panel notifikasi HP Anda.'
+                        : 'Notifikasi desktop/laptop aktif. Pembaruan surat, pengaduan, dan validasi akun akan muncul otomatis.',
                     null,
-                    'mallusetasi-welcome'
+                    'mallusetasi-welcome-' + (this.isMobile ? 'mobile' : 'desktop')
                 );
             }
         },
         dismissPrompt() {
-            sessionStorage.setItem('mallusetasi_notif_prompt_dismissed', '1');
+            const deviceType = window.mallusetasiBrowserNotif ? window.mallusetasiBrowserNotif.getDeviceType() : 'desktop';
+            sessionStorage.setItem('mallusetasi_notif_prompt_dismissed_' + deviceType, '1');
             this.showPrompt = false;
         },
         showToast(detail) {
@@ -384,21 +479,37 @@
         </div>
     </div>
 
-    <!-- Card Notifikasi Mobile Floating (Hanya muncul di HP ketika izin aktif & ada update) -->
+    <!-- Card Notifikasi Mobile Floating (Bergaya Panel Notifikasi Sistem HP Android/iOS) -->
     <div
         x-show="toast && isMobile"
         x-cloak
-        x-transition
-        class="fixed top-4 left-3 right-3 z-50 md:hidden"
+        x-transition:enter="transition ease-out duration-250"
+        x-transition:enter-start="opacity-0 -translate-y-4 scale-95"
+        x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+        x-transition:leave="transition ease-in duration-150"
+        x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+        x-transition:leave-end="opacity-0 -translate-y-4 scale-95"
+        class="fixed top-3 left-3 right-3 z-50 md:hidden"
     >
-        <div class="bg-white border border-blue-200 rounded-2xl p-3.5 shadow-2xl flex items-start gap-3">
-            <img src="{{ asset('images/logo-barru-notif.png') }}" alt="Notifikasi" class="w-9 h-9 rounded-xl object-contain bg-blue-50 p-1 shrink-0">
+        <div class="bg-[#1b1f27]/95 backdrop-blur-xl border border-white/10 rounded-[22px] px-3.5 py-3 shadow-[0_18px_40px_rgba(0,0,0,0.45)] flex items-center gap-3 text-white">
+            <div class="relative shrink-0">
+                <img src="{{ asset('images/logo-barru-notif.png') }}" alt="Portal Mallusetasi" class="w-10 h-10 rounded-full object-contain bg-[#0B2247] p-1 border border-white/15">
+                <span class="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-emerald-500 border-2 border-[#1b1f27] flex items-center justify-center">
+                    <i class="fa-solid fa-bell text-[7px] text-white"></i>
+                </span>
+            </div>
             <a :href="toast?.url || '#'" @click="if(!toast?.url) $event.preventDefault(); toast = null;" class="min-w-0 flex-1">
-                <div class="text-xs font-extrabold text-slate-900 truncate" x-text="toast?.title"></div>
-                <div class="text-[11px] text-slate-600 leading-snug mt-0.5 line-clamp-2" x-text="toast?.body"></div>
+                <div class="flex items-center gap-1.5 text-[12.5px] font-bold text-white leading-tight">
+                    <span class="truncate" x-text="toast?.title"></span>
+                    <span class="text-slate-400 font-normal shrink-0">• sekarang</span>
+                </div>
+                <div class="text-[11.5px] text-slate-300 leading-snug mt-0.5 line-clamp-2 flex items-center gap-1.5">
+                    <i class="fa-solid fa-landmark text-sky-400 text-[10px] shrink-0"></i>
+                    <span class="truncate" x-text="toast?.body"></span>
+                </div>
             </a>
-            <button type="button" @click="toast = null" class="text-slate-400 hover:text-slate-700 p-1 cursor-pointer" aria-label="Tutup">
-                <i class="fa-solid fa-xmark text-xs"></i>
+            <button type="button" @click="toast = null" class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-slate-300 flex items-center justify-center shrink-0 cursor-pointer" aria-label="Tutup">
+                <i class="fa-solid fa-chevron-up text-[10px]"></i>
             </button>
         </div>
     </div>

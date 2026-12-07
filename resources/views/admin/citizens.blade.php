@@ -302,19 +302,19 @@
                                         <button 
                                             type="button" 
                                             @click="selectedCitizen = {
-                                                id: '{{ $citizen->id_user ?? $citizen->id }}',
-                                                nama: '{{ addslashes($citizen->nama ?? $citizen->name) }}',
-                                                nik: '{{ $nik }}',
-                                                village: '{{ $village }}',
-                                                alamat: '{{ addslashes($alamat) }}',
-                                                phone: '{{ $phone }}',
-                                                email: '{{ $email }}',
-                                                pekerjaan: '{{ addslashes($pekerjaan) }}',
+                                                id: {{ \Illuminate\Support\Js::from($citizen->id_user ?? $citizen->id) }},
+                                                nama: {{ \Illuminate\Support\Js::from($citizen->nama ?? $citizen->name) }},
+                                                nik: {{ \Illuminate\Support\Js::from($nik) }},
+                                                village: {{ \Illuminate\Support\Js::from($village) }},
+                                                alamat: {{ \Illuminate\Support\Js::from($alamat) }},
+                                                phone: {{ \Illuminate\Support\Js::from($phone) }},
+                                                email: {{ \Illuminate\Support\Js::from($email) }},
+                                                pekerjaan: {{ \Illuminate\Support\Js::from($pekerjaan) }},
                                                 isVerified: {{ $isVerified ? 'true' : 'false' }},
-                                                statusVerifikasi: '{{ $statusVerifikasi }}',
+                                                statusVerifikasi: {{ \Illuminate\Support\Js::from($statusVerifikasi) }},
                                                 catatanVerifikasi: {{ \Illuminate\Support\Js::from($catatanVerifikasi) }},
-                                                registeredAt: '{{ $registeredAt }}',
-                                                fotoKtp: '{{ $fotoKtp }}'
+                                                registeredAt: {{ \Illuminate\Support\Js::from($registeredAt) }},
+                                                fotoKtp: {{ \Illuminate\Support\Js::from($fotoKtp) }}
                                             }; detailModal = true"
                                             class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-colors cursor-pointer"
                                             title="Tinjau Detail Profil Warga"
@@ -326,16 +326,16 @@
                                         <button 
                                             type="button" 
                                             @click="editCitizen = {
-                                                id: '{{ $citizen->id_user ?? $citizen->id }}',
-                                                nama: '{{ addslashes($citizen->nama ?? $citizen->name) }}',
-                                                nik: '{{ $nik }}',
-                                                village: '{{ $village }}',
-                                                alamat: '{{ addslashes($alamat) }}',
-                                                phone: '{{ $phone }}',
-                                                email: '{{ $email !== '-' ? addslashes($email) : '' }}',
-                                                pekerjaan: '{{ addslashes($pekerjaan) }}',
-                                                status_verifikasi: '{{ $statusVerifikasi }}',
-                                                original_status: '{{ $statusVerifikasi }}',
+                                                id: {{ \Illuminate\Support\Js::from($citizen->id_user ?? $citizen->id) }},
+                                                nama: {{ \Illuminate\Support\Js::from($citizen->nama ?? $citizen->name) }},
+                                                nik: {{ \Illuminate\Support\Js::from($nik) }},
+                                                village: {{ \Illuminate\Support\Js::from($village) }},
+                                                alamat: {{ \Illuminate\Support\Js::from($alamat) }},
+                                                phone: {{ \Illuminate\Support\Js::from($phone) }},
+                                                email: {{ \Illuminate\Support\Js::from($email !== '-' ? $email : '') }},
+                                                pekerjaan: {{ \Illuminate\Support\Js::from($pekerjaan) }},
+                                                status_verifikasi: {{ \Illuminate\Support\Js::from($statusVerifikasi) }},
+                                                original_status: {{ \Illuminate\Support\Js::from($statusVerifikasi) }},
                                                 markNeedsRevision: {{ $statusVerifikasi === 'perlu_perbaikan' ? 'true' : 'false' }},
                                                 catatan_verifikasi: {{ \Illuminate\Support\Js::from($catatanVerifikasi) }}
                                             }; editModal = true"

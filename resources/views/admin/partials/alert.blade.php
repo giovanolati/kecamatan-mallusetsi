@@ -161,9 +161,18 @@
 {{-- ========================================================================= --}}
 @if(session('success'))
     <div 
-        x-data="{ show: true }"
+        x-data="{ show: true, progress: 100 }"
         x-show="show"
-        x-init="setTimeout(() => show = false, 7000)"
+        x-init="
+            const step = 100 / (7000 / 100);
+            const timer = setInterval(() => {
+                progress = Math.max(0, progress - step);
+                if (progress <= 0) {
+                    clearInterval(timer);
+                    show = false;
+                }
+            }, 100);
+        "
         x-transition:enter="transition cubic-bezier(0.16, 1, 0.3, 1) duration-400"
         x-transition:enter-start="opacity-0 -translate-y-3 scale-98"
         x-transition:enter-end="opacity-100 translate-y-0 scale-100"

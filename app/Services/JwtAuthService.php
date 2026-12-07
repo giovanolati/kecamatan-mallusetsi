@@ -127,9 +127,12 @@ class JwtAuthService
 
         $userId = $payload->sub;
 
-        return User::where('id_user', $userId)->first()
-            ?: User::where('id', $userId)->first()
-            ?: User::where('email', $payload->email ?? '')->first();
+        $user = User::where('id_user', $userId)->first();
+        if (! $user && ! empty($payload->email)) {
+            $user = User::where('email', $payload->email)->first();
+        }
+
+        return $user;
     }
 
     /**

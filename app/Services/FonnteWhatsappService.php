@@ -485,6 +485,30 @@ class FonnteWhatsappService
     }
 
     /**
+     * Kirim kode OTP reset kata sandi ke nomor WhatsApp pengguna
+     */
+    public function sendPasswordResetOtp(User $user, string $otp, ?string $targetPhone = null): bool
+    {
+        $phone = $targetPhone ?: $user->no_wa;
+        if (empty($phone)) {
+            return false;
+        }
+
+        $name = $user->nama ?: ($user->name ?: 'Pengguna');
+        $message = "🏛️ *PORTAL PELAYANAN DIGITAL KECAMATAN MALLUSETASI*\n"
+            . "━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
+            . "Halo *{$name}*,\n\n"
+            . "Kami menerima permintaan pengaturan ulang kata sandi untuk akun Anda.\n\n"
+            . "🔐 *Kode OTP Anda:* *{$otp}*\n\n"
+            . "Kode ini berlaku selama *15 menit*.\n"
+            . "Jangan bagikan kode OTP ini kepada siapa pun demi keamanan akun Anda.\n\n"
+            . "_Pemerintah Kecamatan Mallusetasi_";
+
+        $res = $this->send($phone, $message);
+        return $res['status'] ?? false;
+    }
+
+    /**
      * Normalisasi nomor HP untuk standar format Fonnte
      */
     protected function normalizePhone(?string $phone): string

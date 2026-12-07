@@ -37,7 +37,7 @@
     <!-- Form Atur Kata Sandi Baru -->
     <form action="{{ route('password.update') }}" method="POST" class="space-y-5" data-aos="fade-up" data-aos-duration="700" data-aos-delay="150" x-data="{ showPass1: false, showPass2: false }">
         @csrf
-        <input type="hidden" name="email" value="{{ session('reset_email', request('email')) }}">
+        <input type="hidden" name="identity" value="{{ session('reset_identity', $identity ?? request('identity')) }}">
         <input type="hidden" name="token" value="{{ session('reset_token', request('token', 'valid-otp')) }}">
 
         <!-- Field 1: Kata Sandi Baru -->

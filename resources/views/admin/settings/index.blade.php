@@ -8,7 +8,7 @@
 <div 
     class="space-y-8" 
     x-data="{ 
-        currentTab: (new URLSearchParams(window.location.search).get('tab') || window.location.hash.replace('#', '') || 'general') 
+        currentTab: {{ $errors->hasAny(['current_tte_pin', 'tte_pin', 'tte_pin_confirmation', 'session_lifetime', 'max_login_attempts']) ? "'security'" : "(new URLSearchParams(window.location.search).get('tab') || window.location.hash.replace('#', '') || 'general')" }} 
     }"
     x-init="
         $watch('currentTab', (val) => { 
@@ -140,15 +140,6 @@
                 </button>
                 <button 
                     type="button" 
-                    @click="currentTab = 'tte'; $nextTick(() => window.setupCanvasResolution && window.setupCanvasResolution())" 
-                    :class="currentTab === 'tte' ? 'bg-blue-600 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
-                    class="px-5 py-2.5 rounded-xl transition-all cursor-pointer flex items-center gap-2"
-                >
-                    <i class="fa-solid fa-signature"></i>
-                    <span>Konfigurasi Tanda Tangan Elektronik (TTE)</span>
-                </button>
-                <button 
-                    type="button" 
                     @click="currentTab = 'notification'" 
                     :class="currentTab === 'notification' ? 'bg-blue-600 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
                     class="px-5 py-2.5 rounded-xl transition-all cursor-pointer flex items-center gap-2"
@@ -221,277 +212,91 @@
                     </div>
                 </div>
 
-                <!-- Maintenance Mode Toggle Box -->
-                <div class="p-6 rounded-2xl bg-[#F8FAFD] border border-slate-200/80 flex items-center justify-between">
+                <!-- URL Media Sosial Footer Publik -->
+                <div class="p-6 rounded-2xl bg-[#F8FAFD] border border-slate-200/80 space-y-4">
                     <div>
-                        <div class="text-xs font-extrabold text-slate-900">Mode Pemeliharaan (Maintenance Mode)</div>
-                        <div class="text-[11px] text-slate-500 mt-0.5">Jika diaktifkan, portal publik akan menampilkan layar pemeliharaan sementara dan hanya admin yang dapat mengakses.</div>
+                        <div class="text-xs font-extrabold text-slate-900">URL Media Sosial Resmi (Footer Publik)</div>
+                        <div class="text-[11px] text-slate-500 mt-0.5">Atur tautan akun Facebook, Instagram, dan TikTok yang tampil di footer website publik. Kosongkan jika ingin menyembunyikan ikon tertentu.</div>
                     </div>
-                    <div class="flex items-center gap-3">
-                        <label class="inline-flex items-center gap-2 cursor-pointer">
-                            <input 
-                                type="checkbox" 
-                                name="maintenance_mode" 
-                                value="1"
-                                {{ !empty($settings['maintenance_mode']) ? 'checked' : '' }}
-                                class="w-5 h-5 rounded text-blue-600 focus:ring-blue-500"
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1.5">
+                                <i class="fa-brands fa-facebook text-blue-600 mr-1"></i> URL Facebook
+                            </label>
+                            <input
+                                type="url"
+                                name="social_urls[facebook]"
+                                value="{{ old('social_urls.facebook', $settings['social_urls']['facebook'] ?? 'https://www.facebook.com') }}"
+                                placeholder="https://www.facebook.com/..."
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200/80 text-xs font-mono text-slate-800 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none"
                             >
-                            <span class="text-xs font-bold text-slate-700">Aktifkan Maintenance</span>
-                        </label>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Form Tab 2: Konfigurasi TTE -->
-            <div x-show="currentTab === 'tte'" class="space-y-6">
-                <div class="p-5 rounded-2xl bg-blue-50/60 border border-blue-200 flex items-start gap-3">
-                    <i class="fa-solid fa-circle-check text-blue-600 text-base mt-0.5"></i>
-                    <div class="text-xs text-blue-900 leading-relaxed">
-                        <strong>Sistem Tanda Tangan Elektronik (TTE) Kecamatan Mallusetasi Aktif.</strong> 
-                        Setiap dokumen surat yang disetujui Camat Mallusetasi secara otomatis dibubuhi tanda tangan elektronik kedinasan dan kode QR verifikasi keaslian.
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-2">URL Server API Tanda Tangan Elektronik (TTE)</label>
-                        <input 
-                            type="url" 
-                            name="bsre_api_url"
-                            value="{{ old('bsre_api_url', $settings['bsre_api_url'] ?? 'https://esign-api.barrukab.go.id/v1/sign/pdf') }}" 
-                            required
-                            class="w-full px-4 py-3 rounded-2xl bg-[#F8FAFD] border border-slate-200/80 text-xs font-mono text-slate-800 outline-none focus:border-blue-600"
-                        >
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-2">ID Sertifikat Digital Kecamatan</label>
-                        <input 
-                            type="text" 
-                            name="bsre_cert_id"
-                            value="{{ old('bsre_cert_id', $settings['bsre_cert_id'] ?? 'CERT-MALLU-2026-092') }}" 
-                            required
-                            class="w-full px-4 py-3 rounded-2xl bg-[#F8FAFD] border border-slate-200/80 text-xs font-mono text-slate-800 outline-none focus:border-blue-600"
-                        >
-                    </div>
-                    <div class="md:col-span-2">
-                        <label class="block text-xs font-bold text-slate-700 mb-2">
-                            PIN Otorisasi Tanda Tangan Elektronik (TTE) Camat (6 Digit) <span class="text-rose-500">*</span>
-                        </label>
-                        <input 
-                            type="password" 
-                            name="tte_pin"
-                            type="password"
-                            value="" 
-                            maxlength="6"
-                            placeholder="Kosongkan jika tidak ingin mengubah PIN" 
-                            class="w-full sm:w-80 px-4 py-3 rounded-2xl bg-[#F8FAFD] border border-slate-200/80 text-xs font-mono font-bold tracking-widest text-slate-800 outline-none focus:border-blue-600"
-                        >
-                        <p class="text-[10px] text-slate-400 mt-1">PIN otorisasi yang wajib dimasukkan setiap kali admin atau pejabat mengesahkan/generate Tanda Tangan Elektronik (TTE) pada dokumen naskah dinas.</p>
-                    </div>
-                    <div class="md:col-span-2">
-                        <label class="block text-xs font-bold text-slate-700 mb-2">Format Tampilan QR Code Tanda Tangan Elektronik (TTE)</label>
-                        @php $layout = old('qr_layout', $settings['qr_layout'] ?? 'qr_text'); @endphp
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                            <label class="p-4 rounded-2xl border-2 {{ $layout === 'qr_text' ? 'border-blue-600 bg-blue-50/20' : 'border-slate-200 bg-white' }} flex items-center gap-3 cursor-pointer">
-                                <input type="radio" name="qr_layout" value="qr_text" {{ $layout === 'qr_text' ? 'checked' : '' }} class="text-blue-600">
-                                <span class="font-bold text-slate-900">QR Code + Teks Legalitas</span>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1.5">
+                                <i class="fa-brands fa-instagram text-pink-600 mr-1"></i> URL Instagram
                             </label>
-                            <label class="p-4 rounded-2xl border-2 {{ $layout === 'qr_only' ? 'border-blue-600 bg-blue-50/20' : 'border-slate-200 bg-white' }} flex items-center gap-3 cursor-pointer">
-                                <input type="radio" name="qr_layout" value="qr_only" {{ $layout === 'qr_only' ? 'checked' : '' }} class="text-blue-600">
-                                <span class="font-bold text-slate-700">QR Code Saja</span>
+                            <input
+                                type="url"
+                                name="social_urls[instagram]"
+                                value="{{ old('social_urls.instagram', $settings['social_urls']['instagram'] ?? 'https://www.instagram.com') }}"
+                                placeholder="https://www.instagram.com/..."
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200/80 text-xs font-mono text-slate-800 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none"
+                            >
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1.5">
+                                <i class="fa-brands fa-tiktok text-slate-900 mr-1"></i> URL TikTok
                             </label>
-                            <label class="p-4 rounded-2xl border-2 {{ $layout === 'official_stamp' ? 'border-blue-600 bg-blue-50/20' : 'border-slate-200 bg-white' }} flex items-center gap-3 cursor-pointer">
-                                <input type="radio" name="qr_layout" value="official_stamp" {{ $layout === 'official_stamp' ? 'checked' : '' }} class="text-blue-600">
-                                <span class="font-bold text-slate-700">Stempel Lambang Resmi</span>
-                            </label>
+                            <input
+                                type="url"
+                                name="social_urls[tiktok]"
+                                value="{{ old('social_urls.tiktok', $settings['social_urls']['tiktok'] ?? 'https://www.tiktok.com') }}"
+                                placeholder="https://www.tiktok.com/@..."
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200/80 text-xs font-mono text-slate-800 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none"
+                            >
                         </div>
                     </div>
+                </div>
 
-                    <!-- ============================================================ -->
-                    <!-- SPESIMEN TANDA TANGAN DIGITAL (CANVAS JS / LEMONADEJS PAD)   -->
-                    <!-- ============================================================ -->
-                    <div class="md:col-span-2 pt-6 border-t border-slate-200/80 space-y-4">
-                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                            <div>
-                                <h4 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-                                    <i class="fa-solid fa-signature text-blue-600 text-base"></i>
-                                    <span>Spesimen Tanda Tangan Digital & Paraf Camat (Canvas JS Signature Pad)</span>
-                                </h4>
-                                <p class="text-[11px] text-slate-500 mt-0.5">
-                                    Bubuhkan tanda tangan atau paraf digital Camat Mallusetasi langsung pada canvas interaktif di bawah ini menggunakan mouse, stylus pen, atau layar sentuh.
-                                </p>
-                            </div>
-
-                            @if(!empty($profile->tte_signature_image) || !empty($settings['tte_signature_image']))
-                                <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold shrink-0">
-                                    <i class="fa-solid fa-signature text-emerald-600 text-xs"></i>
-                                    <span>Spesimen Tanda Tangan Elektronik (TTE) Tersimpan & Aktif</span>
-                                </div>
-                            @endif
+                <!-- Maintenance Mode Toggle Box -->
+                <div class="p-6 rounded-2xl bg-[#F8FAFD] border border-slate-200/80 space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <div class="text-xs font-extrabold text-slate-900">Mode Pemeliharaan (Maintenance Mode)</div>
+                            <div class="text-[11px] text-slate-500 mt-0.5">Jika diaktifkan, portal publik akan menampilkan layar pemeliharaan sementara dan hanya admin yang dapat mengakses.</div>
                         </div>
-
-                        <!-- Grid 2 Kolom: Canvas Drawing Pad (Kiri) & Live Document Specimen Preview (Kanan) -->
-                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                            
-                            <!-- Kolom Kiri: Canvas Pad (Col 7) -->
-                            <div class="lg:col-span-7 bg-[#F8FAFD] border-2 border-dashed border-slate-300 rounded-3xl p-5 space-y-4">
-                                <!-- Toolbar Canvas: Warna Tinta, Ketebalan, & Aksi -->
-                                <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200">
-                                    <!-- Pilihan Warna Tinta -->
-                                    <div class="flex items-center gap-2">
-                                        <span class="text-[11px] font-bold text-slate-600">Tinta:</span>
-                                        <div class="flex items-center gap-1.5">
-                                            <button 
-                                                type="button" 
-                                                id="penColorNavy" 
-                                                onclick="setPenColor('#0B2247', this)" 
-                                                class="w-6 h-6 rounded-full bg-[#0B2247] ring-2 ring-blue-600 ring-offset-2 transition-transform cursor-pointer" 
-                                                title="Biru Kedinasan (#0B2247)"
-                                            ></button>
-                                            <button 
-                                                type="button" 
-                                                id="penColorBlack" 
-                                                onclick="setPenColor('#000000', this)" 
-                                                class="w-6 h-6 rounded-full bg-black ring-1 ring-slate-300 hover:scale-110 transition-transform cursor-pointer" 
-                                                title="Hitam Pekat (#000000)"
-                                            ></button>
-                                            <button 
-                                                type="button" 
-                                                id="penColorBlue" 
-                                                onclick="setPenColor('#1E40AF', this)" 
-                                                class="w-6 h-6 rounded-full bg-blue-700 ring-1 ring-slate-300 hover:scale-110 transition-transform cursor-pointer" 
-                                                title="Biru Resmi (#1E40AF)"
-                                            ></button>
-                                        </div>
-                                    </div>
-
-                                    <!-- Ketebalan Pena -->
-                                    <div class="flex items-center gap-2">
-                                        <span class="text-[11px] font-bold text-slate-600">Pena:</span>
-                                        <div class="flex items-center gap-1 bg-white p-1 rounded-xl border border-slate-200 text-[10px] font-bold">
-                                            <button type="button" onclick="setPenWidth(1.5, this)" class="pen-width-btn px-2 py-0.5 rounded-lg hover:bg-slate-100 cursor-pointer">Tipis</button>
-                                            <button type="button" onclick="setPenWidth(2.5, this)" class="pen-width-btn px-2 py-0.5 rounded-lg bg-blue-600 text-white cursor-pointer" id="btnPenMedium">Standar</button>
-                                            <button type="button" onclick="setPenWidth(4.0, this)" class="pen-width-btn px-2 py-0.5 rounded-lg hover:bg-slate-100 cursor-pointer">Tebal</button>
-                                        </div>
-                                    </div>
-
-                                    <!-- Tombol Bersihkan & Undo -->
-                                    <div class="flex items-center gap-1.5 ml-auto">
-                                        <button 
-                                            type="button" 
-                                            onclick="undoSignatureStroke()" 
-                                            class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
-                                            title="Urungkan goresan terakhir"
-                                        >
-                                            <i class="fa-solid fa-rotate-left text-[11px]"></i>
-                                            <span>Urung</span>
-                                        </button>
-                                        <button 
-                                            type="button" 
-                                            onclick="clearSignaturePad()" 
-                                            class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-rose-50 border border-rose-200 text-rose-600 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
-                                            title="Bersihkan canvas"
-                                        >
-                                            <i class="fa-solid fa-trash-can text-[11px]"></i>
-                                            <span>Hapus</span>
-                                        </button>
-                                    </div>
-                                </div>
-
-                                <!-- Area HTML5 Canvas Signature Pad -->
-                                <div class="relative bg-white rounded-2xl border border-slate-200 shadow-inner overflow-hidden flex flex-col items-center justify-center">
-                                    <canvas 
-                                        id="simalluSignatureCanvas" 
-                                        width="640" 
-                                        height="220" 
-                                        class="w-full h-[220px] touch-none cursor-crosshair bg-white"
-                                    ></canvas>
-
-                                    <!-- Watermark / Guideline garis tanda tangan -->
-                                    <div class="pointer-events-none absolute inset-x-8 bottom-10 border-b border-dashed border-slate-300 flex items-center justify-between text-[10px] text-slate-400 font-medium">
-                                        <span>&times; Garis Dasar Tanda Tangan Camat</span>
-                                        <span>Kecamatan Mallusetasi</span>
-                                    </div>
-
-                                    <!-- Instruksi Tanda Tangan (Hilang saat mulai menggambar) -->
-                                    <div id="signatureInstruction" class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-slate-400 text-xs font-medium">
-                                        <i class="fa-solid fa-pen-nib text-xl mb-1 text-slate-300"></i>
-                                        <span>Goreskan tanda tangan / paraf Camat di area ini</span>
-                                    </div>
-                                </div>
-
-                                <!-- Input Hidden untuk Kirim Nilai Base64 ke Form -->
+                        <div class="flex items-center gap-3 shrink-0">
+                            <label class="inline-flex items-center gap-2 cursor-pointer">
                                 <input 
-                                    type="hidden" 
-                                    name="tte_signature_image" 
-                                    id="tte_signature_image" 
-                                    value="{{ old('tte_signature_image', $profile->tte_signature_image ?? ($settings['tte_signature_image'] ?? '')) }}"
+                                    type="checkbox" 
+                                    name="maintenance_mode" 
+                                    value="1"
+                                    {{ !empty($settings['maintenance_mode']) ? 'checked' : '' }}
+                                    class="w-5 h-5 rounded text-blue-600 focus:ring-blue-500"
                                 >
+                                <span class="text-xs font-bold text-slate-700">Aktifkan Maintenance</span>
+                            </label>
+                        </div>
+                    </div>
 
-                                <!-- Alternatif: Unggah File Gambar Transparan -->
-                                <div class="flex items-center justify-between pt-1 text-xs">
-                                    <label class="cursor-pointer inline-flex items-center gap-2 text-slate-600 hover:text-blue-600 font-semibold transition-colors">
-                                        <i class="fa-solid fa-cloud-arrow-up text-blue-500"></i>
-                                        <span>Atau unggah berkas tanda tangan transparan (PNG)</span>
-                                        <input type="file" id="uploadSignatureInput" accept="image/png,image/jpeg" class="hidden" onchange="handleSignatureFileUpload(event)">
-                                    </label>
-
-                                    <span class="text-[11px] text-slate-400">Resolusi Retina 2x / Format PNG Transparan</span>
-                                </div>
-                            </div>
-
-                            <!-- Kolom Kanan: Pratinjau Stempel Kedinasan & TTE (Col 5) -->
-                            <div class="lg:col-span-5 bg-white border border-slate-200 rounded-3xl p-5 space-y-4 shadow-xs">
-                                <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-                                    <div class="text-xs font-bold text-slate-900 flex items-center gap-2">
-                                        <i class="fa-solid fa-stamp text-emerald-600"></i>
-                                        <span>Pratinjau Pengesahan Tanda Tangan Elektronik (TTE)</span>
-                                    </div>
-                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue-50 text-blue-700">Tanda Tangan Elektronik (TTE) Resmi</span>
-                                </div>
-
-                                <!-- Simulasi Lembar Naskah Dinas Camat Mallusetasi -->
-                                <div class="p-4 rounded-2xl bg-[#FCFDFE] border border-slate-200/90 text-center space-y-2">
-                                    <div class="text-[11px] text-slate-500">Palanro, {{ now()->translatedFormat('d F Y') }}</div>
-                                    <div class="text-xs font-bold text-slate-800 uppercase tracking-wider">CAMAT MALLUSETASI</div>
-
-                                    <!-- Wadah Tanda Tangan & QR Code TTE -->
-                                    <div class="min-h-[110px] flex items-center justify-center p-2 relative">
-                                        <!-- Stempel Garis Air / Lambang jika official_stamp -->
-                                        <div class="w-16 h-16 rounded-full border-2 border-dashed border-blue-200 flex items-center justify-center absolute opacity-40">
-                                            <i class="fa-solid fa-building-columns text-2xl text-blue-600"></i>
-                                        </div>
-
-                                        <!-- Render Gambar Tanda Tangan Canvas -->
-                                        @php
-                                            $activeSig = old('tte_signature_image', $profile->tte_signature_image ?? ($settings['tte_signature_image'] ?? ''));
-                                        @endphp
-                                        <img 
-                                            id="previewSignatureImg" 
-                                            src="{{ $activeSig }}" 
-                                            alt="Spesimen Tanda Tangan Camat" 
-                                            class="max-h-[100px] max-w-full object-contain relative z-10 {{ empty($activeSig) ? 'hidden' : '' }}"
-                                        >
-                                        <div id="emptySignaturePlaceholder" class="text-[11px] text-slate-400 italic {{ !empty($activeSig) ? 'hidden' : '' }}">
-                                            Belum ada goresan tanda tangan
-                                        </div>
-                                    </div>
-
-                                    <div class="text-xs font-bold text-slate-900 border-b border-slate-800 pb-0.5 inline-block">
-                                        {{ $profile->camat_name ?? 'ANDI SANDY MULAPUTRA, S.E., M.M.' }}
-                                    </div>
-                                    <div class="text-[10px] text-slate-500 font-mono">
-                                        NIP. {{ $profile->camat_nip ?? '198105142006041014' }}
-                                    </div>
-                                    <div class="pt-2">
-                                        <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 text-[10px] font-semibold border border-emerald-200">
-                                            <i class="fa-solid fa-shield-halved text-emerald-600"></i>
-                                            <span>Segel Digital Tanda Tangan Elektronik (TTE) / Sah Hukum</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-slate-200/70">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1.5">Estimasi Tanggal &amp; Waktu Mulai (WITA)</label>
+                            <input
+                                type="datetime-local"
+                                name="maintenance_start_at"
+                                value="{{ old('maintenance_start_at', $settings['maintenance_start_at'] ?? now()->format('Y-m-d\TH:i')) }}"
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200/80 text-xs font-semibold text-slate-800 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none"
+                            >
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1.5">Estimasi Tanggal &amp; Waktu Selesai (WITA)</label>
+                            <input
+                                type="datetime-local"
+                                name="maintenance_end_at"
+                                value="{{ old('maintenance_end_at', $settings['maintenance_end_at'] ?? now()->addHours(2)->format('Y-m-d\TH:i')) }}"
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200/80 text-xs font-semibold text-slate-800 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none"
+                            >
                         </div>
                     </div>
                 </div>
@@ -499,6 +304,94 @@
 
             <!-- Form Tab 3: Notifikasi WhatsApp Gateway -->
             <div x-show="currentTab === 'notification'" class="space-y-6">
+                <!-- Pengaturan Izin Notifikasi Browser Admin -->
+                <div
+                    class="p-5 rounded-2xl bg-[#F4F8FD] border border-blue-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                    x-data="{
+                        supported: false,
+                        permission: 'default',
+                        prefEnabled: true,
+                        refreshState() {
+                            if (window.mallusetasiBrowserNotif) {
+                                this.supported = window.mallusetasiBrowserNotif.isSupported();
+                                this.permission = window.mallusetasiBrowserNotif.getPermission();
+                                this.prefEnabled = window.mallusetasiBrowserNotif.isPreferenceEnabled();
+                            }
+                        },
+                        get isActive() {
+                            return this.supported && this.permission === 'granted' && this.prefEnabled;
+                        },
+                        async toggleBrowserNotif() {
+                            if (!window.mallusetasiBrowserNotif) return;
+                            if (this.isActive) {
+                                await window.mallusetasiBrowserNotif.setEnabled(false);
+                            } else {
+                                const perm = await window.mallusetasiBrowserNotif.setEnabled(true);
+                                if (perm === 'granted') {
+                                    window.mallusetasiBrowserNotif.send(
+                                        'Notifikasi Browser Admin Aktif',
+                                        'Notifikasi antrean admin kini tampil di pusat notifikasi perangkat Anda.',
+                                        null,
+                                        'mallusetasi-admin-test'
+                                    );
+                                }
+                            }
+                            this.refreshState();
+                        },
+                        sendTest() {
+                            if (window.mallusetasiBrowserNotif) {
+                                window.mallusetasiBrowserNotif.send(
+                                    'Uji Notifikasi Browser Admin',
+                                    'Notifikasi tampil di drawer HP dan pusat notifikasi desktop/laptop Anda.',
+                                    null,
+                                    'mallusetasi-admin-test'
+                                );
+                            }
+                        }
+                    }"
+                    x-init="refreshState(); window.addEventListener('mallusetasi-notif-updated', () => refreshState())"
+                >
+                    <div class="space-y-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-xs font-extrabold text-slate-900">Izin Notifikasi Browser (HP &amp; Desktop/Laptop)</span>
+                            <span
+                                class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border"
+                                :class="isActive ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : (permission === 'denied' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-amber-50 text-amber-700 border-amber-200')"
+                                x-text="isActive ? 'Aktif' : (permission === 'denied' ? 'Diblokir Browser' : (!prefEnabled ? 'Dinonaktifkan' : 'Belum Diizinkan'))"
+                            ></span>
+                        </div>
+                        <div class="text-[11px] text-slate-600">
+                            Meminta izin langsung dari browser tanpa API &amp; Service Worker. Jika belum diizinkan, notifikasi tidak aktif.
+                        </div>
+                        <div x-show="permission === 'denied'" x-cloak class="text-[11px] font-semibold text-rose-600">
+                            Izin diblokir oleh browser. Aktifkan izin notifikasi dari pengaturan situs browser Anda.
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 shrink-0">
+                        <button
+                            type="button"
+                            x-show="isActive"
+                            x-cloak
+                            @click="sendTest()"
+                            class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-blue-700 border border-blue-200 text-xs font-bold transition-colors cursor-pointer"
+                        >
+                            Uji Notifikasi
+                        </button>
+                        <button
+                            type="button"
+                            @click="toggleBrowserNotif()"
+                            class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none"
+                            :class="isActive ? 'bg-blue-600' : 'bg-slate-300'"
+                            title="Aktifkan / Nonaktifkan Notifikasi Browser"
+                        >
+                            <span
+                                class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out"
+                                :class="isActive ? 'translate-x-5' : 'translate-x-0'"
+                            ></span>
+                        </button>
+                    </div>
+                </div>
+
                 <div class="p-5 rounded-2xl bg-emerald-50/70 border border-emerald-200 flex items-start gap-3">
                     <i class="fa-brands fa-whatsapp text-emerald-600 text-lg mt-0.5"></i>
                     <div class="text-xs text-emerald-900 leading-relaxed">
@@ -661,6 +554,87 @@
                             required
                             class="w-full px-4 py-3 rounded-2xl bg-[#F8FAFD] border border-slate-200/80 text-xs font-semibold text-slate-800 outline-none focus:border-blue-600"
                         >
+                    </div>
+                </div>
+
+                <!-- Ganti PIN Otorisasi TTE -->
+                <div class="p-6 rounded-2xl bg-[#F8FAFD] border border-slate-200/80 space-y-4">
+                    <div>
+                        <div class="text-xs font-extrabold text-slate-900">Ganti PIN Otorisasi Tanda Tangan Elektronik (TTE)</div>
+                        <div class="text-[11px] text-slate-500 mt-0.5">PIN 6 digit digunakan saat mengesahkan/generate Tanda Tangan Elektronik (TTE) pada dokumen resmi dan disimpan terenkripsi di database. Kosongkan jika tidak ingin mengubah PIN saat ini.</div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-2">PIN TTE Sebelumnya (6 Digit)</label>
+                            <input 
+                                type="password" 
+                                name="current_tte_pin"
+                                value="" 
+                                maxlength="6"
+                                inputmode="numeric"
+                                pattern="[0-9]{6}"
+                                oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 6)"
+                                autocomplete="current-password"
+                                placeholder="Masukkan PIN saat ini" 
+                                class="w-full px-4 py-3 rounded-2xl bg-white border {{ $errors->has('current_tte_pin') ? 'border-rose-400 ring-2 ring-rose-100' : 'border-slate-200/80' }} text-xs font-mono font-bold tracking-widest text-slate-800 outline-none focus:border-blue-600"
+                            >
+                            @error('current_tte_pin')
+                                <p class="text-[11px] font-semibold text-rose-600 mt-1.5">
+                                    <i class="fa-solid fa-circle-exclamation mr-1"></i>{{ $message }}
+                                </p>
+                            @enderror
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-2">PIN TTE Baru (6 Digit)</label>
+                            <input 
+                                type="password" 
+                                name="tte_pin"
+                                value="" 
+                                maxlength="6"
+                                inputmode="numeric"
+                                pattern="[0-9]{6}"
+                                oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 6)"
+                                autocomplete="new-password"
+                                placeholder="Masukkan 6 digit PIN baru" 
+                                class="w-full px-4 py-3 rounded-2xl bg-white border {{ $errors->has('tte_pin') ? 'border-rose-400 ring-2 ring-rose-100' : 'border-slate-200/80' }} text-xs font-mono font-bold tracking-widest text-slate-800 outline-none focus:border-blue-600"
+                            >
+                            @error('tte_pin')
+                                <p class="text-[11px] font-semibold text-rose-600 mt-1.5">
+                                    <i class="fa-solid fa-circle-exclamation mr-1"></i>{{ $message }}
+                                </p>
+                            @enderror
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-2">Konfirmasi PIN TTE Baru</label>
+                            <input 
+                                type="password" 
+                                name="tte_pin_confirmation"
+                                value="" 
+                                maxlength="6"
+                                inputmode="numeric"
+                                pattern="[0-9]{6}"
+                                oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 6)"
+                                autocomplete="new-password"
+                                placeholder="Ulangi 6 digit PIN baru" 
+                                class="w-full px-4 py-3 rounded-2xl bg-white border {{ $errors->has('tte_pin_confirmation') ? 'border-rose-400 ring-2 ring-rose-100' : 'border-slate-200/80' }} text-xs font-mono font-bold tracking-widest text-slate-800 outline-none focus:border-blue-600"
+                            >
+                            @error('tte_pin_confirmation')
+                                <p class="text-[11px] font-semibold text-rose-600 mt-1.5">
+                                    <i class="fa-solid fa-circle-exclamation mr-1"></i>{{ $message }}
+                                </p>
+                            @enderror
+                        </div>
+                    </div>
+                    <div class="flex justify-end pt-1">
+                        <button
+                            type="submit"
+                            name="action"
+                            value="update_tte_pin"
+                            class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-xs transition-colors inline-flex items-center gap-2 cursor-pointer"
+                        >
+                            <i class="fa-solid fa-key"></i>
+                            <span>Ubah PIN TTE</span>
+                        </button>
                     </div>
                 </div>
 

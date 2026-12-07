@@ -644,8 +644,10 @@
     <!-- ========================================== -->
     @php
         $bupatiNama = $profil->settings['bupati_nama'] ?? 'Andi Ina Kartika Sari, S.H., M.Si.';
+        $bupatiJabatan = $profil->settings['bupati_jabatan'] ?? 'Bupati Barru';
         $bupatiFoto = !empty($profil->settings['bupati_foto']) ? asset('storage/' . ltrim($profil->settings['bupati_foto'], '/')) : asset('images/bupati-barru.png');
         $wakilBupatiNama = $profil->settings['wakil_bupati_nama'] ?? 'Dr. Ir. Abustan Andi Bintang, M.Si.';
+        $wakilBupatiJabatan = $profil->settings['wakil_bupati_jabatan'] ?? 'Wakil Bupati Barru';
         $wakilBupatiFoto = !empty($profil->settings['wakil_bupati_foto']) ? asset('storage/' . ltrim($profil->settings['wakil_bupati_foto'], '/')) : asset('images/wakil-bupati-barru.png');
         $namaCamatHome = $profil->nama_camat ?? 'ANDI SANDY MULAPUTRA, S.E., M.M.';
         $namaCamatHomeHtml = preg_replace('/,\s+((?:[A-Za-z]+\.)+(?:\s*,\s*(?:[A-Za-z]+\.)+)*)$/', ', <span class="whitespace-nowrap">$1</span>', e($namaCamatHome));
@@ -708,7 +710,7 @@
                                 {{ $bupatiNama }}
                             </h3>
                             <p class="text-[9.5px] sm:text-[10.5px] font-semibold text-sky-300 mt-0.5">
-                                Bupati Barru
+                                {{ $bupatiJabatan }}
                             </p>
                         </div>
                         <div class="pl-1.5 sm:pl-2 flex flex-col justify-center min-w-0">
@@ -716,7 +718,7 @@
                                 {{ $wakilBupatiNama }}
                             </h3>
                             <p class="text-[9.5px] sm:text-[10.5px] font-semibold text-sky-300 mt-0.5">
-                                Wakil Bupati Barru
+                                {{ $wakilBupatiJabatan }}
                             </p>
                         </div>
                     </div>
@@ -776,9 +778,15 @@
                             </div>
                         </div>
                         <div class="p-6 pt-0 space-y-2.5">
-                            <div class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-400">
-                                <i class="fa-regular fa-eye text-xs" aria-hidden="true"></i>
-                                <span>{{ number_format((int) ($b->views ?? 0), 0, ',', '.') }} kali dilihat</span>
+                            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-semibold text-slate-400">
+                                <span class="inline-flex items-center gap-1.5" title="Tanggal Kegiatan">
+                                    <i class="fa-regular fa-calendar text-xs text-blue-500" aria-hidden="true"></i>
+                                    <span>{{ ($b->tanggal_kegiatan ?? $b->tanggal_terbit ?? $b->created_at)?->translatedFormat('d M Y') }}</span>
+                                </span>
+                                <span class="inline-flex items-center gap-1.5">
+                                    <i class="fa-regular fa-eye text-xs" aria-hidden="true"></i>
+                                    <span>{{ number_format((int) ($b->views ?? 0), 0, ',', '.') }} kali dilihat</span>
+                                </span>
                             </div>
                             <a href="{{ route('news.show', $b->slug) }}" class="text-xs font-bold text-blue-600 hover:text-blue-700 inline-flex items-center gap-1">
                                 Baca Selengkapnya &rarr;

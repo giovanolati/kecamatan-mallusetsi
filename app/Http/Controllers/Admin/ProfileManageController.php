@@ -77,6 +77,14 @@ class ProfileManageController extends Controller
             'villages.*.population_count' => ['nullable', 'integer'],
             'officials' => ['nullable', 'array'],
             'official_photos.*' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
+            'bupati_nama' => ['nullable', 'string', 'max:255'],
+            'bupati_jabatan' => ['nullable', 'string', 'max:255'],
+            'bupati_foto' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
+            'delete_bupati_foto' => ['nullable'],
+            'wakil_bupati_nama' => ['nullable', 'string', 'max:255'],
+            'wakil_bupati_jabatan' => ['nullable', 'string', 'max:255'],
+            'wakil_bupati_foto' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
+            'delete_wakil_bupati_foto' => ['nullable'],
         ]);
 
         $profile = Profile::first();
@@ -263,7 +271,7 @@ class ProfileManageController extends Controller
             }
         }
 
-        // Sinkronisasi dengan System Settings
+        // Sinkronisasi dengan System Settings & Data Bupati/Wakil Bupati Barru
         $settings = $profile->settings;
         if (!empty($validated['office_name'])) {
             $settings['app_name'] = $validated['office_name'];
@@ -274,6 +282,51 @@ class ProfileManageController extends Controller
         if (!empty($validated['office_email'])) {
             $settings['contact_email'] = $validated['office_email'];
         }
+        if ($request->has('bupati_nama')) {
+            $settings['bupati_nama'] = trim((string) ($validated['bupati_nama'] ?? '')) ?: 'Andi Ina Kartika Sari, S.H., M.Si.';
+        }
+        if ($request->has('bupati_jabatan')) {
+            $settings['bupati_jabatan'] = trim((string) ($validated['bupati_jabatan'] ?? '')) ?: 'Bupati Barru';
+        }
+        if ($request->has('wakil_bupati_nama')) {
+            $settings['wakil_bupati_nama'] = trim((string) ($validated['wakil_bupati_nama'] ?? '')) ?: 'Dr. Ir. Abustan Andi Bintang, M.Si.';
+        }
+        if ($request->has('wakil_bupati_jabatan')) {
+            $settings['wakil_bupati_jabatan'] = trim((string) ($validated['wakil_bupati_jabatan'] ?? '')) ?: 'Wakil Bupati Barru';
+        }
+
+        if ($request->input('delete_bupati_foto') == '1') {
+            if (!empty($settings['bupati_foto']) && \Illuminate\Support\Facades\Storage::disk('public')->exists($settings['bupati_foto'])) {
+                \Illuminate\Support\Facades\Storage::disk('public')->delete($settings['bupati_foto']);
+            }
+            $settings['bupati_foto'] = null;
+        }
+        if ($request->hasFile('bupati_foto')) {
+            $bupatiFile = $request->file('bupati_foto');
+            if ($bupatiFile && $bupatiFile->isValid()) {
+                if (!empty($settings['bupati_foto']) && \Illuminate\Support\Facades\Storage::disk('public')->exists($settings['bupati_foto'])) {
+                    \Illuminate\Support\Facades\Storage::disk('public')->delete($settings['bupati_foto']);
+                }
+                $settings['bupati_foto'] = $bupatiFile->store('bupati', 'public');
+            }
+        }
+
+        if ($request->input('delete_wakil_bupati_foto') == '1') {
+            if (!empty($settings['wakil_bupati_foto']) && \Illuminate\Support\Facades\Storage::disk('public')->exists($settings['wakil_bupati_foto'])) {
+                \Illuminate\Support\Facades\Storage::disk('public')->delete($settings['wakil_bupati_foto']);
+            }
+            $settings['wakil_bupati_foto'] = null;
+        }
+        if ($request->hasFile('wakil_bupati_foto')) {
+            $wakilFile = $request->file('wakil_bupati_foto');
+            if ($wakilFile && $wakilFile->isValid()) {
+                if (!empty($settings['wakil_bupati_foto']) && \Illuminate\Support\Facades\Storage::disk('public')->exists($settings['wakil_bupati_foto'])) {
+                    \Illuminate\Support\Facades\Storage::disk('public')->delete($settings['wakil_bupati_foto']);
+                }
+                $settings['wakil_bupati_foto'] = $wakilFile->store('bupati', 'public');
+            }
+        }
+
         $profile->system_settings = $settings;
 
         $profile->officials = $currentOfficials;

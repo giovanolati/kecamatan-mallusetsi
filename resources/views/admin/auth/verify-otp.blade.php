@@ -13,7 +13,7 @@
             Verifikasi kode OTP
         </h2>
         <p class="text-slate-500 text-sm mt-2 leading-relaxed">
-            Masukkan enam digit kode verifikasi yang dikirimkan ke email Anda.
+            Masukkan enam digit kode verifikasi yang dikirimkan ke {{ ($channel ?? session('reset_channel')) === 'whatsapp' ? 'nomor WhatsApp' : 'email' }} Anda.
         </p>
     </div>
 
@@ -78,7 +78,7 @@
         class="space-y-6"
     >
         @csrf
-        <input type="hidden" name="email" value="{{ session('reset_email', request('email')) }}">
+        <input type="hidden" name="identity" value="{{ session('reset_identity', $identity ?? request('identity')) }}">
         <input type="hidden" name="otp" :value="digits.join('')">
 
         <div>
@@ -122,7 +122,7 @@
             Belum menerima kode? 
             <form action="{{ route('password.email') }}" method="POST" class="inline">
                 @csrf
-                <input type="hidden" name="email" value="{{ session('reset_email', request('email')) }}">
+                <input type="hidden" name="identity" value="{{ session('reset_identity', $identity ?? request('identity')) }}">
                 <button type="submit" class="font-semibold text-blue-600 hover:text-blue-700 hover:underline ml-1">
                     Kirim ulang OTP
                 </button>
@@ -130,7 +130,7 @@
         </div>
         <div>
             <a href="{{ route('password.request') }}" class="font-semibold text-blue-600 hover:text-blue-700 hover:underline">
-                Ganti alamat email
+                Ganti email atau nomor WhatsApp
             </a>
         </div>
     </div>

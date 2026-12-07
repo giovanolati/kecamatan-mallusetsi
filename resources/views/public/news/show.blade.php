@@ -86,7 +86,17 @@
                     <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight">
                         {{ $berita->judul ?? 'Liputan Kegiatan' }}
                     </h2>
-                    <p class="text-slate-500 text-xs sm:text-sm mt-0.5">
+                    <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-semibold text-slate-500 mt-2">
+                        <span class="inline-flex items-center gap-1.5">
+                            <i class="fa-regular fa-calendar text-blue-600" aria-hidden="true"></i>
+                            <span>Tanggal Kegiatan: {{ ($berita->tanggal_kegiatan ?? $berita->tanggal_terbit ?? $berita->created_at)?->translatedFormat('d M Y') }}</span>
+                        </span>
+                        <span class="inline-flex items-center gap-1.5">
+                            <i class="fa-regular fa-eye text-slate-400" aria-hidden="true"></i>
+                            <span>{{ number_format((int) ($berita->views ?? 0), 0, ',', '.') }} kali dilihat</span>
+                        </span>
+                    </div>
+                    <p class="text-slate-500 text-xs sm:text-sm mt-1.5">
                         Informasi dan dokumentasi kegiatan masyarakat dan pemerintahan kecamatan.
                     </p>
                 </div>
@@ -417,7 +427,7 @@
                                         <a href="{{ route('news.show', $other->slug) }}">{{ $other->judul }}</a>
                                     </h5>
                                     <span class="text-[10px] text-slate-400 mt-0.5 block">
-                                        {{ $other->published_at ? $other->published_at->translatedFormat('d M Y') : $other->created_at->translatedFormat('d M Y') }}
+                                        {{ ($other->tanggal_kegiatan ?? $other->published_at ?? $other->created_at)?->translatedFormat('d M Y') }}
                                     </span>
                                 </div>
                             </article>

@@ -13,7 +13,7 @@
             Lupa kata sandi?
         </h2>
         <p class="text-slate-500 text-sm mt-2 leading-relaxed">
-            Masukkan email yang terdaftar untuk menerima kode verifikasi.
+            Masukkan email atau nomor WhatsApp yang terdaftar untuk menerima kode verifikasi.
         </p>
     </div>
 
@@ -46,18 +46,18 @@
         @csrf
 
         <div>
-            <label for="email" class="block text-xs font-semibold text-slate-800 mb-2">
-                Email Terdaftar
+            <label for="identity" class="block text-xs font-semibold text-slate-800 mb-2">
+                Email atau Nomor WhatsApp Terdaftar
             </label>
             <input 
-                type="email" 
-                name="email" 
-                id="email" 
+                type="text" 
+                name="identity" 
+                id="identity" 
                 required 
                 autofocus
-                value="{{ old('email') }}"
-                placeholder="nama@email.com" 
-                class="w-full px-4 py-3.5 text-sm text-slate-800 bg-white border border-blue-200 rounded-xl focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100 transition-all placeholder:text-slate-400 @error('email') border-rose-400 @enderror"
+                value="{{ old('identity') }}"
+                placeholder="nama@email.com atau 0812xxxxxxxx" 
+                class="w-full px-4 py-3.5 text-sm text-slate-800 bg-white border border-blue-200 rounded-xl focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100 transition-all placeholder:text-slate-400 @error('identity') border-rose-400 @enderror"
             >
         </div>
 
@@ -80,10 +80,10 @@
     <!-- Info Box Bawah -->
     <div class="bg-[#F4F8FD] border border-blue-100 rounded-2xl p-5 mt-10" data-aos="fade-up" data-aos-delay="200">
         <h4 class="text-slate-900 font-bold text-sm tracking-normal">
-            Periksa kotak masuk email
+            Periksa kotak masuk email atau WhatsApp
         </h4>
         <p class="text-slate-500 text-xs mt-1.5 leading-relaxed">
-            Kode verifikasi digunakan untuk memastikan permintaan pengaturan ulang kata sandi berasal dari pemilik akun.
+            Kode verifikasi akan dikirimkan melalui email atau pesan WhatsApp sesuai kontak yang Anda masukkan untuk memastikan permintaan berasal dari pemilik akun.
         </p>
     </div>
 @endsection

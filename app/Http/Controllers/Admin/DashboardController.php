@@ -16,6 +16,8 @@ use App\Services\MailConfigService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -334,7 +336,7 @@ class DashboardController extends Controller
                 'bsre_cert_id' => $settings['bsre_cert_id'] ?? 'CERT-MALLU-2026-092',
                 'tte_provider' => $settings['tte_provider'] ?? 'Pemerintah Kabupaten Barru',
                 'whatsapp_enabled' => (bool) ($settings['whatsapp_enabled'] ?? true),
-                'maintenance_mode' => ($settings['maintenance_mode'] ?? '0') === '1',
+                'maintenance_mode' => filter_var($settings['maintenance_mode'] ?? false, FILTER_VALIDATE_BOOLEAN),
             ],
         ];
 
@@ -1192,10 +1194,13 @@ class DashboardController extends Controller
             'operating_hours' => ['required', 'string', 'max:255'],
             'sla_hours' => ['required', 'string', 'max:100'],
             'maintenance_mode' => ['nullable'],
-            'bsre_api_url' => ['required', 'url', 'max:255'],
-            'bsre_cert_id' => ['required', 'string', 'max:100'],
-            'qr_layout' => ['required', 'string', 'in:qr_text,qr_only,official_stamp'],
-            'tte_pin' => ['nullable', 'string', 'digits:6'],
+            'maintenance_start_at' => ['nullable', 'date'],
+            'maintenance_end_at' => ['nullable', 'date'],
+            'bsre_api_url' => ['nullable', 'url', 'max:255'],
+            'bsre_cert_id' => ['nullable', 'string', 'max:100'],
+            'qr_layout' => ['nullable', 'string', 'in:qr_text,qr_only,official_stamp'],
+            'current_tte_pin' => ['nullable', 'string', 'digits:6'],
+            'tte_pin' => ['nullable', 'string', 'digits:6', 'confirmed'],
             'tte_signature_image' => ['nullable', 'string'],
             'whatsapp_sender' => ['required', 'string', 'max:50'],
             'whatsapp_token' => ['required', 'string', 'max:255'],
@@ -1208,9 +1213,23 @@ class DashboardController extends Controller
             'max_login_attempts' => ['required', 'integer', 'min:1', 'max:20'],
             'village_urls' => ['nullable', 'array'],
             'village_urls.*' => ['nullable', 'url', 'max:255'],
+            'social_urls' => ['nullable', 'array'],
+            'social_urls.*' => ['nullable', 'url', 'max:255'],
+        ], [
+            'current_tte_pin.digits' => 'PIN TTE sebelumnya harus berupa 6 digit angka.',
+            'tte_pin.digits' => 'PIN TTE baru harus berupa 6 digit angka.',
+            'tte_pin.confirmed' => 'Konfirmasi PIN TTE baru tidak cocok.',
         ]);
 
         $validated['maintenance_mode'] = $request->boolean('maintenance_mode');
+        if ($validated['maintenance_mode']) {
+            $validated['maintenance_start_at'] = !empty($validated['maintenance_start_at'])
+                ? $validated['maintenance_start_at']
+                : now()->format('Y-m-d\TH:i');
+            $validated['maintenance_end_at'] = !empty($validated['maintenance_end_at'])
+                ? $validated['maintenance_end_at']
+                : now()->addHours(2)->format('Y-m-d\TH:i');
+        }
 
         $profile = $this->getOrCreateProfile();
         if ($request->has('tte_signature_image')) {
@@ -1218,11 +1237,27 @@ class DashboardController extends Controller
             $validated['tte_signature_image'] = $profile->tte_signature_image;
         }
         $existing = $profile->settings;
+        if ($request->input('action') === 'update_tte_pin' && ! $request->filled('tte_pin')) {
+            return back()->withInput($request->except(['current_tte_pin', 'tte_pin', 'tte_pin_confirmation']))->withErrors([
+                'tte_pin' => 'PIN TTE baru wajib diisi 6 digit angka.',
+            ]);
+        }
         if ($request->filled('tte_pin')) {
+            $hasExistingPin = trim((string) ($existing['tte_pin'] ?? '')) !== '';
+            if ($hasExistingPin && ! $profile->verifyTtePin($request->input('current_tte_pin'))) {
+                return back()->withInput($request->except(['current_tte_pin', 'tte_pin', 'tte_pin_confirmation']))->withErrors([
+                    'current_tte_pin' => 'PIN TTE sebelumnya tidak sesuai atau wajib diisi untuk mengganti PIN baru.',
+                ]);
+            }
             $validated['tte_pin'] = \Illuminate\Support\Facades\Hash::make($request->input('tte_pin'));
         } else {
             unset($validated['tte_pin']);
+            $storedPin = (string) ($existing['tte_pin'] ?? '');
+            if ($storedPin !== '' && ! str_starts_with($storedPin, '$2y$') && ! str_starts_with($storedPin, '$2a$') && ! str_starts_with($storedPin, '$argon2')) {
+                $validated['tte_pin'] = \Illuminate\Support\Facades\Hash::make($storedPin);
+            }
         }
+        unset($validated['current_tte_pin']);
         if ($request->filled('smtp_app_password')) {
             $validated['smtp_app_password_enc'] = $mailConfig->encryptPassword($request->input('smtp_app_password'));
         }
@@ -1236,6 +1271,14 @@ class DashboardController extends Controller
                 $mergedUrls[$key] = $submitted !== '' ? $submitted : $defaultUrl;
             }
             $validated['village_urls'] = $mergedUrls;
+        }
+
+        if (isset($validated['social_urls']) && is_array($validated['social_urls'])) {
+            $validated['social_urls'] = [
+                'facebook' => trim((string) ($validated['social_urls']['facebook'] ?? '')),
+                'instagram' => trim((string) ($validated['social_urls']['instagram'] ?? '')),
+                'tiktok' => trim((string) ($validated['social_urls']['tiktok'] ?? '')),
+            ];
         }
         $profile->system_settings = array_merge($existing, $validated);
         $profile->save();
@@ -1379,5 +1422,56 @@ class DashboardController extends Controller
             'complaints' => $complaints,
             'posts' => $posts,
         ]);
+    }
+
+    /**
+     * Tandai satu notifikasi navigasi admin sebagai sudah dibaca.
+     */
+    public function markNotificationRead(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'key' => 'required|string|max:191',
+        ]);
+
+        $adminId = Auth::user()?->id_user ?? Auth::id() ?? 'admin';
+        $cacheKey = 'admin_read_notifs_' . $adminId;
+
+        $readKeys = \Illuminate\Support\Facades\Cache::get($cacheKey, []);
+        if (! is_array($readKeys)) {
+            $readKeys = [];
+        }
+
+        if (! in_array($validated['key'], $readKeys, true)) {
+            $readKeys[] = $validated['key'];
+            $readKeys = array_slice($readKeys, -500);
+            \Illuminate\Support\Facades\Cache::put($cacheKey, $readKeys, now()->addDays(30));
+        }
+
+        return response()->json(['success' => true]);
+    }
+
+    /**
+     * Tandai seluruh notifikasi navigasi admin saat ini sebagai sudah dibaca.
+     */
+    public function markAllNotificationsRead(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'keys' => 'required|array',
+            'keys.*' => 'string|max:191',
+        ]);
+
+        $adminId = Auth::user()?->id_user ?? Auth::id() ?? 'admin';
+        $cacheKey = 'admin_read_notifs_' . $adminId;
+
+        $readKeys = \Illuminate\Support\Facades\Cache::get($cacheKey, []);
+        if (! is_array($readKeys)) {
+            $readKeys = [];
+        }
+
+        $merged = array_values(array_unique(array_merge($readKeys, $validated['keys'])));
+        $merged = array_slice($merged, -500);
+        \Illuminate\Support\Facades\Cache::put($cacheKey, $merged, now()->addDays(30));
+
+        return response()->json(['success' => true]);
     }
 }

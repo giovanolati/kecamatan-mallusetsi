@@ -45,16 +45,6 @@
                     Setiap dokumen surat yang ditandatangani memiliki <strong class="text-slate-700">ID Tanda Tangan Elektronik (TTE) unik</strong>, <strong class="text-slate-700">QR Code otentik</strong> yang dapat dipindai langsung dengan kamera smartphone, serta <strong class="text-slate-700">nilai hash SHA-256 riil</strong> yang dihitung dari berkas dokumen untuk menjamin integritas hukum.
                 </p>
             </div>
-            <div class="shrink-0 flex flex-col sm:flex-row gap-3">
-                <button 
-                    type="button" 
-                    @click="modalOpen = true"
-                    class="px-5 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-500/20 flex items-center justify-center gap-2.5 transition-all cursor-pointer"
-                >
-                    <i class="fa-solid fa-file-circle-check text-amber-300 text-sm"></i>
-                    <span>Tanda Tangani Surat Baru</span>
-                </button>
-            </div>
         </div>
     </div>
 

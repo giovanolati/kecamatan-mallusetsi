@@ -51,6 +51,7 @@
             'excerpt' => \Illuminate\Support\Str::limit($excerptSource, 150, '...'),
             'image' => $item->gambar_url,
             'url' => route('news.show', $item->slug),
+            'date' => ($item->tanggal_kegiatan ?? $item->tanggal_terbit ?? $item->created_at)?->translatedFormat('d M Y'),
         ];
     })->values();
 
@@ -62,6 +63,7 @@
             'excerpt' => 'Ikuti kabar terbaru, agenda pemerintahan, dan informasi pelayanan publik resmi dari Kecamatan Mallusetasi...',
             'image' => $fallbackImg,
             'url' => null,
+            'date' => null,
         ]]);
     }
     $newsRatioClass = \App\Models\Profile::newsImageRatioClass();
@@ -137,6 +139,12 @@
 
                     <!-- Judul & Deskripsi Asli Berita di Kiri Bawah -->
                     <div class="absolute bottom-6 left-5 right-5 sm:bottom-8 sm:left-8 sm:right-24 sm:max-w-2xl z-10 space-y-1.5">
+                        @if(!empty($slide['date']))
+                            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-xs sm:text-sm font-bold text-sky-200 shadow-sm">
+                                <i class="fa-regular fa-calendar text-xs sm:text-sm" aria-hidden="true"></i>
+                                <span>{{ $slide['date'] }}</span>
+                            </div>
+                        @endif
                         <h1 class="text-lg sm:text-2xl lg:text-3xl font-extrabold text-white/95 tracking-tight leading-snug line-clamp-2 drop-shadow-md">
                             {{ $slide['title'] }}
                         </h1>
@@ -270,9 +278,15 @@
                             </div>
                         </div>
                         <div class="p-6 pt-0 space-y-2.5">
-                            <div class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-400">
-                                <i class="fa-regular fa-eye text-xs" aria-hidden="true"></i>
-                                <span>{{ number_format((int) ($item->views ?? 0), 0, ',', '.') }} kali dilihat</span>
+                            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-semibold text-slate-400">
+                                <span class="inline-flex items-center gap-1.5" title="Tanggal Kegiatan">
+                                    <i class="fa-regular fa-calendar text-xs text-blue-500" aria-hidden="true"></i>
+                                    <span>{{ ($item->tanggal_kegiatan ?? $item->tanggal_terbit ?? $item->created_at)?->translatedFormat('d M Y') }}</span>
+                                </span>
+                                <span class="inline-flex items-center gap-1.5">
+                                    <i class="fa-regular fa-eye text-xs" aria-hidden="true"></i>
+                                    <span>{{ number_format((int) ($item->views ?? 0), 0, ',', '.') }} kali dilihat</span>
+                                </span>
                             </div>
                             <a href="{{ route('news.show', $item->slug) }}" class="text-xs font-bold text-blue-600 hover:text-blue-700 inline-flex items-center gap-1">
                                 Baca Selengkapnya &rarr;

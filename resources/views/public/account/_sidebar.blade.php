@@ -8,15 +8,15 @@
 
         <nav class="space-y-1">
             @php
-                $menuItems = [
+                $isGoogleLogin = (bool) session('logged_in_with_google', !empty(auth()->user()?->google_id));
+                $menuItems = array_values(array_filter([
                     ['route' => 'account.profile', 'label' => 'Profil Pribadi'],
-                    ['route' => 'account.identity', 'label' => 'Identitas & KTP'],
-                    ['route' => 'account.password', 'label' => 'Ubah Kata Sandi'],
+                    $isGoogleLogin ? null : ['route' => 'account.password', 'label' => 'Ubah Kata Sandi'],
                     ['route' => 'account.notifications', 'label' => 'Notifikasi'],
                     ['route' => 'account.privacy', 'label' => 'Privasi & Keamanan'],
                     ['route' => 'account.activity', 'label' => 'Riwayat Aktivitas'],
                     ['route' => 'account.history', 'label' => 'Riwayat'],
-                ];
+                ]));
             @endphp
 
             @foreach ($menuItems as $item)

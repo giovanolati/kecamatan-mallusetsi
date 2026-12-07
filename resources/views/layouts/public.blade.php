@@ -258,16 +258,24 @@
                         class="relative h-11 sm:h-12 w-14 sm:w-16 flex items-center justify-center shrink-0"
                     >
                         <img 
+                            x-show="!showSinggah"
+                            x-transition:enter="transition ease-out duration-300"
+                            x-transition:enter-start="opacity-0 scale-90"
+                            x-transition:enter-end="opacity-100 scale-100"
                             src="{{ asset('images/logo-barru.png') }}" 
                             alt="Lambang Kabupaten Barru - Kecamatan Mallusetasi" 
-                            class="h-11 sm:h-12 w-auto object-contain drop-shadow-md transition-all duration-500 group-hover:scale-105"
-                            :class="showSinggah ? 'opacity-0 scale-90 pointer-events-none' : 'opacity-100 scale-100'"
+                            class="h-11 sm:h-12 w-auto object-contain drop-shadow-md group-hover:scale-105"
                         >
                         <img 
+                            x-show="showSinggah"
+                            x-cloak
+                            style="display: none;"
+                            x-transition:enter="transition ease-out duration-300"
+                            x-transition:enter-start="opacity-0 scale-90"
+                            x-transition:enter-end="opacity-100 scale-100"
                             src="{{ asset('images/logo-singgah-barru.png') }}?v={{ filemtime(public_path('images/logo-singgah-barru.png')) }}" 
                             alt="Singgah di Barru - Kecamatan Mallusetasi" 
-                            class="absolute inset-0 m-auto max-h-10 sm:max-h-11 w-full object-contain drop-shadow-md transition-all duration-500 group-hover:scale-105"
-                            :class="showSinggah ? 'opacity-100 scale-100' : 'opacity-0 scale-90 pointer-events-none'"
+                            class="max-h-10 sm:max-h-11 w-full object-contain drop-shadow-md group-hover:scale-105"
                         >
                     </div>
                     <div>
@@ -864,6 +872,62 @@
                     <p class="text-slate-300 text-xs leading-relaxed max-w-sm">
                         Portal resmi informasi dan pelayanan publik Kecamatan Mallusetasi, Kabupaten Barru, Sulawesi Selatan. Hadir untuk melayani masyarakat secara mudah, cepat, dan transparan.
                     </p>
+                    @php
+                        $socialUrls = $sharedProfile->settings['social_urls'] ?? [];
+                        $fbUrl = array_key_exists('facebook', $socialUrls) ? $socialUrls['facebook'] : 'https://www.facebook.com';
+                        $igUrl = array_key_exists('instagram', $socialUrls) ? $socialUrls['instagram'] : 'https://www.instagram.com';
+                        $ttUrl = array_key_exists('tiktok', $socialUrls) ? $socialUrls['tiktok'] : 'https://www.tiktok.com';
+                    @endphp
+                    <div class="pt-1 flex items-center gap-2.5">
+                        @if(!empty($fbUrl))
+                            <a
+                                href="{{ $fbUrl }}"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label="Facebook Kecamatan Mallusetasi"
+                                title="Facebook"
+                                class="group w-10 h-10 rounded-xl bg-white/[0.08] border border-white/15 hover:bg-white hover:border-white active:bg-white active:border-white backdrop-blur-md flex items-center justify-center transition-all duration-200 hover:-translate-y-0.5 active:scale-95"
+                            >
+                                <img
+                                    src="{{ asset('images/svg/facebook.svg') }}"
+                                    alt="Facebook"
+                                    class="w-4 h-4 object-contain brightness-0 invert opacity-85 group-hover:brightness-100 group-hover:invert-0 group-hover:opacity-100 group-hover:scale-110 group-active:brightness-100 group-active:invert-0 group-active:opacity-100 group-active:scale-110 transition-all duration-200"
+                                >
+                            </a>
+                        @endif
+                        @if(!empty($igUrl))
+                            <a
+                                href="{{ $igUrl }}"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label="Instagram Kecamatan Mallusetasi"
+                                title="Instagram"
+                                class="group w-10 h-10 rounded-xl bg-white/[0.08] border border-white/15 hover:bg-white hover:border-white active:bg-white active:border-white backdrop-blur-md flex items-center justify-center transition-all duration-200 hover:-translate-y-0.5 active:scale-95"
+                            >
+                                <img
+                                    src="{{ asset('images/svg/instagram.svg') }}"
+                                    alt="Instagram"
+                                    class="w-4 h-4 object-contain brightness-0 invert opacity-85 group-hover:brightness-100 group-hover:invert-0 group-hover:opacity-100 group-hover:scale-110 group-active:brightness-100 group-active:invert-0 group-active:opacity-100 group-active:scale-110 transition-all duration-200"
+                                >
+                            </a>
+                        @endif
+                        @if(!empty($ttUrl))
+                            <a
+                                href="{{ $ttUrl }}"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label="TikTok Kecamatan Mallusetasi"
+                                title="TikTok"
+                                class="group w-10 h-10 rounded-xl bg-white/[0.08] border border-white/15 hover:bg-white hover:border-white active:bg-white active:border-white backdrop-blur-md flex items-center justify-center transition-all duration-200 hover:-translate-y-0.5 active:scale-95"
+                            >
+                                <img
+                                    src="{{ asset('images/svg/tiktok.svg') }}"
+                                    alt="TikTok"
+                                    class="w-4 h-4 object-contain brightness-0 invert opacity-85 group-hover:brightness-100 group-hover:invert-0 group-hover:opacity-100 group-hover:scale-110 group-active:brightness-100 group-active:invert-0 group-active:opacity-100 group-active:scale-110 transition-all duration-200"
+                                >
+                            </a>
+                        @endif
+                    </div>
                 </div>
 
                 <!-- Kolom 2: Tautan Cepat -->
@@ -996,5 +1060,21 @@
     @include('public.partials.loading-screen')
     {{-- Global Restriction: Input Angka Saja untuk NIK & Nomor Telepon --}}
     @include('partials.numeric-input-filter')
+    {{-- Native Browser Notification (Tanpa API & Service Worker) --}}
+    @include('partials.browser-notification')
+    @if(session('success') || session('status'))
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                if (window.mallusetasiBrowserNotif) {
+                    window.mallusetasiBrowserNotif.send(
+                        'Portal Kecamatan Mallusetasi',
+                        @json((string) (session('success') ?? session('status'))),
+                        null,
+                        'mallusetasi-flash'
+                    );
+                }
+            });
+        </script>
+    @endif
 </body>
 </html>

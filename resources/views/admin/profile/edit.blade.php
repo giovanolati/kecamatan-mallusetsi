@@ -354,6 +354,176 @@
                     </div>
                 </div>
 
+                @php
+                    $bupatiSettings = $profile->settings ?? [];
+                    $bupatiNamaVal = old('bupati_nama', $bupatiSettings['bupati_nama'] ?? 'Andi Ina Kartika Sari, S.H., M.Si.');
+                    $bupatiJabatanVal = old('bupati_jabatan', $bupatiSettings['bupati_jabatan'] ?? 'Bupati Barru');
+                    $bupatiDefaultFoto = asset('images/bupati-barru.png');
+                    $bupatiFotoVal = !empty($bupatiSettings['bupati_foto']) ? asset('storage/' . ltrim($bupatiSettings['bupati_foto'], '/')) : $bupatiDefaultFoto;
+                    $bupatiHasCustomFoto = !empty($bupatiSettings['bupati_foto']);
+
+                    $wakilBupatiNamaVal = old('wakil_bupati_nama', $bupatiSettings['wakil_bupati_nama'] ?? 'Dr. Ir. Abustan Andi Bintang, M.Si.');
+                    $wakilBupatiJabatanVal = old('wakil_bupati_jabatan', $bupatiSettings['wakil_bupati_jabatan'] ?? 'Wakil Bupati Barru');
+                    $wakilBupatiDefaultFoto = asset('images/wakil-bupati-barru.png');
+                    $wakilBupatiFotoVal = !empty($bupatiSettings['wakil_bupati_foto']) ? asset('storage/' . ltrim($bupatiSettings['wakil_bupati_foto'], '/')) : $wakilBupatiDefaultFoto;
+                    $wakilBupatiHasCustomFoto = !empty($bupatiSettings['wakil_bupati_foto']);
+                @endphp
+                <div class="bg-white border border-slate-200/80 rounded-[32px] p-6 sm:p-8 shadow-xs space-y-6">
+                    <div class="border-b border-slate-100 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-lg sm:text-xl font-black text-slate-900 tracking-tight">
+                                Bupati &amp; Wakil Bupati Barru (Beranda Publik)
+                            </h3>
+                            <p class="text-slate-500 text-xs mt-0.5 max-w-2xl">
+                                Kelola nama, keterangan jabatan, dan foto resmi Bupati serta Wakil Bupati Barru yang tampil di card kanan bagian sambutan halaman beranda publik. Foto dapat di-crop sebelum disimpan.
+                            </p>
+                        </div>
+                        <button
+                            type="submit"
+                            class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 self-start sm:self-auto"
+                        >
+                            <i class="fa-solid fa-floppy-disk text-xs"></i>
+                            <span>Simpan Pimpinan Daerah</span>
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <!-- Card Edit Bupati Barru -->
+                        <div class="border border-blue-200 bg-blue-50/20 rounded-2xl p-5 space-y-4 shadow-2xs" x-data="{
+                            preview: '{{ $bupatiFotoVal }}',
+                            defaultImg: '{{ $bupatiDefaultFoto }}',
+                            hasCustom: {{ $bupatiHasCustomFoto ? 'true' : 'false' }},
+                            isDeleted: false
+                        }">
+                            <input type="hidden" name="delete_bupati_foto" :value="isDeleted ? '1' : '0'">
+                            <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-200/70">
+                                <span class="font-extrabold text-sm text-slate-900">Bupati Barru</span>
+                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border bg-blue-50 text-blue-700 border-blue-200">Kepala Daerah</span>
+                            </div>
+
+                            <div class="flex flex-col sm:flex-row items-center sm:items-start gap-4">
+                                <div class="relative w-28 h-36 rounded-2xl overflow-hidden border-2 border-slate-200 bg-[#D6E6F9] shrink-0 shadow-sm">
+                                    <img :src="preview" alt="Foto Bupati Barru" class="w-full h-full object-cover object-top">
+                                </div>
+                                <div class="w-full space-y-2">
+                                    <label class="block text-[11px] font-bold text-slate-700">Unggah / Ganti Foto Bupati</label>
+                                    <input
+                                        type="file"
+                                        x-ref="bupatiInput"
+                                        name="bupati_foto"
+                                        accept="image/jpeg,image/png,image/jpg,image/webp"
+                                        @change="const input = $event.target; if (window.openPhotoCropper) { window.openPhotoCropper(input, (url) => { preview = url; isDeleted = false; hasCustom = true; }, 0.8); } else if (input.files[0]) { preview = URL.createObjectURL(input.files[0]); isDeleted = false; hasCustom = true; }"
+                                        class="block w-full text-[11px] text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-[11px] file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer"
+                                    >
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <span class="text-[9.5px] text-slate-400">JPG, PNG, WEBP (maks 5MB) • Bisa di-crop (4:5)</span>
+                                        <button
+                                            type="button"
+                                            x-show="hasCustom && !isDeleted"
+                                            x-cloak
+                                            @click="isDeleted = true; hasCustom = false; preview = defaultImg; if ($refs.bupatiInput) $refs.bupatiInput.value = '';"
+                                            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-[10px] font-bold transition-colors cursor-pointer"
+                                        >
+                                            <i class="fa-solid fa-rotate-left text-[9px]"></i>
+                                            <span>Reset Foto Default</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="space-y-3 pt-1">
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Nama Lengkap &amp; Gelar</label>
+                                    <input
+                                        type="text"
+                                        name="bupati_nama"
+                                        value="{{ $bupatiNamaVal }}"
+                                        placeholder="Contoh: Andi Ina Kartika Sari, S.H., M.Si."
+                                        class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200/80 text-xs font-bold text-slate-800 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition-all outline-none"
+                                    >
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Keterangan Jabatan</label>
+                                    <input
+                                        type="text"
+                                        name="bupati_jabatan"
+                                        value="{{ $bupatiJabatanVal }}"
+                                        placeholder="Contoh: Bupati Barru"
+                                        class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200/80 text-xs text-slate-800 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition-all outline-none"
+                                    >
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Card Edit Wakil Bupati Barru -->
+                        <div class="border border-sky-200 bg-sky-50/20 rounded-2xl p-5 space-y-4 shadow-2xs" x-data="{
+                            preview: '{{ $wakilBupatiFotoVal }}',
+                            defaultImg: '{{ $wakilBupatiDefaultFoto }}',
+                            hasCustom: {{ $wakilBupatiHasCustomFoto ? 'true' : 'false' }},
+                            isDeleted: false
+                        }">
+                            <input type="hidden" name="delete_wakil_bupati_foto" :value="isDeleted ? '1' : '0'">
+                            <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-200/70">
+                                <span class="font-extrabold text-sm text-slate-900">Wakil Bupati Barru</span>
+                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border bg-sky-50 text-sky-700 border-sky-200">Wakil Kepala Daerah</span>
+                            </div>
+
+                            <div class="flex flex-col sm:flex-row items-center sm:items-start gap-4">
+                                <div class="relative w-28 h-36 rounded-2xl overflow-hidden border-2 border-slate-200 bg-[#D6E6F9] shrink-0 shadow-sm">
+                                    <img :src="preview" alt="Foto Wakil Bupati Barru" class="w-full h-full object-cover object-top">
+                                </div>
+                                <div class="w-full space-y-2">
+                                    <label class="block text-[11px] font-bold text-slate-700">Unggah / Ganti Foto Wakil Bupati</label>
+                                    <input
+                                        type="file"
+                                        x-ref="wakilBupatiInput"
+                                        name="wakil_bupati_foto"
+                                        accept="image/jpeg,image/png,image/jpg,image/webp"
+                                        @change="const input = $event.target; if (window.openPhotoCropper) { window.openPhotoCropper(input, (url) => { preview = url; isDeleted = false; hasCustom = true; }, 0.8); } else if (input.files[0]) { preview = URL.createObjectURL(input.files[0]); isDeleted = false; hasCustom = true; }"
+                                        class="block w-full text-[11px] text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-[11px] file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer"
+                                    >
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <span class="text-[9.5px] text-slate-400">JPG, PNG, WEBP (maks 5MB) • Bisa di-crop (4:5)</span>
+                                        <button
+                                            type="button"
+                                            x-show="hasCustom && !isDeleted"
+                                            x-cloak
+                                            @click="isDeleted = true; hasCustom = false; preview = defaultImg; if ($refs.wakilBupatiInput) $refs.wakilBupatiInput.value = '';"
+                                            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-[10px] font-bold transition-colors cursor-pointer"
+                                        >
+                                            <i class="fa-solid fa-rotate-left text-[9px]"></i>
+                                            <span>Reset Foto Default</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="space-y-3 pt-1">
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Nama Lengkap &amp; Gelar</label>
+                                    <input
+                                        type="text"
+                                        name="wakil_bupati_nama"
+                                        value="{{ $wakilBupatiNamaVal }}"
+                                        placeholder="Contoh: Dr. Ir. Abustan Andi Bintang, M.Si."
+                                        class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200/80 text-xs font-bold text-slate-800 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition-all outline-none"
+                                    >
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Keterangan Jabatan</label>
+                                    <input
+                                        type="text"
+                                        name="wakil_bupati_jabatan"
+                                        value="{{ $wakilBupatiJabatanVal }}"
+                                        placeholder="Contoh: Wakil Bupati Barru"
+                                        class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200/80 text-xs text-slate-800 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition-all outline-none"
+                                    >
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- KARTU 2: VISI & MISI KECAMATAN -->
                 @php
                     $initialMissions = [];

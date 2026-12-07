@@ -22,9 +22,21 @@ class AuthController extends Controller
     public function showLoginForm(): View|RedirectResponse
     {
         if (Auth::check()) {
-            return Auth::user()->isAdmin()
-                ? redirect()->route('admin.dashboard')
-                : redirect()->route('home');
+            if (Auth::user()->isAdmin()) {
+                return redirect()->route('admin.dashboard');
+            }
+
+            $isMaintenance = filter_var(
+                \App\Models\Profile::first()?->settings['maintenance_mode'] ?? false,
+                FILTER_VALIDATE_BOOLEAN
+            );
+
+            if ($isMaintenance) {
+                Auth::logout();
+                return view('admin.auth.login');
+            }
+
+            return redirect()->route('home');
         }
 
         return view('admin.auth.login');
@@ -83,6 +95,7 @@ class AuthController extends Controller
         Auth::login($user, $remember);
         if ($request->hasSession()) {
             $request->session()->regenerate();
+            session(['logged_in_with_google' => false]);
         }
 
         $jwtService = app(\App\Services\JwtAuthService::class);
@@ -232,28 +245,76 @@ class AuthController extends Controller
     }
 
     /**
-     * Langkah 1 Lupa Sandi: Kirim kode OTP
+     * Langkah 1 Lupa Sandi: Kirim kode OTP ke Email atau WhatsApp terdaftar
      */
     public function sendOtp(Request $request): RedirectResponse
     {
         $request->validate([
-            'email' => 'required|email',
+            'identity' => 'required|string|max:150',
         ], [
-            'email.required' => 'Email terdaftar wajib diisi.',
-            'email.email' => 'Format email tidak valid.',
+            'identity.required' => 'Email atau nomor WhatsApp terdaftar wajib diisi.',
         ]);
 
-        $email = trim($request->input('email'));
+        $resolved = $this->resolveResetChannelAndIdentity((string) $request->input('identity'));
+        if (! $resolved) {
+            return back()->withInput()->withErrors([
+                'identity' => 'Masukkan alamat email atau nomor WhatsApp yang valid.',
+            ]);
+        }
+
+        $channel = $resolved['channel'];
+        $normalizedIdentity = $resolved['identity'];
+        $user = $this->findUserForPasswordReset($normalizedIdentity, $channel);
+
+        if (! $user) {
+            return back()->withInput()->withErrors([
+                'identity' => $channel === 'whatsapp'
+                    ? 'Nomor WhatsApp tidak terdaftar.'
+                    : 'Email tidak terdaftar.',
+            ]);
+        }
+
         $otp = (string) random_int(100000, 999999);
+
         session([
-            'reset_email' => $email,
+            'reset_identity' => $normalizedIdentity,
+            'reset_channel' => $channel,
             'reset_otp_hash' => Hash::make($otp),
             'reset_otp_expires_at' => now()->addMinutes(15),
             'reset_verified' => false,
         ]);
 
-        return redirect()->route('password.otp', ['email' => $email])
-            ->with('success', 'Kode OTP telah dikirimkan ke email terdaftar jika akun ditemukan.');
+        if ($channel === 'whatsapp') {
+            try {
+                app(\App\Services\FonnteWhatsappService::class)
+                    ->sendPasswordResetOtp($user, $otp, $normalizedIdentity);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('[Fonnte WA] Gagal kirim OTP reset kata sandi: ' . $e->getMessage());
+            }
+        } else {
+            try {
+                app(\App\Services\MailConfigService::class)->applyDynamicSmtpConfig();
+                $targetEmail = $user->email ?: $user->alamat_email ?: $normalizedIdentity;
+                $userName = $user->nama ?: ($user->name ?: 'Pengguna');
+
+                \Illuminate\Support\Facades\Mail::raw(
+                    "Halo {$userName},\n\nKode OTP pengaturan ulang kata sandi Anda adalah: {$otp}\n\nKode ini berlaku selama 15 menit. Jangan bagikan kode ini kepada siapa pun.\n\nPemerintah Kecamatan Mallusetasi",
+                    function ($message) use ($targetEmail) {
+                        $message->to($targetEmail)
+                            ->subject('Kode OTP Pengaturan Ulang Kata Sandi - Kecamatan Mallusetasi');
+                    }
+                );
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('[Mail OTP] Gagal kirim OTP reset kata sandi ke email: ' . $e->getMessage());
+            }
+        }
+
+        $successMessage = $channel === 'whatsapp'
+            ? 'Kode OTP telah dikirimkan ke nomor WhatsApp terdaftar.'
+            : 'Kode OTP telah dikirimkan ke email terdaftar.';
+
+        return redirect()->route('password.otp')
+            ->with('success', $successMessage);
     }
 
     /**
@@ -261,9 +322,10 @@ class AuthController extends Controller
      */
     public function showVerifyOtpForm(Request $request): View|RedirectResponse
     {
-        $email = $request->query('email', session('reset_email', ''));
+        $identity = $request->query('identity', session('reset_identity', ''));
+        $channel = session('reset_channel', 'email');
 
-        return view('admin.auth.verify-otp', compact('email'));
+        return view('admin.auth.verify-otp', compact('identity', 'channel'));
     }
 
     /**
@@ -272,23 +334,24 @@ class AuthController extends Controller
     public function verifyOtp(Request $request): RedirectResponse
     {
         $request->validate([
-            'email' => 'required|email',
+            'identity' => 'required|string',
             'otp' => 'required|digits:6',
         ], [
+            'identity.required' => 'Identitas pemulihan tidak ditemukan. Silakan ulangi proses.',
             'otp.required' => 'Kode OTP wajib diisi lengkap 6 digit.',
             'otp.digits' => 'Kode OTP harus berupa 6 digit angka.',
         ]);
 
-        $email = trim($request->input('email'));
-        $sessionEmail = session('reset_email');
+        $identity = trim((string) $request->input('identity'));
+        $sessionIdentity = session('reset_identity');
         $otpHash = session('reset_otp_hash');
         $expiresAt = session('reset_otp_expires_at');
 
         if (
-            ! $sessionEmail
+            ! $sessionIdentity
             || ! $otpHash
             || ! $expiresAt
-            || $sessionEmail !== $email
+            || $sessionIdentity !== $identity
             || now()->greaterThan($expiresAt)
             || ! Hash::check((string) $request->input('otp'), (string) $otpHash)
         ) {
@@ -298,7 +361,7 @@ class AuthController extends Controller
         session(['reset_verified' => true]);
         session()->forget('reset_otp_hash');
 
-        return redirect()->route('password.reset', ['email' => $email]);
+        return redirect()->route('password.reset');
     }
 
     /**
@@ -306,13 +369,13 @@ class AuthController extends Controller
      */
     public function showResetPasswordForm(Request $request): View|RedirectResponse
     {
-        if (! session('reset_verified') || ! session('reset_email')) {
-            return redirect()->route('password.request')->withErrors(['email' => 'Silakan verifikasi kode OTP terlebih dahulu.']);
+        if (! session('reset_verified') || ! session('reset_identity')) {
+            return redirect()->route('password.request')->withErrors(['identity' => 'Silakan verifikasi kode OTP terlebih dahulu.']);
         }
 
-        $email = $request->query('email', session('reset_email', ''));
+        $identity = $request->query('identity', session('reset_identity', ''));
 
-        return view('admin.auth.reset-password', compact('email'));
+        return view('admin.auth.reset-password', compact('identity'));
     }
 
     /**
@@ -321,31 +384,108 @@ class AuthController extends Controller
     public function resetPassword(Request $request): RedirectResponse
     {
         $request->validate([
-            'email' => 'required|email',
+            'identity' => 'required|string',
             'password' => 'required|string|min:8|confirmed',
         ], [
+            'identity.required' => 'Identitas pemulihan tidak valid. Silakan ulangi proses.',
             'password.required' => 'Kata sandi baru wajib diisi.',
             'password.min' => 'Kata sandi minimal 8 karakter.',
             'password.confirmed' => 'Konfirmasi kata sandi baru tidak cocok.',
         ]);
 
-        $email = trim($request->input('email'));
-        if (! session('reset_verified') || session('reset_email') !== $email) {
-            return redirect()->route('password.request')->withErrors(['email' => 'Sesi verifikasi reset sandi tidak valid. Silakan ulangi proses.']);
+        $identity = trim((string) $request->input('identity'));
+        if (! session('reset_verified') || session('reset_identity') !== $identity) {
+            return redirect()->route('password.request')->withErrors(['identity' => 'Sesi verifikasi reset sandi tidak valid. Silakan ulangi proses.']);
         }
 
-        $user = User::where('email', $email)->orWhere('alamat_email', $email)->first();
+        $user = $this->findUserForPasswordReset($identity, session('reset_channel'));
         if (! $user) {
-            session()->forget(['reset_email', 'reset_otp_hash', 'reset_otp_expires_at', 'reset_verified']);
+            session()->forget(['reset_identity', 'reset_channel', 'reset_otp_hash', 'reset_otp_expires_at', 'reset_verified']);
             return redirect()->route('login')->withErrors(['identity' => 'Akun tidak ditemukan.']);
         }
 
         $user->password = Hash::make($request->input('password'));
         $user->save();
 
-        session()->forget(['reset_email', 'reset_otp_hash', 'reset_otp_expires_at', 'reset_verified']);
+        session()->forget(['reset_identity', 'reset_channel', 'reset_otp_hash', 'reset_otp_expires_at', 'reset_verified']);
 
         return redirect()->route('login')->with('success', 'Kata sandi baru berhasil disimpan. Silakan masuk.');
+    }
+
+    /**
+     * Deteksi kanal pemulihan (email atau whatsapp) dan normalisasi identitas input.
+     */
+    private function resolveResetChannelAndIdentity(string $rawIdentity): ?array
+    {
+        $trimmed = trim($rawIdentity);
+        if ($trimmed === '') {
+            return null;
+        }
+
+        if (filter_var($trimmed, FILTER_VALIDATE_EMAIL) !== false) {
+            return [
+                'channel' => 'email',
+                'identity' => $trimmed,
+            ];
+        }
+
+        if (! preg_match('/^\+?[0-9\s\-\(\)]+$/', $trimmed)) {
+            return null;
+        }
+
+        $digits = preg_replace('/[^0-9]/', '', $trimmed) ?? '';
+        if (strlen($digits) < 9 || strlen($digits) > 15) {
+            return null;
+        }
+
+        if (str_starts_with($digits, '62')) {
+            $normalized = '0' . substr($digits, 2);
+        } elseif (str_starts_with($digits, '8')) {
+            $normalized = '0' . $digits;
+        } else {
+            $normalized = $digits;
+        }
+
+        return [
+            'channel' => 'whatsapp',
+            'identity' => $normalized,
+        ];
+    }
+
+    /**
+     * Cari akun pengguna berdasarkan email atau varian nomor WhatsApp terdaftar.
+     */
+    private function findUserForPasswordReset(string $identity, ?string $channel = null): ?User
+    {
+        $isEmail = $channel === 'email' || ($channel === null && filter_var($identity, FILTER_VALIDATE_EMAIL) !== false);
+
+        if ($isEmail) {
+            return User::where('email', $identity)
+                ->orWhere('alamat_email', $identity)
+                ->first();
+        }
+
+        $digits = preg_replace('/[^0-9]/', '', $identity) ?? '';
+        if ($digits === '') {
+            return null;
+        }
+
+        $withoutPrefix = $digits;
+        if (str_starts_with($digits, '62')) {
+            $withoutPrefix = substr($digits, 2);
+        } elseif (str_starts_with($digits, '0')) {
+            $withoutPrefix = substr($digits, 1);
+        }
+
+        $variants = array_values(array_unique(array_filter([
+            $identity,
+            $digits,
+            '0' . $withoutPrefix,
+            '62' . $withoutPrefix,
+            '+62' . $withoutPrefix,
+        ])));
+
+        return User::whereIn('no_wa', $variants)->first();
     }
 
     /**
@@ -410,6 +550,7 @@ class AuthController extends Controller
         Auth::login($user, $remember);
         if ($request->hasSession()) {
             $request->session()->regenerate();
+            session(['logged_in_with_google' => false]);
         }
 
         $jwtService = app(\App\Services\JwtAuthService::class);
@@ -535,6 +676,7 @@ class AuthController extends Controller
         Auth::login($user, true);
         if ($request->hasSession()) {
             $request->session()->regenerate();
+            session(['logged_in_with_google' => true]);
         }
 
         $jwtService = app(\App\Services\JwtAuthService::class);

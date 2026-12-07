@@ -53,8 +53,18 @@ class TteManageController extends Controller
         $profile = Profile::first();
         $defaultSignerName = $profile?->camat_name ?: 'Cakke, S.Kom';
         $defaultSignerNip = $profile?->camat_nip ?: '198105142006041014';
-        $isTteUnlocked = (bool) session('tte_access_unlocked', false);
+
+        $justUnlocked = (bool) session()->pull('tte_access_just_unlocked', false);
+        $unlockedAt = (int) session('tte_access_unlocked_at', 0);
+        $referer = (string) $request->headers->get('referer', '');
+        $isInPageFilter = $request->hasAny(['q', 'status', 'page'])
+            && str_contains($referer, '/admin/tte')
+            && $unlockedAt > 0
+            && (now()->timestamp - $unlockedAt) <= 1800;
+
+        $isTteUnlocked = $justUnlocked || $isInPageFilter;
         if (! $isTteUnlocked) {
+            session()->forget(['tte_access_unlocked', 'tte_access_unlocked_at']);
             $signatures = new \Illuminate\Pagination\LengthAwarePaginator([], 0, 10);
         }
 
@@ -80,7 +90,11 @@ class TteManageController extends Controller
             return back()->with('tte_access_error', 'PIN Otorisasi TTE Camat salah. Silakan masukkan 6 digit PIN yang benar.');
         }
 
-        session(['tte_access_unlocked' => true]);
+        session([
+            'tte_access_unlocked' => true,
+            'tte_access_unlocked_at' => now()->timestamp,
+            'tte_access_just_unlocked' => true,
+        ]);
 
         return redirect()->route('admin.tte.index')
             ->with('success', 'Otorisasi PIN TTE berhasil. Selamat datang di Manajemen Tanda Tangan Elektronik.');
@@ -305,6 +319,8 @@ class TteManageController extends Controller
         $signature->revoked_at = now();
         $signature->revocation_reason = $request->revocation_reason;
         $signature->save();
+
+        session(['tte_access_just_unlocked' => true]);
 
         return back()->with('success', "Status TTE dokumen {$signature->tte_id} berhasil dicabut dan ditandai tidak berlaku.");
     }

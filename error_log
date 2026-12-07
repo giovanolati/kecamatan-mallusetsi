@@ -1,0 +1,12 @@
+[03-Dec-2026 02:09:06 Asia/Jakarta] PHP Warning:  require(/home/wors5416/public_html/kecamatan-mallusetasi.web.id/vendor/autoload.php): Failed to open stream: No such file or directory in /home/wors5416/public_html/kecamatan-mallusetasi.web.id/artisan on line 10
+[03-Dec-2026 02:09:06 Asia/Jakarta] PHP Warning:  require(/home/wors5416/public_html/kecamatan-mallusetasi.web.id/vendor/autoload.php): Failed to open stream: No such file or directory in /home/wors5416/public_html/kecamatan-mallusetasi.web.id/artisan on line 10
+[03-Dec-2026 02:09:06 Asia/Jakarta] PHP Fatal error:  Uncaught Error: Failed opening required '/home/wors5416/public_html/kecamatan-mallusetasi.web.id/vendor/autoload.php' (include_path='.:/opt/alt/php85/usr/share/pear:/opt/alt/php85/usr/share/php:/usr/share/pear:/usr/share/php') in /home/wors5416/public_html/kecamatan-mallusetasi.web.id/artisan:10
+Stack trace:
+#0 {main}
+  thrown in /home/wors5416/public_html/kecamatan-mallusetasi.web.id/artisan on line 10
+[03-Dec-2026 02:09:06 Asia/Jakarta] PHP Warning:  require(/home/wors5416/public_html/kecamatan-mallusetasi.web.id/vendor/autoload.php): Failed to open stream: No such file or directory in /home/wors5416/public_html/kecamatan-mallusetasi.web.id/artisan on line 10
+[03-Dec-2026 02:09:06 Asia/Jakarta] PHP Warning:  require(/home/wors5416/public_html/kecamatan-mallusetasi.web.id/vendor/autoload.php): Failed to open stream: No such file or directory in /home/wors5416/public_html/kecamatan-mallusetasi.web.id/artisan on line 10
+[03-Dec-2026 02:09:06 Asia/Jakarta] PHP Fatal error:  Uncaught Error: Failed opening required '/home/wors5416/public_html/kecamatan-mallusetasi.web.id/vendor/autoload.php' (include_path='.:/opt/alt/php85/usr/share/pear:/opt/alt/php85/usr/share/php:/usr/share/pear:/usr/share/php') in /home/wors5416/public_html/kecamatan-mallusetasi.web.id/artisan:10
+Stack trace:
+#0 {main}
+  thrown in /home/wors5416/public_html/kecamatan-mallusetasi.web.id/artisan on line 10

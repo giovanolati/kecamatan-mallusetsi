@@ -735,36 +735,167 @@
                 <!-- Notification Bell Aktif -->
                 @php
                     try {
-                        $notifPendingLetters = \App\Models\LetterRequest::whereIn('status', ['pending', 'submitted'])
+                        $notifAdminId = Auth::user()?->id_user ?? Auth::id() ?? 'admin';
+                        $notifReadKeys = \Illuminate\Support\Facades\Cache::get('admin_read_notifs_' . $notifAdminId, []);
+                        if (! is_array($notifReadKeys)) {
+                            $notifReadKeys = [];
+                        }
+
+                        $editedLetterFilter = function ($q) {
+                            $q->where(function ($sub) {
+                                $sub->whereNotNull('rejection_reason')->where('rejection_reason', '!=', '');
+                            })->orWhere(function ($sub) {
+                                $sub->whereNotNull('revision_notes')->where('revision_notes', '!=', '');
+                            });
+                        };
+
+                        $allEditedLetters = \App\Models\LetterRequest::whereIn('status', ['pending', 'submitted'])
+                            ->where($editedLetterFilter)
+                            ->latest('updated_at')
+                            ->get()
+                            ->map(function ($item) {
+                                $item->notif_key = 'letter:' . $item->id . ':' . ($item->updated_at?->timestamp ?? 0);
+                                return $item;
+                            })
+                            ->reject(fn ($item) => in_array($item->notif_key, $notifReadKeys, true))
+                            ->values();
+                        $notifEditedLettersCount = $allEditedLetters->count();
+                        $notifEditedLetters = $allEditedLetters->take(4);
+
+                        $allPendingLetters = \App\Models\LetterRequest::whereIn('status', ['pending', 'submitted'])
+                            ->where(function ($q) {
+                                $q->whereNull('rejection_reason')->orWhere('rejection_reason', '');
+                            })
+                            ->where(function ($q) {
+                                $q->whereNull('revision_notes')->orWhere('revision_notes', '');
+                            })
                             ->latest('created_at')
-                            ->take(4)
-                            ->get();
-                        $notifPendingLettersCount = \App\Models\LetterRequest::whereIn('status', ['pending', 'submitted'])->count();
+                            ->get()
+                            ->map(function ($item) {
+                                $item->notif_key = 'letter:' . $item->id . ':' . ($item->updated_at?->timestamp ?? 0);
+                                return $item;
+                            })
+                            ->reject(fn ($item) => in_array($item->notif_key, $notifReadKeys, true))
+                            ->values();
+                        $notifPendingLettersCount = $allPendingLetters->count();
+                        $notifPendingLetters = $allPendingLetters->take(4);
 
-                        $notifUnreadComplaints = \App\Models\Complaint::where('status', 'unread')
+                        $allUnreadComplaints = \App\Models\Complaint::where('status', 'unread')
                             ->latest('created_at')
-                            ->take(4)
-                            ->get();
-                        $notifUnreadComplaintsCount = \App\Models\Complaint::where('status', 'unread')->count();
+                            ->get()
+                            ->map(function ($item) {
+                                $item->notif_key = 'complaint:' . $item->id;
+                                return $item;
+                            })
+                            ->reject(fn ($item) => in_array($item->notif_key, $notifReadKeys, true))
+                            ->values();
+                        $notifUnreadComplaintsCount = $allUnreadComplaints->count();
+                        $notifUnreadComplaints = $allUnreadComplaints->take(4);
 
-                        $notifUnverifiedCitizensCount = \App\Models\User::where('role', '!=', 'admin')
-                            ->where('is_verified', false)
-                            ->count();
+                        $allUnverifiedCitizens = \App\Models\User::with('masyarakat')
+                            ->where('role', '!=', 'admin')
+                            ->whereHas('masyarakat', function ($q) {
+                                $q->where('status_verifikasi', '!=', 'terverifikasi')
+                                  ->orWhereNull('status_verifikasi');
+                            })
+                            ->latest('created_at')
+                            ->get()
+                            ->map(function ($item) {
+                                $status = $item->masyarakat?->status_verifikasi ?? 'perlu_validasi';
+                                $item->notif_key = 'citizen:' . $item->id_user . ':' . $status;
+                                return $item;
+                            })
+                            ->reject(fn ($item) => in_array($item->notif_key, $notifReadKeys, true))
+                            ->values();
+                        $notifUnverifiedCitizensCount = $allUnverifiedCitizens->count();
+                        $notifUnverifiedCitizens = $allUnverifiedCitizens->take(4);
 
-                        $notifUnreadMessagesCount = \App\Models\ContactMessage::where('is_read', false)->count();
+                        $allUnreadNotifKeys = collect()
+                            ->merge($allPendingLetters->pluck('notif_key'))
+                            ->merge($allEditedLetters->pluck('notif_key'))
+                            ->merge($allUnreadComplaints->pluck('notif_key'))
+                            ->merge($allUnverifiedCitizens->pluck('notif_key'))
+                            ->values()
+                            ->all();
 
-                        $notifTotalCount = $notifPendingLettersCount + $notifUnreadComplaintsCount + $notifUnverifiedCitizensCount + $notifUnreadMessagesCount;
+                        $notifTotalCount = count($allUnreadNotifKeys);
                     } catch (\Throwable $e) {
+                        \Illuminate\Support\Facades\Log::warning('[Admin Notif] Gagal memuat notifikasi: ' . $e->getMessage());
+                        $allPendingLetters = collect();
                         $notifPendingLetters = collect();
                         $notifPendingLettersCount = 0;
+                        $allEditedLetters = collect();
+                        $notifEditedLetters = collect();
+                        $notifEditedLettersCount = 0;
+                        $allUnreadComplaints = collect();
                         $notifUnreadComplaints = collect();
                         $notifUnreadComplaintsCount = 0;
+                        $allUnverifiedCitizens = collect();
+                        $notifUnverifiedCitizens = collect();
                         $notifUnverifiedCitizensCount = 0;
-                        $notifUnreadMessagesCount = 0;
+                        $allUnreadNotifKeys = [];
                         $notifTotalCount = 0;
                     }
                 @endphp
-                <div class="relative" x-data="{ notifOpen: false }" @click.outside="notifOpen = false" @keydown.escape.window="notifOpen = false">
+                <div
+                    class="relative"
+                    x-data="{
+                        notifOpen: false,
+                        readKeys: [],
+                        allKeys: @js($allUnreadNotifKeys),
+                        pendingLetterKeys: @js($allPendingLetters->pluck('notif_key')->values()->all()),
+                        editedLetterKeys: @js($allEditedLetters->pluck('notif_key')->values()->all()),
+                        complaintKeys: @js($allUnreadComplaints->pluck('notif_key')->values()->all()),
+                        citizenKeys: @js($allUnverifiedCitizens->pluck('notif_key')->values()->all()),
+                        isRead(key) {
+                            return this.readKeys.includes(key);
+                        },
+                        get unreadCount() {
+                            return this.allKeys.filter(k => !this.readKeys.includes(k)).length;
+                        },
+                        visibleCount(keys) {
+                            return keys.filter(k => !this.readKeys.includes(k)).length;
+                        },
+                        async markRead(key) {
+                            if (this.isRead(key)) return;
+                            this.readKeys.push(key);
+                            try {
+                                await fetch('{{ route('admin.notifications.read') }}', {
+                                    method: 'POST',
+                                    keepalive: true,
+                                    headers: {
+                                        'Content-Type': 'application/json',
+                                        'Accept': 'application/json',
+                                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                                    },
+                                    body: JSON.stringify({ key })
+                                });
+                            } catch (e) {}
+                        },
+                        async markCategoryRead(keys) {
+                            const keysToMark = (keys || []).filter(k => !this.readKeys.includes(k));
+                            if (keysToMark.length === 0) return;
+                            this.readKeys = [...new Set([...this.readKeys, ...keysToMark])];
+                            try {
+                                await fetch('{{ route('admin.notifications.read-all') }}', {
+                                    method: 'POST',
+                                    keepalive: true,
+                                    headers: {
+                                        'Content-Type': 'application/json',
+                                        'Accept': 'application/json',
+                                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                                    },
+                                    body: JSON.stringify({ keys: keysToMark })
+                                });
+                            } catch (e) {}
+                        },
+                        async markAllRead() {
+                            await this.markCategoryRead(this.allKeys);
+                        }
+                    }"
+                    @click.outside="notifOpen = false"
+                    @keydown.escape.window="notifOpen = false"
+                >
                     <button 
                         type="button" 
                         @click="notifOpen = !notifOpen"
@@ -772,11 +903,12 @@
                         title="Notifikasi Masuk"
                     >
                         <i class="fa-regular fa-bell text-sm"></i>
-                        @if($notifTotalCount > 0)
-                            <span class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-black flex items-center justify-center shadow-sm ring-2 ring-white">
-                                {{ $notifTotalCount > 99 ? '99+' : $notifTotalCount }}
-                            </span>
-                        @endif
+                        <span
+                            x-show="unreadCount > 0"
+                            x-cloak
+                            x-text="unreadCount > 99 ? '99+' : unreadCount"
+                            class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-black flex items-center justify-center shadow-sm ring-2 ring-white"
+                        ></span>
                     </button>
 
                     <!-- Dropdown Panel Notifikasi -->
@@ -791,31 +923,56 @@
                         <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/70 shrink-0">
                             <div class="min-w-0">
                                 <div class="text-xs font-black text-slate-900">Notifikasi Masuk</div>
-                                <div class="text-[11px] text-slate-500">Antrean layanan &amp; laporan warga</div>
+                                <div class="text-[11px] text-slate-500">Surat, edit surat, validasi akun &amp; pengaduan</div>
                             </div>
-                            <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold shrink-0 {{ $notifTotalCount > 0 ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200' }}">
-                                {{ $notifTotalCount > 0 ? $notifTotalCount . ' Perlu Aksi' : 'Semua Tertangani' }}
-                            </span>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <button
+                                    type="button"
+                                    x-show="unreadCount > 0"
+                                    x-cloak
+                                    @click="markAllRead()"
+                                    class="w-7 h-7 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 flex items-center justify-center text-xs transition-colors cursor-pointer"
+                                    title="Baca semua"
+                                    aria-label="Baca semua"
+                                >
+                                    <i class="fa-solid fa-check-double"></i>
+                                </button>
+                                <span
+                                    class="px-2.5 py-1 rounded-full text-[10px] font-extrabold shrink-0"
+                                    :class="unreadCount > 0 ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'"
+                                    x-text="unreadCount > 0 ? unreadCount + ' Perlu Aksi' : 'Semua Tertangani'"
+                                ></span>
+                            </div>
                         </div>
 
                         <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain max-h-[60vh] sm:max-h-96 divide-y divide-slate-100">
-                            @if($notifTotalCount === 0)
-                                <div class="p-6 text-center space-y-2">
-                                    <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
-                                        <i class="fa-solid fa-circle-check"></i>
-                                    </div>
-                                    <div class="text-xs font-bold text-slate-700">Tidak ada antrean baru</div>
-                                    <p class="text-[11px] text-slate-400">Semua pengajuan surat, pengaduan, dan validasi warga telah tertangani.</p>
+                            <div x-show="unreadCount === 0" x-cloak class="p-6 text-center space-y-2">
+                                <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
+                                    <i class="fa-solid fa-circle-check"></i>
                                 </div>
-                            @else
-                                @if($notifPendingLettersCount > 0)
-                                    <div class="p-2.5 space-y-1">
-                                        <div class="px-2 py-1 flex flex-wrap items-center justify-between gap-2 text-[10px] font-extrabold text-amber-600 uppercase tracking-wider">
-                                            <span>Surat Menunggu Verifikasi ({{ $notifPendingLettersCount }})</span>
-                                            <a href="{{ route('admin.letters.index', ['status' => 'pending']) }}" class="text-blue-600 hover:underline normal-case font-bold shrink-0">Lihat Semua</a>
+                                <div class="text-xs font-bold text-slate-700">Tidak ada notifikasi baru</div>
+                                <p class="text-[11px] text-slate-400">Semua notifikasi surat, edit surat, validasi akun, dan pengaduan sudah dibaca.</p>
+                            </div>
+
+                            @if($notifPendingLettersCount > 0)
+                                <div class="p-2.5 space-y-1" x-show="visibleCount(pendingLetterKeys) > 0">
+                                    <div class="px-2 py-1 flex flex-wrap items-center justify-between gap-2 text-[10px] font-extrabold text-amber-600 uppercase tracking-wider">
+                                        <span>Surat Menunggu Verifikasi (<span x-text="visibleCount(pendingLetterKeys)"></span>)</span>
+                                        <div class="flex items-center gap-2.5 shrink-0 normal-case">
+                                            <button
+                                                type="button"
+                                                @click.stop="markCategoryRead(pendingLetterKeys)"
+                                                class="text-[10px] font-bold text-slate-500 hover:text-blue-600 hover:underline cursor-pointer"
+                                                title="Baca semua notifikasi surat menunggu verifikasi"
+                                            >
+                                                Baca semua
+                                            </button>
+                                            <a href="{{ route('admin.letters.index', ['status' => 'pending']) }}" class="text-blue-600 hover:underline font-bold">Lihat Semua</a>
                                         </div>
-                                        @foreach($notifPendingLetters as $nLetter)
-                                            <a href="{{ route('admin.letters.show', $nLetter->id) }}" class="flex items-start gap-2.5 px-2.5 py-2.5 rounded-xl hover:bg-amber-50/60 transition-colors">
+                                    </div>
+                                    @foreach($notifPendingLetters as $nLetter)
+                                        <div x-show="!isRead(@js($nLetter->notif_key))" class="flex items-start gap-2 px-2.5 py-2.5 rounded-xl hover:bg-amber-50/60 transition-colors group">
+                                            <a href="{{ route('admin.letters.show', $nLetter->id) }}" @click="markRead(@js($nLetter->notif_key))" class="flex items-start gap-2.5 min-w-0 flex-1">
                                                 <span class="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center text-xs shrink-0 mt-0.5">
                                                     <i class="fa-regular fa-file-lines"></i>
                                                 </span>
@@ -827,18 +984,72 @@
                                                     </div>
                                                 </div>
                                             </a>
-                                        @endforeach
-                                    </div>
-                                @endif
-
-                                @if($notifUnreadComplaintsCount > 0)
-                                    <div class="p-2.5 space-y-1">
-                                        <div class="px-2 py-1 flex flex-wrap items-center justify-between gap-2 text-[10px] font-extrabold text-rose-600 uppercase tracking-wider">
-                                            <span>Pengaduan Baru ({{ $notifUnreadComplaintsCount }})</span>
-                                            <a href="{{ route('admin.complaints.index', ['status' => 'unread']) }}" class="text-blue-600 hover:underline normal-case font-bold shrink-0">Lihat Semua</a>
                                         </div>
-                                        @foreach($notifUnreadComplaints as $nComplaint)
-                                            <a href="{{ route('admin.complaints.show', $nComplaint->id) }}" class="flex items-start gap-2.5 px-2.5 py-2.5 rounded-xl hover:bg-rose-50/60 transition-colors">
+                                    @endforeach
+                                </div>
+                            @endif
+
+                            @if($notifEditedLettersCount > 0)
+                                <div class="p-2.5 space-y-1" x-show="visibleCount(editedLetterKeys) > 0">
+                                    <div class="px-2 py-1 flex flex-wrap items-center justify-between gap-2 text-[10px] font-extrabold text-violet-600 uppercase tracking-wider">
+                                        <span>Edit / Perbaikan Surat (<span x-text="visibleCount(editedLetterKeys)"></span>)</span>
+                                        <div class="flex items-center gap-2.5 shrink-0 normal-case">
+                                            <button
+                                                type="button"
+                                                @click.stop="markCategoryRead(editedLetterKeys)"
+                                                class="text-[10px] font-bold text-slate-500 hover:text-blue-600 hover:underline cursor-pointer"
+                                                title="Baca semua notifikasi edit surat"
+                                            >
+                                                Baca semua
+                                            </button>
+                                            <a href="{{ route('admin.letters.index', ['status' => 'pending']) }}" class="text-blue-600 hover:underline font-bold">Lihat Semua</a>
+                                        </div>
+                                    </div>
+                                    @foreach($notifEditedLetters as $eLetter)
+                                        <div x-show="!isRead(@js($eLetter->notif_key))" class="flex items-start gap-2 px-2.5 py-2.5 rounded-xl hover:bg-violet-50/60 transition-colors group">
+                                            <a href="{{ route('admin.letters.show', $eLetter->id) }}" @click="markRead(@js($eLetter->notif_key))" class="flex items-start gap-2.5 min-w-0 flex-1">
+                                                <span class="w-7 h-7 rounded-lg bg-violet-100 text-violet-700 flex items-center justify-center text-xs shrink-0 mt-0.5">
+                                                    <i class="fa-solid fa-pen-to-square"></i>
+                                                </span>
+                                                <div class="min-w-0 flex-1 space-y-0.5">
+                                                    <div class="text-xs font-bold text-slate-800 break-words leading-snug">{{ $eLetter->applicant_name }}</div>
+                                                    <div class="text-[11px] text-slate-500 break-words leading-relaxed">
+                                                        {{ $eLetter->service_type_label }} &bull; {{ $eLetter->tracking_code }}
+                                                    </div>
+                                                    @if(!empty($eLetter->revision_notes))
+                                                        <div class="text-[11px] text-violet-700 bg-violet-50 px-2 py-0.5 rounded-md line-clamp-1">
+                                                            Catatan: {{ $eLetter->revision_notes }}
+                                                        </div>
+                                                    @endif
+                                                    <div class="text-[10px] text-slate-400 font-medium pt-0.5">
+                                                        <i class="fa-regular fa-clock mr-1"></i>{{ $eLetter->updated_at?->diffForHumans(short: true) }}
+                                                    </div>
+                                                </div>
+                                            </a>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @endif
+
+                            @if($notifUnreadComplaintsCount > 0)
+                                <div class="p-2.5 space-y-1" x-show="visibleCount(complaintKeys) > 0">
+                                    <div class="px-2 py-1 flex flex-wrap items-center justify-between gap-2 text-[10px] font-extrabold text-rose-600 uppercase tracking-wider">
+                                        <span>Pengaduan Baru (<span x-text="visibleCount(complaintKeys)"></span>)</span>
+                                        <div class="flex items-center gap-2.5 shrink-0 normal-case">
+                                            <button
+                                                type="button"
+                                                @click.stop="markCategoryRead(complaintKeys)"
+                                                class="text-[10px] font-bold text-slate-500 hover:text-blue-600 hover:underline cursor-pointer"
+                                                title="Baca semua notifikasi pengaduan baru"
+                                            >
+                                                Baca semua
+                                            </button>
+                                            <a href="{{ route('admin.complaints.index', ['status' => 'unread']) }}" class="text-blue-600 hover:underline font-bold">Lihat Semua</a>
+                                        </div>
+                                    </div>
+                                    @foreach($notifUnreadComplaints as $nComplaint)
+                                        <div x-show="!isRead(@js($nComplaint->notif_key))" class="flex items-start gap-2 px-2.5 py-2.5 rounded-xl hover:bg-rose-50/60 transition-colors group">
+                                            <a href="{{ route('admin.complaints.show', $nComplaint->id) }}" @click="markRead(@js($nComplaint->notif_key))" class="flex items-start gap-2.5 min-w-0 flex-1">
                                                 <span class="w-7 h-7 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center text-xs shrink-0 mt-0.5">
                                                     <i class="fa-regular fa-comment-dots"></i>
                                                 </span>
@@ -850,37 +1061,53 @@
                                                     </div>
                                                 </div>
                                             </a>
-                                        @endforeach
-                                    </div>
-                                @endif
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @endif
 
-                                @if($notifUnverifiedCitizensCount > 0 || $notifUnreadMessagesCount > 0)
-                                    <div class="p-2.5 space-y-1">
-                                        @if($notifUnverifiedCitizensCount > 0)
-                                            <a href="{{ route('admin.citizens', ['status' => 'perlu_validasi']) }}" class="flex items-start justify-between gap-2.5 px-2.5 py-2.5 rounded-xl hover:bg-indigo-50/60 transition-colors">
-                                                <div class="flex items-start gap-2.5 min-w-0 flex-1">
-                                                    <span class="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs shrink-0 mt-0.5">
-                                                        <i class="fa-solid fa-user-check"></i>
-                                                    </span>
-                                                    <span class="text-xs font-bold text-slate-800 break-words leading-snug pt-0.5">Akun Warga Perlu Validasi</span>
-                                                </div>
-                                                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-100 text-indigo-700 shrink-0 mt-0.5">{{ $notifUnverifiedCitizensCount }}</span>
-                                            </a>
-                                        @endif
-
-                                        @if($notifUnreadMessagesCount > 0)
-                                            <a href="{{ route('admin.profile.edit') }}#pesan-kontak" class="flex items-start justify-between gap-2.5 px-2.5 py-2.5 rounded-xl hover:bg-blue-50/60 transition-colors">
-                                                <div class="flex items-start gap-2.5 min-w-0 flex-1">
-                                                    <span class="w-7 h-7 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center text-xs shrink-0 mt-0.5">
-                                                        <i class="fa-regular fa-envelope"></i>
-                                                    </span>
-                                                    <span class="text-xs font-bold text-slate-800 break-words leading-snug pt-0.5">Pesan Kontak Warga Belum Dibaca</span>
-                                                </div>
-                                                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-100 text-blue-700 shrink-0 mt-0.5">{{ $notifUnreadMessagesCount }}</span>
-                                            </a>
-                                        @endif
+                            @if($notifUnverifiedCitizensCount > 0)
+                                <div class="p-2.5 space-y-1" x-show="visibleCount(citizenKeys) > 0">
+                                    <div class="px-2 py-1 flex flex-wrap items-center justify-between gap-2 text-[10px] font-extrabold text-indigo-600 uppercase tracking-wider">
+                                        <span>Validasi Akun Warga (<span x-text="visibleCount(citizenKeys)"></span>)</span>
+                                        <div class="flex items-center gap-2.5 shrink-0 normal-case">
+                                            <button
+                                                type="button"
+                                                @click.stop="markCategoryRead(citizenKeys)"
+                                                class="text-[10px] font-bold text-slate-500 hover:text-blue-600 hover:underline cursor-pointer"
+                                                title="Baca semua notifikasi validasi akun"
+                                            >
+                                                Baca semua
+                                            </button>
+                                            <a href="{{ route('admin.citizens', ['status' => 'perlu_validasi']) }}" class="text-blue-600 hover:underline font-bold">Lihat Semua</a>
+                                        </div>
                                     </div>
-                                @endif
+                                    @foreach($notifUnverifiedCitizens as $nCitizen)
+                                        @php
+                                            $citizenStatus = $nCitizen->masyarakat?->status_verifikasi ?? 'perlu_validasi';
+                                            $citizenStatusLabel = $citizenStatus === 'perlu_perbaikan' ? 'Perlu Perbaikan' : 'Perlu Validasi';
+                                        @endphp
+                                        <div x-show="!isRead(@js($nCitizen->notif_key))" class="flex items-start gap-2 px-2.5 py-2.5 rounded-xl hover:bg-indigo-50/60 transition-colors group">
+                                            <a href="{{ route('admin.citizens', ['status' => $citizenStatus, 'search' => $nCitizen->nama ?: $nCitizen->name]) }}" @click="markRead(@js($nCitizen->notif_key))" class="flex items-start gap-2.5 min-w-0 flex-1">
+                                                <span class="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs shrink-0 mt-0.5">
+                                                    <i class="fa-solid fa-user-check"></i>
+                                                </span>
+                                                <div class="min-w-0 flex-1 space-y-0.5">
+                                                    <div class="text-xs font-bold text-slate-800 break-words leading-snug">{{ $nCitizen->nama ?: $nCitizen->name }}</div>
+                                                    <div class="text-[11px] text-slate-500 break-words leading-relaxed">
+                                                        {{ $citizenStatusLabel }}
+                                                        @if($nCitizen->masyarakat?->nik)
+                                                            &bull; NIK {{ $nCitizen->masyarakat->nik }}
+                                                        @endif
+                                                    </div>
+                                                    <div class="text-[10px] text-slate-400 font-medium pt-0.5">
+                                                        <i class="fa-regular fa-clock mr-1"></i>{{ $nCitizen->created_at?->diffForHumans(short: true) }}
+                                                    </div>
+                                                </div>
+                                            </a>
+                                        </div>
+                                    @endforeach
+                                </div>
                             @endif
                         </div>
 
@@ -1001,5 +1228,25 @@
     </script>
     {{-- Global Restriction: Input Angka Saja untuk NIK & Nomor Telepon --}}
     @include('partials.numeric-input-filter')
+    {{-- Native Browser Notification (Tanpa API & Service Worker) --}}
+    @include('partials.browser-notification')
+    @if(($notifTotalCount ?? 0) > 0)
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                if (!window.mallusetasiBrowserNotif || !window.mallusetasiBrowserNotif.isActive()) return;
+                const signature = @json(md5(implode('|', $allUnreadNotifKeys ?? [])));
+                const lastSig = sessionStorage.getItem('mallusetasi_admin_notif_sig');
+                if (lastSig !== signature) {
+                    sessionStorage.setItem('mallusetasi_admin_notif_sig', signature);
+                    window.mallusetasiBrowserNotif.send(
+                        'Notifikasi Admin Kecamatan Mallusetasi',
+                        'Ada {{ $notifTotalCount }} notifikasi baru (Surat, Edit Surat, Validasi Akun, atau Pengaduan).',
+                        @json(route('admin.dashboard')),
+                        'mallusetasi-admin-queue'
+                    );
+                }
+            });
+        </script>
+    @endif
 </body>
 </html>

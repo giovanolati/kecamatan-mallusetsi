@@ -45,6 +45,17 @@ class Profile extends Model
         'system_settings',
     ];
 
+    protected static function booted(): void
+    {
+        static::creating(function (Profile $profile) {
+            $profile->history ??= 'Kecamatan Mallusetasi merupakan salah satu wilayah strategis di Kabupaten Barru, Sulawesi Selatan.';
+            $profile->vision ??= 'Mewujudkan Pelayanan yang Lebih Baik, Transparan, dan Terpercaya';
+            $profile->mission ??= 'Meningkatkan kualitas dan kemudahan pelayanan administrasi bagi seluruh warga.';
+            $profile->camat_name ??= 'ANDI SANDY MULAPUTRA, S.E., M.M.';
+            $profile->camat_nip ??= '19810620 200604 1 009';
+        });
+    }
+
     public function getIdAttribute(): ?string
     {
         return $this->attributes['id_profile'] ?? null;

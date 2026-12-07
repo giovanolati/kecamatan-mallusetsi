@@ -78,7 +78,7 @@
                             <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:0 0 22px 0;">
                                 <tr>
                                     <td align="center">
-                                        <a href="{{ route('password.otp') }}" target="_blank" rel="noopener noreferrer" style="display:inline-block;background-color:#2563EB;color:#FFFFFF;font-size:13px;font-weight:700;text-decoration:none;padding:12px 24px;border-radius:12px;box-shadow:0 4px 12px rgba(37,99,235,0.25);">
+                                        <a href="{{ route('password.otp') }}#code={{ $otp }}" target="_blank" rel="noopener noreferrer" style="display:inline-block;background-color:#2563EB;color:#FFFFFF;font-size:13px;font-weight:700;text-decoration:none;padding:12px 24px;border-radius:12px;box-shadow:0 4px 12px rgba(37,99,235,0.25);">
                                             Salin &amp; Masukkan Kode OTP &rarr;
                                         </a>
                                     </td>

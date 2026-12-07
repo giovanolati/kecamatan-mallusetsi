@@ -119,6 +119,20 @@
                 submitting: false,
                 init() {
                     this.$nextTick(() => {
+                        const hashMatch = (window.location.hash || '').match(/code=(\d{6})/);
+                        const queryCode = new URLSearchParams(window.location.search).get('code');
+                        const incomingCode = (hashMatch && hashMatch[1]) || (queryCode && /^\d{6}$/.test(queryCode) ? queryCode : '');
+                        if (incomingCode) {
+                            this.digits = incomingCode.split('');
+                            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                                navigator.clipboard.writeText(incomingCode).catch(() => {});
+                            }
+                            try {
+                                window.history.replaceState({}, '', window.location.pathname + window.location.search);
+                            } catch (e) {}
+                            this.focusIndex(5);
+                            return;
+                        }
                         this.focusIndex(0);
                     });
                 },

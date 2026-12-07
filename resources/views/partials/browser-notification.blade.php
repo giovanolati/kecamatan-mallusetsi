@@ -300,15 +300,23 @@
                 return;
             }
 
-            // 1. Cek perubahan validasi akun atau catatan admin
+            // 1. Cek perubahan validasi akun atau catatan yang dilakukan oleh ADMIN
             const verificationChanged = prevSnap.verification && prevSnap.verification !== currentSnap.verification;
             const verificationNoteChanged = prevSnap.verificationNote !== undefined
                 && currentSnap.verificationNote
                 && prevSnap.verificationNote !== currentSnap.verificationNote;
 
-            if (verificationChanged || verificationNoteChanged) {
+            const isAdminVerificationAction =
+                (verificationChanged && (
+                    currentSnap.verification === 'terverifikasi'
+                    || currentSnap.verification === 'perlu_perbaikan'
+                    || (prevSnap.verification === 'terverifikasi' && currentSnap.verification === 'perlu_validasi')
+                ))
+                || (verificationNoteChanged && currentSnap.verification === 'perlu_perbaikan');
+
+            if (isAdminVerificationAction) {
                 let vTitle = 'Pembaruan Status Validasi Akun';
-                let vBody = 'Status validasi akun Anda diperbarui menjadi: ' + currentSnap.verification.replace(/_/g, ' ');
+                let vBody = 'Status validasi akun Anda diperbarui oleh admin menjadi: ' + currentSnap.verification.replace(/_/g, ' ');
                 if (currentSnap.verification === 'terverifikasi') {
                     vTitle = 'Akun Anda Terverifikasi';
                     vBody = 'Selamat! Akun kependudukan Anda telah diverifikasi resmi oleh Admin Kecamatan Mallusetasi.';
@@ -317,23 +325,25 @@
                     vBody = data.verification?.note
                         ? 'Catatan admin: ' + data.verification.note
                         : 'Admin meminta perbaikan data akun Anda. Silakan periksa halaman profil.';
-                } else if (verificationNoteChanged && data.verification?.note) {
-                    vTitle = 'Catatan Validasi Akun';
-                    vBody = 'Catatan admin: ' + data.verification.note;
+                } else if (prevSnap.verification === 'terverifikasi' && currentSnap.verification === 'perlu_validasi') {
+                    vTitle = 'Status Verifikasi Akun Diperbarui';
+                    vBody = 'Admin mengembalikan status verifikasi akun Anda menjadi Perlu Validasi.';
                 }
                 const vKey = 'verify-' + USER_ID + '-' + currentSnap.verification + '-' + (data.verification?.updated_at || Date.now());
                 pushFeedItem('account', vTitle, vBody, PROFILE_URL, vKey);
                 window.mallusetasiBrowserNotif.send(vTitle, vBody, PROFILE_URL, vKey);
             }
 
-            // 2. Cek perubahan status surat atau catatan admin oleh admin
+            // 2. Cek perubahan status surat atau catatan yang dilakukan oleh ADMIN
+            const ADMIN_LETTER_STATUSES = ['processing', 'diproses', 'completed', 'selesai', 'approved', 'rejected', 'ditolak', 'revision'];
             (data.letters || []).forEach((l) => {
                 const prevEntry = prevSnap.letters ? prevSnap.letters[l.id] : undefined;
                 const prevStatus = typeof prevEntry === 'object' && prevEntry !== null ? prevEntry.status : prevEntry;
                 const prevNote = typeof prevEntry === 'object' && prevEntry !== null ? (prevEntry.note || '') : '';
                 const curNote = l.admin_note || '';
-                const statusChanged = prevStatus !== undefined && prevStatus !== l.status;
-                const noteChanged = prevEntry !== undefined && curNote && prevNote !== curNote;
+                const isAdminStatus = ADMIN_LETTER_STATUSES.includes(l.status);
+                const statusChanged = prevStatus !== undefined && prevStatus !== l.status && isAdminStatus;
+                const noteChanged = prevEntry !== undefined && curNote && prevNote !== curNote && isAdminStatus;
 
                 if (statusChanged || noteChanged) {
                     const lTitle = statusChanged ? 'Pembaruan Status Surat' : 'Catatan Admin pada Surat';
@@ -346,13 +356,14 @@
                 }
             });
 
-            // 3. Cek perubahan status pengaduan atau tanggapan admin
+            // 3. Cek perubahan status pengaduan atau tanggapan yang dilakukan oleh ADMIN
             (data.complaints || []).forEach((c) => {
                 const prevEntry = prevSnap.complaints ? prevSnap.complaints[c.id] : undefined;
                 const prevStatus = typeof prevEntry === 'object' && prevEntry !== null ? prevEntry.status : prevEntry;
                 const prevNote = typeof prevEntry === 'object' && prevEntry !== null ? (prevEntry.note || '') : '';
                 const curNote = c.admin_note || '';
-                const statusChanged = prevStatus !== undefined && prevStatus !== c.status;
+                const isAdminComplaintStatus = c.status && c.status !== 'unread';
+                const statusChanged = prevStatus !== undefined && prevStatus !== c.status && isAdminComplaintStatus;
                 const noteChanged = prevEntry !== undefined && curNote && prevNote !== curNote;
 
                 if (statusChanged || noteChanged) {

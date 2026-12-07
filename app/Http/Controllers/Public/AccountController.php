@@ -552,7 +552,7 @@ class AccountController extends Controller
                 'service_label' => (string) $l->service_type_label,
                 'status' => (string) $l->status,
                 'status_label' => (string) ($l->status_badge['label'] ?? $l->status),
-                'admin_note' => (string) ($l->revision_notes ?: $l->admin_notes ?: ''),
+                'admin_note' => (string) ($l->admin_notes ?: ($l->status === 'rejected' ? ($l->rejection_reason ?: '') : '')),
                 'url' => route('services.track', ['code' => $l->tracking_code]),
             ])
             ->values();

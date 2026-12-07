@@ -447,6 +447,128 @@
                             <span>Riwayat</span>
                         </a>
 
+                        @if(!auth()->user()->isAdmin())
+                            <!-- Desktop Notification Bell (Warga) -->
+                            <div
+                                class="relative"
+                                x-data="{
+                                    open: false,
+                                    items: [],
+                                    unread: 0,
+                                    active: false,
+                                    perm: 'default',
+                                    sync() {
+                                        if (window.mallusetasiNotifFeed) {
+                                            this.items = window.mallusetasiNotifFeed.getItems();
+                                            this.unread = window.mallusetasiNotifFeed.getUnreadCount();
+                                        }
+                                        if (window.mallusetasiBrowserNotif) {
+                                            this.active = window.mallusetasiBrowserNotif.isActive();
+                                            this.perm = window.mallusetasiBrowserNotif.getPermission();
+                                        }
+                                    },
+                                    async enableNotif() {
+                                        if (window.mallusetasiBrowserNotif) {
+                                            await window.mallusetasiBrowserNotif.requestPermission();
+                                            this.sync();
+                                        }
+                                    },
+                                    markRead(key) {
+                                        if (window.mallusetasiNotifFeed) {
+                                            window.mallusetasiNotifFeed.markRead(key);
+                                            this.sync();
+                                        }
+                                    },
+                                    markAll() {
+                                        if (window.mallusetasiNotifFeed) {
+                                            window.mallusetasiNotifFeed.markAllRead();
+                                            this.sync();
+                                        }
+                                    }
+                                }"
+                                x-init="sync(); window.addEventListener('mallusetasi-feed-updated', () => sync()); window.addEventListener('mallusetasi-notif-updated', () => sync());"
+                                @click.outside="open = false"
+                            >
+                                <button
+                                    type="button"
+                                    @click="open = !open; sync()"
+                                    class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-white flex items-center justify-center relative transition-all cursor-pointer"
+                                    title="Notifikasi Sistem"
+                                >
+                                    <i class="fa-regular fa-bell text-xs text-sky-300"></i>
+                                    <span
+                                        x-show="unread > 0"
+                                        x-cloak
+                                        x-text="unread > 99 ? '99+' : unread"
+                                        class="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-black flex items-center justify-center ring-2 ring-[#030D1B]"
+                                    ></span>
+                                </button>
+
+                                <div
+                                    x-show="open"
+                                    x-cloak
+                                    x-transition
+                                    class="absolute right-0 mt-2.5 w-80 rounded-2xl bg-white border border-slate-200 shadow-2xl z-50 overflow-hidden text-slate-800"
+                                >
+                                    <div class="px-4 py-3 border-b border-slate-100 bg-slate-50 flex items-center justify-between gap-2">
+                                        <div>
+                                            <div class="text-xs font-extrabold text-slate-900">Notifikasi Sistem</div>
+                                            <div class="text-[10px] text-slate-500">Validasi akun, surat &amp; pengaduan</div>
+                                        </div>
+                                        <div class="flex items-center gap-2">
+                                            <button
+                                                type="button"
+                                                x-show="unread > 0"
+                                                @click="markAll()"
+                                                class="text-[10px] font-bold text-blue-600 hover:underline cursor-pointer"
+                                            >
+                                                Baca semua
+                                            </button>
+                                            <span
+                                                class="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                                                :class="active ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'"
+                                                x-text="active ? 'Aktif' : 'Nonaktif'"
+                                            ></span>
+                                        </div>
+                                    </div>
+
+                                    <div x-show="!active" class="px-4 py-2.5 bg-blue-50/70 border-b border-blue-100 flex items-center justify-between gap-2">
+                                        <span class="text-[11px] text-blue-900 font-semibold">Izin notifikasi belum aktif</span>
+                                        <button type="button" @click="enableNotif()" class="px-2.5 py-1 rounded-lg bg-blue-600 text-white text-[10px] font-bold cursor-pointer">
+                                            Aktifkan
+                                        </button>
+                                    </div>
+
+                                    <div class="max-h-72 overflow-y-auto divide-y divide-slate-100">
+                                        <template x-if="items.length === 0">
+                                            <div class="p-5 text-center text-xs text-slate-400">
+                                                Belum ada pembaruan status terbaru.
+                                            </div>
+                                        </template>
+                                        <template x-for="item in items" :key="item.key">
+                                            <a
+                                                :href="item.url || '#'"
+                                                @click="markRead(item.key)"
+                                                class="block px-4 py-3 hover:bg-slate-50 transition-colors"
+                                                :class="!item.read ? 'bg-blue-50/40' : ''"
+                                            >
+                                                <div class="flex items-center justify-between gap-2">
+                                                    <span class="text-xs font-bold text-slate-900 truncate" x-text="item.title"></span>
+                                                    <span class="text-[10px] text-slate-400 shrink-0" x-text="item.time"></span>
+                                                </div>
+                                                <p class="text-[11px] text-slate-600 mt-0.5 line-clamp-2" x-text="item.body"></p>
+                                            </a>
+                                        </template>
+                                    </div>
+
+                                    <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-[11px] font-bold">
+                                        <a href="{{ route('account.notifications') }}" class="text-blue-600 hover:underline">Pengaturan Izin</a>
+                                        <a href="{{ route('account.history') }}" class="text-slate-600 hover:text-blue-600 hover:underline">Riwayat &rarr;</a>
+                                    </div>
+                                </div>
+                            </div>
+                        @endif
+
                         <!-- DROPDOWN MENU AKUN & LOG OUT -->
                         <div class="relative" x-data="{ userMenuOpen: false }">
                             <button 
@@ -782,6 +904,75 @@
                         </span>
                     </div>
                 </div>
+
+                @if(!auth()->user()->isAdmin())
+                    <!-- Card Notifikasi di Mobile Drawer -->
+                    <div
+                        class="rounded-2xl bg-white/[0.06] border border-white/15 p-3 space-y-2.5"
+                        x-data="{
+                            items: [],
+                            unread: 0,
+                            active: false,
+                            sync() {
+                                if (window.mallusetasiNotifFeed) {
+                                    this.items = window.mallusetasiNotifFeed.getItems().slice(0, 3);
+                                    this.unread = window.mallusetasiNotifFeed.getUnreadCount();
+                                }
+                                if (window.mallusetasiBrowserNotif) {
+                                    this.active = window.mallusetasiBrowserNotif.isActive();
+                                }
+                            },
+                            async enableNotif() {
+                                if (window.mallusetasiBrowserNotif) {
+                                    await window.mallusetasiBrowserNotif.requestPermission();
+                                    this.sync();
+                                }
+                            }
+                        }"
+                        x-init="sync(); window.addEventListener('mallusetasi-feed-updated', () => sync()); window.addEventListener('mallusetasi-notif-updated', () => sync());"
+                    >
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <i class="fa-regular fa-bell text-sky-300 text-xs"></i>
+                                <span class="text-[11px] font-extrabold text-white">Notifikasi HP</span>
+                            </div>
+                            <span
+                                class="px-2 py-0.5 rounded-full text-[9px] font-bold"
+                                :class="active ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30' : 'bg-amber-500/20 text-amber-300 border border-amber-400/30'"
+                                x-text="active ? (unread > 0 ? unread + ' Baru' : 'Aktif') : 'Belum Aktif'"
+                            ></span>
+                        </div>
+
+                        <template x-if="!active">
+                            <button
+                                type="button"
+                                @click="enableNotif()"
+                                class="w-full py-1.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold transition-colors cursor-pointer"
+                            >
+                                Aktifkan Izin Notifikasi
+                            </button>
+                        </template>
+
+                        <template x-if="active && items.length === 0">
+                            <p class="text-[10px] text-slate-400 leading-relaxed">
+                                Belum ada pembaruan status validasi akun, surat, atau pengaduan.
+                            </p>
+                        </template>
+
+                        <div class="space-y-1.5" x-show="active && items.length > 0">
+                            <template x-for="item in items" :key="item.key">
+                                <a
+                                    :href="item.url || '#'"
+                                    @click="if(window.mallusetasiNotifFeed) window.mallusetasiNotifFeed.markRead(item.key); mobileMenuOpen = false;"
+                                    class="block rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 p-2 transition-colors"
+                                >
+                                    <div class="text-[11px] font-bold text-sky-200 truncate" x-text="item.title"></div>
+                                    <div class="text-[10px] text-slate-300 line-clamp-2 mt-0.5" x-text="item.body"></div>
+                                </a>
+                            </template>
+                        </div>
+                    </div>
+                @endif
 
                 <div class="grid grid-cols-2 gap-2 text-xs font-semibold">
                     @if(auth()->user()->isAdmin())

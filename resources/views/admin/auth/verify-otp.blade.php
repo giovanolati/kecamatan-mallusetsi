@@ -80,8 +80,18 @@
             </div>
             
             <p class="text-xs text-slate-400 mt-2.5">
-                Kode verifikasi berlaku dalam waktu terbatas.
+                Kode verifikasi berlaku dalam waktu terbatas. Anda dapat mengetik manual atau menempel (paste) 6 digit kode.
             </p>
+            <div x-show="copiedCode" x-cloak class="mt-2.5 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2 text-xs text-emerald-800">
+                <span x-text="copyNotice"></span>
+                <button
+                    type="button"
+                    @click="copyIncomingCode()"
+                    class="px-2.5 py-1 rounded-lg bg-white border border-emerald-200 hover:bg-emerald-100 text-emerald-700 font-bold text-[11px] shrink-0 cursor-pointer"
+                >
+                    Salin Kode
+                </button>
+            </div>
         </div>
 
         <!-- Tombol Submit: Verifikasi Kode -->
@@ -117,21 +127,31 @@
             return {
                 digits: ['', '', '', '', '', ''],
                 submitting: false,
+                copiedCode: '',
+                copyNotice: '',
+                copyIncomingCode() {
+                    if (!this.copiedCode) return;
+                    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                        navigator.clipboard.writeText(this.copiedCode).then(() => {
+                            this.copyNotice = 'Kode OTP disalin ke clipboard. Silakan tempel (paste) atau ketik manual.';
+                        }).catch(() => {
+                            this.copyNotice = 'Klik tombol Salin Kode untuk menyalin kode OTP ke clipboard.';
+                        });
+                    } else {
+                        this.copyNotice = 'Silakan masukkan atau tempel kode OTP pada kotak di atas.';
+                    }
+                },
                 init() {
                     this.$nextTick(() => {
                         const hashMatch = (window.location.hash || '').match(/code=(\d{6})/);
                         const queryCode = new URLSearchParams(window.location.search).get('code');
                         const incomingCode = (hashMatch && hashMatch[1]) || (queryCode && /^\d{6}$/.test(queryCode) ? queryCode : '');
                         if (incomingCode) {
-                            this.digits = incomingCode.split('');
-                            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-                                navigator.clipboard.writeText(incomingCode).catch(() => {});
-                            }
+                            this.copiedCode = incomingCode;
+                            this.copyIncomingCode();
                             try {
                                 window.history.replaceState({}, '', window.location.pathname + window.location.search);
                             } catch (e) {}
-                            this.focusIndex(5);
-                            return;
                         }
                         this.focusIndex(0);
                     });

@@ -508,5 +508,78 @@ class AccountController extends Controller
 
         return view('public.account.history', compact('user', 'letters', 'complaints'));
     }
+
+    /**
+     * Cek status terbaru validasi akun, surat, dan pengaduan dari database untuk notifikasi browser.
+     */
+    public function checkNotificationStatuses(): JsonResponse
+    {
+        $user = auth()->user();
+        if (! $user) {
+            return response()->json(['authenticated' => false], 401);
+        }
+
+        $userId = $user->id_user ?? ($user->id ?? null);
+        $userNik = $user->masyarakat?->nik ?? ($user->nik ?? null);
+        $userPhone = $user->no_wa ?? null;
+
+        $masyarakat = $user->masyarakat;
+        $verification = [
+            'status' => $masyarakat?->status_verifikasi ?? 'perlu_validasi',
+            'note' => $masyarakat?->catatan_verifikasi,
+            'updated_at' => $masyarakat?->updated_at?->timestamp ?? 0,
+        ];
+
+        $letters = \App\Models\LetterRequest::query()
+            ->where(function ($q) use ($userId, $userNik) {
+                if ($userId) {
+                    $q->where('user_id', $userId);
+                }
+                if ($userNik) {
+                    $q->orWhere('nik', $userNik);
+                }
+            })
+            ->latest('updated_at')
+            ->take(15)
+            ->get()
+            ->map(fn ($l) => [
+                'id' => (string) $l->id,
+                'tracking_code' => (string) $l->tracking_code,
+                'service_label' => (string) $l->service_type_label,
+                'status' => (string) $l->status,
+                'status_label' => (string) ($l->status_badge['label'] ?? $l->status),
+                'url' => route('services.track', ['code' => $l->tracking_code]),
+            ])
+            ->values();
+
+        $complaints = \App\Models\Complaint::query()
+            ->where(function ($q) use ($userId, $userPhone) {
+                if ($userId) {
+                    $q->where('user_id', $userId);
+                }
+                if ($userPhone) {
+                    $q->orWhere('phone', $userPhone);
+                }
+            })
+            ->latest('updated_at')
+            ->take(15)
+            ->get()
+            ->map(fn ($c) => [
+                'id' => (string) $c->id,
+                'ticket_number' => (string) $c->ticket_number,
+                'category' => (string) ($c->category ?: 'Pengaduan Masyarakat'),
+                'status' => (string) $c->status,
+                'status_label' => (string) ($c->status_badge['label'] ?? $c->status),
+                'url' => route('account.history', ['type' => 'complaints']),
+            ])
+            ->values();
+
+        return response()->json([
+            'authenticated' => true,
+            'verification' => $verification,
+            'letters' => $letters,
+            'complaints' => $complaints,
+        ]);
+    }
 }
 

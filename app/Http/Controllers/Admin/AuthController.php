@@ -159,6 +159,7 @@ class AuthController extends Controller
             'password' => 'required|string|min:8|confirmed',
             'foto_ktp' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
         ], [
+            'nama.required' => 'Nama lengkap wajib diisi.',
             'alamat_email.required' => 'Alamat email wajib diisi.',
             'alamat_email.email' => 'Format email tidak valid.',
             'alamat_email.unique' => 'Alamat email ini sudah terdaftar. Silakan login atau gunakan email lain.',
@@ -186,9 +187,22 @@ class AuthController extends Controller
             $fotoKtpPath = $request->file('foto_ktp')->store('masyarakat/ktp', 'public');
         }
 
+        $generatedUsername = trim((string) ($validated['username'] ?? ''));
+        if ($generatedUsername === '') {
+            $base = Str::slug($validated['nama'], '_');
+            if ($base === '') {
+                $base = 'warga';
+            }
+            $base = Str::limit($base, 20, '');
+            do {
+                $candidate = $base . '_' . random_int(100, 9999);
+            } while (User::where('name', $candidate)->exists());
+            $generatedUsername = $candidate;
+        }
+
         $user = User::create([
             'nama' => $validated['nama'],
-            'name' => !empty($validated['username']) ? $validated['username'] : $validated['nama'],
+            'name' => $generatedUsername,
             'alamat_email' => $validated['alamat_email'],
             'email' => $validated['alamat_email'],
             'password' => Hash::make($validated['password']),

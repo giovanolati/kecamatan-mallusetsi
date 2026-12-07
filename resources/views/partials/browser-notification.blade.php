@@ -110,3 +110,139 @@
     });
 })();
 </script>
+
+@if(auth()->check() && !auth()->user()->isAdmin())
+<script>
+(function () {
+    const USER_ID = @json((string) (auth()->user()->id_user ?? auth()->id()));
+    const SNAP_KEY = 'mallusetasi_notif_snap_' + USER_ID;
+    const CHECK_URL = @json(route('account.notifications.status-check'));
+    const PROFILE_URL = @json(route('account.profile'));
+    let isChecking = false;
+
+    async function checkDatabaseStatusChanges() {
+        if (isChecking) return;
+        if (!window.mallusetasiBrowserNotif || !window.mallusetasiBrowserNotif.isActive()) {
+            return;
+        }
+
+        isChecking = true;
+        try {
+            const res = await fetch(CHECK_URL, {
+                method: 'GET',
+                credentials: 'same-origin',
+                headers: { 'Accept': 'application/json' }
+            });
+            if (!res.ok) return;
+            const data = await res.json();
+            if (!data || !data.authenticated) return;
+
+            const currentSnap = {
+                verification: data.verification?.status || 'perlu_validasi',
+                letters: {},
+                complaints: {},
+            };
+            (data.letters || []).forEach((l) => {
+                currentSnap.letters[l.id] = l.status;
+            });
+            (data.complaints || []).forEach((c) => {
+                currentSnap.complaints[c.id] = c.status;
+            });
+
+            const rawPrev = localStorage.getItem(SNAP_KEY);
+            if (!rawPrev) {
+                localStorage.setItem(SNAP_KEY, JSON.stringify(currentSnap));
+                return;
+            }
+
+            let prevSnap = null;
+            try {
+                prevSnap = JSON.parse(rawPrev);
+            } catch (e) {
+                prevSnap = null;
+            }
+
+            if (!prevSnap) {
+                localStorage.setItem(SNAP_KEY, JSON.stringify(currentSnap));
+                return;
+            }
+
+            // 1. Cek perubahan validasi akun oleh admin
+            if (prevSnap.verification && prevSnap.verification !== currentSnap.verification) {
+                if (currentSnap.verification === 'terverifikasi') {
+                    window.mallusetasiBrowserNotif.send(
+                        'Akun Anda Terverifikasi',
+                        'Selamat! Akun kependudukan Anda telah diverifikasi resmi oleh Admin Kecamatan Mallusetasi.',
+                        PROFILE_URL,
+                        'mallusetasi-verify-' + USER_ID
+                    );
+                } else if (currentSnap.verification === 'perlu_perbaikan') {
+                    const noteText = data.verification?.note
+                        ? 'Catatan admin: ' + data.verification.note
+                        : 'Admin meminta perbaikan data akun Anda. Silakan periksa halaman profil.';
+                    window.mallusetasiBrowserNotif.send(
+                        'Akun Perlu Perbaikan Data',
+                        noteText,
+                        PROFILE_URL,
+                        'mallusetasi-verify-' + USER_ID
+                    );
+                } else {
+                    window.mallusetasiBrowserNotif.send(
+                        'Pembaruan Status Validasi Akun',
+                        'Status validasi akun Anda diperbarui menjadi: ' + currentSnap.verification.replace(/_/g, ' '),
+                        PROFILE_URL,
+                        'mallusetasi-verify-' + USER_ID
+                    );
+                }
+            }
+
+            // 2. Cek perubahan status surat oleh admin
+            (data.letters || []).forEach((l) => {
+                const prevStatus = prevSnap.letters ? prevSnap.letters[l.id] : undefined;
+                if (prevStatus !== undefined && prevStatus !== l.status) {
+                    window.mallusetasiBrowserNotif.send(
+                        'Pembaruan Status Surat',
+                        'Permohonan ' + l.service_label + ' (' + l.tracking_code + ') kini berstatus: ' + l.status_label + '.',
+                        l.url,
+                        'mallusetasi-letter-' + l.id + '-' + l.status
+                    );
+                }
+            });
+
+            // 3. Cek perubahan status pengaduan oleh admin
+            (data.complaints || []).forEach((c) => {
+                const prevStatus = prevSnap.complaints ? prevSnap.complaints[c.id] : undefined;
+                if (prevStatus !== undefined && prevStatus !== c.status) {
+                    window.mallusetasiBrowserNotif.send(
+                        'Pembaruan Status Pengaduan',
+                        'Pengaduan ' + c.ticket_number + ' (' + c.category + ') kini berstatus: ' + c.status_label + '.',
+                        c.url,
+                        'mallusetasi-complaint-' + c.id + '-' + c.status
+                    );
+                }
+            });
+
+            localStorage.setItem(SNAP_KEY, JSON.stringify(currentSnap));
+        } catch (e) {
+        } finally {
+            isChecking = false;
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        checkDatabaseStatusChanges();
+        setInterval(checkDatabaseStatusChanges, 15000);
+    });
+
+    document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') {
+            checkDatabaseStatusChanges();
+        }
+    });
+
+    window.addEventListener('mallusetasi-notif-updated', function () {
+        checkDatabaseStatusChanges();
+    });
+})();
+</script>
+@endif

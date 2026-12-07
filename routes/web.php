@@ -129,6 +129,7 @@ Route::prefix('akun')->name('account.')->middleware(['jwt.auth', 'prevent.admin.
     Route::get('/identitas', [AccountController::class, 'identity'])->name('identity');
     Route::get('/kata-sandi', [AccountController::class, 'password'])->name('password');
     Route::get('/notifikasi', [AccountController::class, 'notifications'])->name('notifications');
+    Route::get('/notifikasi/status-check', [AccountController::class, 'checkNotificationStatuses'])->name('notifications.status-check');
     Route::get('/privasi', [AccountController::class, 'privacy'])->name('privacy');
     Route::post('/privasi/2fa/enable', [AccountController::class, 'enableTwoFactor'])->middleware('throttle:10,1')->name('privacy.2fa.enable');
     Route::post('/privasi/2fa/disable', [AccountController::class, 'disableTwoFactor'])->middleware('throttle:10,1')->name('privacy.2fa.disable');

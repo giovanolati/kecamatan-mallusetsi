@@ -38,7 +38,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
                 <label for="nama" class="block text-xs font-semibold text-slate-800 mb-1.5">
-                    Nama Lengkap
+                    Nama Lengkap <span class="text-rose-500">*</span>
                 </label>
                 <input 
                     type="text" 
@@ -52,14 +52,14 @@
             </div>
             <div>
                 <label for="username" class="block text-xs font-semibold text-slate-800 mb-1.5">
-                    Username
+                    Username <span class="text-[11px] font-normal text-slate-400">(Opsional)</span>
                 </label>
                 <input 
                     type="text" 
                     name="username" 
                     id="username" 
                     value="{{ old('username') }}"
-                    placeholder="Buat username" 
+                    placeholder="Otomatis jika dikosongkan" 
                     class="w-full px-4 py-3 text-sm text-slate-800 bg-white border border-blue-200 rounded-xl focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100 transition-all placeholder:text-slate-400 @error('username') border-rose-400 @enderror"
                 >
             </div>
@@ -69,7 +69,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
                 <label for="alamat_email" class="block text-xs font-semibold text-slate-800 mb-1.5">
-                    Email
+                    Email <span class="text-rose-500">*</span>
                 </label>
                 <input 
                     type="email" 
@@ -83,7 +83,7 @@
             </div>
             <div>
                 <label for="no_wa" class="block text-xs font-semibold text-slate-800 mb-1.5">
-                    Nomor HP
+                    Nomor HP <span class="text-rose-500">*</span>
                 </label>
                 <input 
                     type="text" 
@@ -162,7 +162,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" x-data="{ showPass1: false, showPass2: false }">
             <div>
                 <label for="password" class="block text-xs font-semibold text-slate-800 mb-1.5">
-                    Kata Sandi
+                    Kata Sandi <span class="text-rose-500">*</span>
                 </label>
                 <div class="relative">
                     <input 
@@ -185,7 +185,7 @@
             </div>
             <div>
                 <label for="password_confirmation" class="block text-xs font-semibold text-slate-800 mb-1.5">
-                    Konfirmasi Kata Sandi
+                    Konfirmasi Kata Sandi <span class="text-rose-500">*</span>
                 </label>
                 <div class="relative">
                     <input 

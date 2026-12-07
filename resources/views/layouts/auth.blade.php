@@ -81,6 +81,10 @@
                 opacity: 1 !important;
             }
         }
+        input[type="password"]::-ms-reveal,
+        input[type="password"]::-ms-clear {
+            display: none !important;
+        }
     </style>
 </head>
 <body class="bg-white text-slate-800 antialiased min-h-screen flex w-full max-w-full overflow-x-hidden relative">

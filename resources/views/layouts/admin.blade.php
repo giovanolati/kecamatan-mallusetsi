@@ -167,6 +167,10 @@
             background: transparent !important;
         }
         @endif
+        input[type="password"]::-ms-reveal,
+        input[type="password"]::-ms-clear {
+            display: none !important;
+        }
     </style>
 </head>
 <body class="bg-[#F8FAFC] text-slate-800 antialiased min-h-screen flex" x-data="{ sidebarOpen: false, sidebarCollapsed: false, profileDropdown: false }">

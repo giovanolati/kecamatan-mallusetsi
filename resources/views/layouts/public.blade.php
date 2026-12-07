@@ -212,6 +212,10 @@
             background: transparent !important;
         }
         @endif
+        input[type="password"]::-ms-reveal,
+        input[type="password"]::-ms-clear {
+            display: none !important;
+        }
     </style>
     @stack('styles')
     @yield('styles')

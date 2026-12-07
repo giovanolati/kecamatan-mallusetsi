@@ -45,41 +45,16 @@
     <form 
         action="{{ route('password.otp.verify') }}" 
         method="POST" 
+        x-ref="otpForm"
         data-aos="fade-up"
         data-aos-duration="700"
         data-aos-delay="150"
-        x-data="{
-            digits: ['', '', '', '', '', ''],
-            handleInput(index, event) {
-                const val = event.target.value;
-                if (val.length > 1) {
-                    this.digits[index] = val.slice(-1);
-                }
-                if (val && index < 5) {
-                    this.$refs['otp' + (index + 1)].focus();
-                }
-            },
-            handleKeydown(index, event) {
-                if (event.key === 'Backspace' && !this.digits[index] && index > 0) {
-                    this.$refs['otp' + (index - 1)].focus();
-                }
-            },
-            handlePaste(event) {
-                event.preventDefault();
-                const pasteData = (event.clipboardData || window.clipboardData).getData('text').trim();
-                if (/^\d{6}$/.test(pasteData)) {
-                    for (let i = 0; i < 6; i++) {
-                        this.digits[i] = pasteData[i];
-                    }
-                    this.$refs.otp5.focus();
-                }
-            }
-        }"
+        x-data="otpVerificationForm()"
         class="space-y-6"
     >
         @csrf
         <input type="hidden" name="identity" value="{{ session('reset_identity', $identity ?? request('identity')) }}">
-        <input type="hidden" name="otp" :value="digits.join('')">
+        <input type="hidden" name="otp" x-ref="otpHidden" :value="digits.join('')">
 
         <div>
             <label class="block text-xs font-semibold text-slate-800 mb-3">
@@ -92,12 +67,14 @@
                     <input 
                         type="text" 
                         inputmode="numeric"
-                        maxlength="1"
-                        :x-ref="'otp' + index"
+                        autocomplete="one-time-code"
+                        maxlength="6"
+                        :data-index="index"
                         x-model="digits[index]"
                         @input="handleInput(index, $event)"
                         @keydown="handleKeydown(index, $event)"
-                        class="w-full h-14 sm:h-16 text-center text-2xl font-bold text-slate-800 bg-white border border-blue-200 rounded-2xl focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100 transition-all shadow-xs"
+                        @focus="$event.target.select()"
+                        class="otp-digit w-full h-14 sm:h-16 text-center text-2xl font-bold text-slate-800 bg-white border border-blue-200 rounded-2xl focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100 transition-all shadow-xs"
                     >
                 </template>
             </div>
@@ -134,5 +111,92 @@
             </a>
         </div>
     </div>
+
+    <script>
+        function otpVerificationForm() {
+            return {
+                digits: ['', '', '', '', '', ''],
+                submitting: false,
+                init() {
+                    this.$nextTick(() => {
+                        this.focusIndex(0);
+                    });
+                },
+                focusIndex(idx) {
+                    const formEl = this.$refs.otpForm || this.$el;
+                    const el = formEl ? formEl.querySelector('.otp-digit[data-index="' + idx + '"]') : null;
+                    if (el) {
+                        el.focus();
+                        if (typeof el.select === 'function') {
+                            el.select();
+                        }
+                    }
+                },
+                tryAutoSubmit() {
+                    const code = this.digits.join('');
+                    if (/^\d{6}$/.test(code) && !this.submitting) {
+                        this.submitting = true;
+                        if (this.$refs.otpHidden) {
+                            this.$refs.otpHidden.value = code;
+                        }
+                        this.$nextTick(() => {
+                            setTimeout(() => {
+                                this.$refs.otpForm.submit();
+                            }, 80);
+                        });
+                    }
+                },
+                handleInput(index, event) {
+                    const raw = event.target.value || '';
+                    const clean = raw.replace(/\D/g, '');
+                    if (!clean) {
+                        this.digits[index] = '';
+                        event.target.value = '';
+                        return;
+                    }
+                    if (clean.length > 1) {
+                        for (let i = 0; i < clean.length && (index + i) < 6; i++) {
+                            this.digits[index + i] = clean[i];
+                        }
+                        event.target.value = this.digits[index];
+                        const nextIdx = Math.min(index + clean.length, 5);
+                        this.$nextTick(() => this.focusIndex(nextIdx));
+                    } else {
+                        this.digits[index] = clean;
+                        event.target.value = clean;
+                        if (index < 5) {
+                            this.$nextTick(() => this.focusIndex(index + 1));
+                        }
+                    }
+                    this.tryAutoSubmit();
+                },
+                handleKeydown(index, event) {
+                    if (event.key === 'Backspace') {
+                        if (!this.digits[index] && index > 0) {
+                            this.digits[index - 1] = '';
+                            this.focusIndex(index - 1);
+                            event.preventDefault();
+                        }
+                    } else if (event.key === 'ArrowLeft' && index > 0) {
+                        this.focusIndex(index - 1);
+                        event.preventDefault();
+                    } else if (event.key === 'ArrowRight' && index < 5) {
+                        this.focusIndex(index + 1);
+                        event.preventDefault();
+                    }
+                },
+                handlePaste(event) {
+                    event.preventDefault();
+                    const pasteData = ((event.clipboardData || window.clipboardData).getData('text') || '').replace(/\D/g, '');
+                    if (!pasteData) return;
+                    for (let i = 0; i < 6 && i < pasteData.length; i++) {
+                        this.digits[i] = pasteData[i];
+                    }
+                    this.focusIndex(Math.min(pasteData.length, 6) - 1);
+                    this.tryAutoSubmit();
+                }
+            };
+        }
+    </script>
 @endsection
 

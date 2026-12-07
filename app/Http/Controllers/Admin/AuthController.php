@@ -65,12 +65,29 @@ class AuthController extends Controller
         $password = $request->input('password');
         $remember = $request->boolean('remember');
 
-        // Cari pengguna berdasarkan email, nama/username, nomor WhatsApp, atau NIK kependudukan
+        // Cari pengguna berdasarkan email, nama/username, nomor WhatsApp (beserta varian 08/62/+62), atau NIK kependudukan
+        $phoneVariants = [];
+        if (preg_match('/^\+?[0-9\s\-\(\)]+$/', $identity)) {
+            $digits = preg_replace('/[^0-9]/', '', $identity) ?? '';
+            if (strlen($digits) >= 9) {
+                $withoutPrefix = str_starts_with($digits, '62')
+                    ? substr($digits, 2)
+                    : (str_starts_with($digits, '0') ? substr($digits, 1) : $digits);
+                $phoneVariants = array_values(array_unique([
+                    $identity,
+                    $digits,
+                    '0' . $withoutPrefix,
+                    '62' . $withoutPrefix,
+                    '+62' . $withoutPrefix,
+                ]));
+            }
+        }
+
         $user = User::where('email', $identity)
             ->orWhere('alamat_email', $identity)
             ->orWhere('name', $identity)
             ->orWhere('nama', $identity)
-            ->orWhere('no_wa', $identity)
+            ->when(! empty($phoneVariants), fn ($q) => $q->orWhereIn('no_wa', $phoneVariants), fn ($q) => $q->orWhere('no_wa', $identity))
             ->orWhereHas('masyarakat', function ($q) use ($identity) {
                 $q->where('nik', $identity);
             })
@@ -148,11 +165,25 @@ class AuthController extends Controller
      */
     public function register(Request $request): RedirectResponse|JsonResponse
     {
+        $rawPhone = preg_replace('/[^0-9]/', '', (string) $request->input('no_wa', '')) ?? '';
+        if (str_starts_with($rawPhone, '62')) {
+            $rawPhone = '0' . substr($rawPhone, 2);
+        } elseif (str_starts_with($rawPhone, '8')) {
+            $rawPhone = '0' . $rawPhone;
+        }
+
+        $request->merge([
+            'nama' => trim((string) $request->input('nama', '')),
+            'username' => trim((string) $request->input('username', '')),
+            'alamat_email' => strtolower(trim((string) $request->input('alamat_email', ''))),
+            'no_wa' => $rawPhone,
+        ]);
+
         $validated = $request->validate([
             'nama' => 'required|string|max:150',
-            'username' => 'nullable|string|max:100',
-            'alamat_email' => 'required|email|max:100|unique:users,email',
-            'no_wa' => 'required|string|max:20',
+            'username' => ['nullable', 'string', 'min:3', 'max:50', 'regex:/^[a-zA-Z0-9._-]+$/', 'unique:users,name'],
+            'alamat_email' => 'required|email|max:100|unique:users,email|unique:users,alamat_email',
+            'no_wa' => ['required', 'string', 'regex:/^[0-9]{10,15}$/', 'unique:users,no_wa'],
             'nik' => 'required|numeric|digits:16|unique:masyarakat,nik',
             'desa_kelurahan' => 'required|string|max:100',
             'alamat' => 'required|string|max:500',
@@ -160,6 +191,9 @@ class AuthController extends Controller
             'foto_ktp' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
         ], [
             'nama.required' => 'Nama lengkap wajib diisi.',
+            'username.min' => 'Username minimal 3 karakter.',
+            'username.regex' => 'Username hanya boleh berisi huruf, angka, titik (.), strip (-), atau underscore (_).',
+            'username.unique' => 'Username ini sudah digunakan. Silakan pilih username lain.',
             'alamat_email.required' => 'Alamat email wajib diisi.',
             'alamat_email.email' => 'Format email tidak valid.',
             'alamat_email.unique' => 'Alamat email ini sudah terdaftar. Silakan login atau gunakan email lain.',
@@ -168,6 +202,8 @@ class AuthController extends Controller
             'nik.unique' => 'NIK ini sudah terdaftar dalam direktori kependudukan Kecamatan Mallusetasi.',
             'desa_kelurahan.required' => 'Pilih Desa atau Kelurahan domisili Anda.',
             'no_wa.required' => 'Nomor HP / WhatsApp aktif wajib diisi.',
+            'no_wa.regex' => 'Nomor HP harus terdiri dari 10 sampai 15 digit angka.',
+            'no_wa.unique' => 'Nomor HP / WhatsApp ini sudah terdaftar pada akun lain.',
             'alamat.required' => 'Alamat domisili sesuai KTP wajib diisi.',
             'password.required' => 'Kata sandi wajib diisi.',
             'password.min' => 'Kata sandi minimal 8 karakter.',
@@ -175,6 +211,20 @@ class AuthController extends Controller
             'foto_ktp.image' => 'Berkas foto KTP harus berupa gambar.',
             'foto_ktp.max' => 'Ukuran foto KTP maksimal 5MB.',
         ]);
+
+        // Cek varian nomor HP (628... / +628...) jika sudah terdaftar
+        $withoutZero = str_starts_with($validated['no_wa'], '0') ? substr($validated['no_wa'], 1) : $validated['no_wa'];
+        $phoneExists = User::whereIn('no_wa', [
+            $validated['no_wa'],
+            '0' . $withoutZero,
+            '62' . $withoutZero,
+            '+62' . $withoutZero,
+        ])->exists();
+        if ($phoneExists) {
+            return back()->withInput($request->except(['password', 'password_confirmation']))->withErrors([
+                'no_wa' => 'Nomor HP / WhatsApp ini sudah terdaftar pada akun lain.',
+            ]);
+        }
 
         if (! $request->is('api/*') && ! app(\App\Services\TurnstileService::class)->verify($request)) {
             return back()->withInput($request->except(['password', 'password_confirmation']))->withErrors([

@@ -49,6 +49,9 @@
                     placeholder="Nama sesuai KTP" 
                     class="w-full px-4 py-3 text-sm text-slate-800 bg-white border border-blue-200 rounded-xl focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100 transition-all placeholder:text-slate-400 @error('nama') border-rose-400 @enderror"
                 >
+                @error('nama')
+                    <p class="text-[11px] font-semibold text-rose-600 mt-1">{{ $message }}</p>
+                @enderror
             </div>
             <div>
                 <label for="username" class="block text-xs font-semibold text-slate-800 mb-1.5">
@@ -60,8 +63,12 @@
                     id="username" 
                     value="{{ old('username') }}"
                     placeholder="Otomatis jika dikosongkan" 
+                    oninput="this.value = this.value.replace(/[^a-zA-Z0-9._-]/g, '');"
                     class="w-full px-4 py-3 text-sm text-slate-800 bg-white border border-blue-200 rounded-xl focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100 transition-all placeholder:text-slate-400 @error('username') border-rose-400 @enderror"
                 >
+                @error('username')
+                    <p class="text-[11px] font-semibold text-rose-600 mt-1">{{ $message }}</p>
+                @enderror
             </div>
         </div>
 
@@ -80,6 +87,9 @@
                     placeholder="nama@email.com" 
                     class="w-full px-4 py-3 text-sm text-slate-800 bg-white border border-blue-200 rounded-xl focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100 transition-all placeholder:text-slate-400 @error('alamat_email') border-rose-400 @enderror"
                 >
+                @error('alamat_email')
+                    <p class="text-[11px] font-semibold text-rose-600 mt-1">{{ $message }}</p>
+                @enderror
             </div>
             <div>
                 <label for="no_wa" class="block text-xs font-semibold text-slate-800 mb-1.5">
@@ -88,15 +98,19 @@
                 <input 
                     type="text" 
                     inputmode="numeric"
-                    pattern="[0-9]*"
+                    pattern="[0-9]{10,15}"
+                    maxlength="15"
                     name="no_wa" 
                     id="no_wa" 
                     required 
                     value="{{ old('no_wa') }}"
                     placeholder="08xxxxxxxxxx" 
-                    oninput="this.value = this.value.replace(/[^0-9]/g, '');"
+                    oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 15);"
                     class="w-full px-4 py-3 text-sm text-slate-800 bg-white border border-blue-200 rounded-xl focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100 transition-all placeholder:text-slate-400 @error('no_wa') border-rose-400 @enderror"
                 >
+                @error('no_wa')
+                    <p class="text-[11px] font-semibold text-rose-600 mt-1">{{ $message }}</p>
+                @enderror
             </div>
         </div>
 

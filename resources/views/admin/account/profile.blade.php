@@ -13,11 +13,19 @@
     showNewPass: false,
     showConfirmPass: false,
     fileChosen(event) {
-        let file = event.target.files[0];
+        const input = event.target;
+        const file = input.files && input.files[0];
         if (!file) return;
-        let reader = new FileReader();
-        reader.onload = e => { this.photoPreview = e.target.result; this.deletePhoto = false; };
-        reader.readAsDataURL(file);
+        if (typeof window.openPhotoCropper === 'function') {
+            window.openPhotoCropper(input, (croppedUrl) => {
+                this.photoPreview = croppedUrl;
+                this.deletePhoto = false;
+            }, 1, 'Potong (Crop) Foto Profil Admin');
+        } else {
+            let reader = new FileReader();
+            reader.onload = e => { this.photoPreview = e.target.result; this.deletePhoto = false; };
+            reader.readAsDataURL(file);
+        }
     },
     removePhoto() {
         this.photoPreview = null;
@@ -595,5 +603,7 @@
     </div>
 
 </div>
+
+@include('partials.photo-cropper-modal')
 @endsection
 

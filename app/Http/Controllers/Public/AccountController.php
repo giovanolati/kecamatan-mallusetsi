@@ -162,14 +162,18 @@ class AccountController extends Controller
 
         // 2. Perbarui data User
         $user->nama = $validated['nama'];
-        $user->name = !empty($validated['username']) ? $validated['username'] : $validated['nama'];
+        if (!empty($validated['username'])) {
+            $user->name = trim((string) $validated['username']);
+        }
         $user->email = $validated['email'];
         $user->alamat_email = $validated['email'];
         $user->no_wa = $validated['no_wa'] ?? null;
         $user->pekerjaan = $validated['pekerjaan'] ?? null;
         $user->desa_kelurahan = $validated['desa'] ?? null;
-        $user->rt = $validated['rt'] ?? null;
-        $user->rw = $validated['rw'] ?? null;
+        $rtDigits = preg_replace('/[^0-9]/', '', (string) ($validated['rt'] ?? '')) ?? '';
+        $rwDigits = preg_replace('/[^0-9]/', '', (string) ($validated['rw'] ?? '')) ?? '';
+        $user->rt = $rtDigits !== '' ? str_pad(substr($rtDigits, 0, 3), 3, '0', STR_PAD_LEFT) : null;
+        $user->rw = $rwDigits !== '' ? str_pad(substr($rwDigits, 0, 3), 3, '0', STR_PAD_LEFT) : null;
         $user->alamat = $validated['alamat'] ?? null;
         $user->save();
 

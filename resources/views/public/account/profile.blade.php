@@ -83,8 +83,15 @@
                         deletePhoto: false,
                         existingPhoto: '{{ $user->foto ?? '' }}',
                         previewPhoto(event) {
-                            const file = event.target.files[0];
-                            if (file) {
+                            const input = event.target;
+                            const file = input.files && input.files[0];
+                            if (!file) return;
+                            if (typeof window.openPhotoCropper === 'function') {
+                                window.openPhotoCropper(input, (croppedUrl) => {
+                                    this.photoPreview = croppedUrl;
+                                    this.deletePhoto = false;
+                                }, 1, 'Potong (Crop) Foto Profil Warga');
+                            } else {
                                 this.deletePhoto = false;
                                 const reader = new FileReader();
                                 reader.onload = (e) => {
@@ -337,6 +344,7 @@
                                     value="{{ old('rt', preg_replace('/[^0-9]/', '', (string) $user->rt)) }}" 
                                     placeholder="001" 
                                     oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 3);"
+                                    onblur="var v = this.value.replace(/[^0-9]/g, '').slice(0, 3); this.value = v !== '' ? v.padStart(3, '0') : '';"
                                     class="w-full px-4 py-3 text-sm text-slate-800 bg-white border @error('rt') border-rose-300 ring-2 ring-rose-100 @else border-slate-200 @enderror rounded-xl focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100 transition-all font-mono"
                                 >
                                 @error('rt')
@@ -357,6 +365,7 @@
                                     value="{{ old('rw', preg_replace('/[^0-9]/', '', (string) $user->rw)) }}" 
                                     placeholder="001" 
                                     oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 3);"
+                                    onblur="var v = this.value.replace(/[^0-9]/g, '').slice(0, 3); this.value = v !== '' ? v.padStart(3, '0') : '';"
                                     class="w-full px-4 py-3 text-sm text-slate-800 bg-white border @error('rw') border-rose-300 ring-2 ring-rose-100 @else border-slate-200 @enderror rounded-xl focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100 transition-all font-mono"
                                 >
                                 @error('rw')
@@ -507,4 +516,6 @@
     </div>
 
 </div>
+
+@include('partials.photo-cropper-modal')
 @endsection

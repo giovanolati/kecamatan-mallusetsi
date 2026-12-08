@@ -86,12 +86,23 @@ class AuthController extends Controller
         $user = User::where('email', $identity)
             ->orWhere('alamat_email', $identity)
             ->orWhere('name', $identity)
-            ->orWhere('nama', $identity)
             ->when(! empty($phoneVariants), fn ($q) => $q->orWhereIn('no_wa', $phoneVariants), fn ($q) => $q->orWhere('no_wa', $identity))
             ->orWhereHas('masyarakat', function ($q) use ($identity) {
                 $q->where('nik', $identity);
             })
             ->first();
+
+        // Warga tidak diperbolehkan login menggunakan Nama Lengkap
+        if ($user && ! $user->isAdmin() && strcasecmp($identity, (string) $user->nama) === 0) {
+            $isEmailOrPhoneOrNik = strcasecmp($identity, (string) $user->email) === 0
+                || strcasecmp($identity, (string) $user->alamat_email) === 0
+                || in_array($identity, $phoneVariants, true)
+                || $identity === (string) $user->no_wa
+                || $identity === (string) ($user->masyarakat?->nik ?? '');
+            if (! $isEmailOrPhoneOrNik) {
+                $user = null;
+            }
+        }
 
         if (! $user || ! Hash::check($password, $user->password)) {
             return back()->withInput($request->only('identity', 'remember'))->withErrors([

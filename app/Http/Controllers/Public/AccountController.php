@@ -270,12 +270,14 @@ class AccountController extends Controller
         $auth = auth()->user();
         $userId = (string) ($auth?->id_user ?? $auth?->id ?? 'guest');
 
+        $waEnabled = (bool) \Illuminate\Support\Facades\Cache::get("notif_channel_wa_{$userId}", true);
+
         $defaultCategories = [
             'status_surat' => true,
             'status_pengaduan' => true,
             'info_layanan' => true,
             'notif_email' => true,
-            'notif_wa' => true,
+            'notif_wa' => $waEnabled,
         ];
 
         $devicePrefs = [
@@ -294,10 +296,10 @@ class AccountController extends Controller
             'status_pengaduan' => true,
             'informasi_layanan' => true,
             'notifikasi_email' => true,
-            'notifikasi_whatsapp' => true,
+            'notifikasi_whatsapp' => $waEnabled,
         ];
 
-        return view('public.account.notifications', compact('user', 'notifications', 'devicePrefs'));
+        return view('public.account.notifications', compact('user', 'notifications', 'devicePrefs', 'waEnabled'));
     }
 
     /**
@@ -337,9 +339,10 @@ class AccountController extends Controller
         ];
 
         \Illuminate\Support\Facades\Cache::put("notif_prefs_{$userId}_{$device}", $payload, now()->addYear());
+        // WhatsApp berjalan independen dari izin notifikasi browser/sistem perangkat
         \Illuminate\Support\Facades\Cache::put(
             "notif_channel_wa_{$userId}",
-            $payload['system_enabled'] && $payload['categories']['notif_wa'],
+            (bool) $payload['categories']['notif_wa'],
             now()->addYear()
         );
         \Illuminate\Support\Facades\Cache::put(

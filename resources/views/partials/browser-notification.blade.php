@@ -119,14 +119,21 @@
         return Boolean(cats[key]);
     }
 
-    function hydrateFromServer(serverPrefsByDevice) {
-        if (!serverPrefsByDevice || !serverPrefsByDevice[DEVICE_TYPE]) return;
-        const serverPref = serverPrefsByDevice[DEVICE_TYPE];
-        if (localStorage.getItem(STORAGE_KEY) === null && typeof serverPref.system_enabled === 'boolean') {
-            localStorage.setItem(STORAGE_KEY, serverPref.system_enabled ? 'true' : 'false');
+    function hydrateFromServer(serverPrefsByDevice, serverWaEnabled = null) {
+        if (serverPrefsByDevice && serverPrefsByDevice[DEVICE_TYPE]) {
+            const serverPref = serverPrefsByDevice[DEVICE_TYPE];
+            if (localStorage.getItem(STORAGE_KEY) === null && typeof serverPref.system_enabled === 'boolean') {
+                localStorage.setItem(STORAGE_KEY, serverPref.system_enabled ? 'true' : 'false');
+            }
+            if (localStorage.getItem(CATS_KEY) === null && serverPref.categories) {
+                localStorage.setItem(CATS_KEY, JSON.stringify({ ...DEFAULT_CATEGORIES, ...serverPref.categories }));
+            }
         }
-        if (localStorage.getItem(CATS_KEY) === null && serverPref.categories) {
-            localStorage.setItem(CATS_KEY, JSON.stringify({ ...DEFAULT_CATEGORIES, ...serverPref.categories }));
+        if (typeof serverWaEnabled === 'boolean') {
+            const current = getCategories();
+            if (current.notif_wa !== serverWaEnabled) {
+                localStorage.setItem(CATS_KEY, JSON.stringify({ ...current, notif_wa: serverWaEnabled }));
+            }
         }
     }
 

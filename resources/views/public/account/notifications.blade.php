@@ -52,26 +52,30 @@
                         saveMessage: '',
                         saveError: '',
                         serverPrefs: @js($devicePrefs ?? []),
+                        serverWaEnabled: @json((bool) ($waEnabled ?? true)),
                         categories: {
                             status_surat: true,
                             status_pengaduan: true,
                             info_layanan: true,
                             notif_email: true,
-                            notif_wa: true
+                            notif_wa: @json((bool) ($waEnabled ?? true))
                         },
                         items: [
-                            { key: 'status_surat', title: 'Status Pengajuan Surat', desc: 'Terima pembaruan saat permohonan surat diproses, disetujui, atau ditolak admin.' },
-                            { key: 'status_pengaduan', title: 'Status Pengaduan', desc: 'Dapatkan informasi perkembangan tindak lanjut dan tanggapan laporan Anda.' },
-                            { key: 'info_layanan', title: 'Informasi Layanan', desc: 'Pemberitahuan validasi akun dan informasi layanan Kecamatan Mallusetasi.' },
-                            { key: 'notif_email', title: 'Notifikasi Email', desc: 'Terima pemberitahuan resmi melalui alamat email terdaftar akun Anda.' },
-                            { key: 'notif_wa', title: 'Notifikasi WhatsApp', desc: 'Terima informasi status layanan melalui nomor WhatsApp akun Anda.' }
+                            { key: 'status_surat', title: 'Status Pengajuan Surat', desc: 'Terima pembaruan saat permohonan surat diproses, disetujui, atau ditolak admin.', independent: false },
+                            { key: 'status_pengaduan', title: 'Status Pengaduan', desc: 'Dapatkan informasi perkembangan tindak lanjut dan tanggapan laporan Anda.', independent: false },
+                            { key: 'info_layanan', title: 'Informasi Layanan', desc: 'Pemberitahuan validasi akun dan informasi layanan Kecamatan Mallusetasi.', independent: false },
+                            { key: 'notif_email', title: 'Notifikasi Email', desc: 'Terima pemberitahuan resmi melalui alamat email terdaftar akun Anda.', independent: false },
+                            { key: 'notif_wa', title: 'Notifikasi WhatsApp', desc: 'Terima informasi status surat, pengaduan, dan validasi akun langsung ke WhatsApp (berjalan independen tanpa izin browser).', independent: true }
                         ],
                         initNotif() {
                             if (window.mallusetasiBrowserNotif) {
-                                window.mallusetasiBrowserNotif.hydrateFromServer(this.serverPrefs);
+                                window.mallusetasiBrowserNotif.hydrateFromServer(this.serverPrefs, this.serverWaEnabled);
                             }
                             this.refreshState();
                             window.addEventListener('mallusetasi-notif-updated', () => this.refreshState());
+                        },
+                        isItemUnlocked(item) {
+                            return Boolean(item && item.independent) || this.isActive;
                         },
                         refreshState() {
                             if (!window.mallusetasiBrowserNotif) return;
@@ -117,24 +121,21 @@
                             }
                             this.refreshState();
                         },
-                        async onCategoryToggle() {
-                            if (!this.isActive || !window.mallusetasiBrowserNotif) return;
+                        async onCategoryToggle(item) {
+                            if (!this.isItemUnlocked(item) || !window.mallusetasiBrowserNotif) return;
                             this.saveMessage = '';
                             this.saveError = '';
                             await window.mallusetasiBrowserNotif.setCategories(this.categories, true);
                         },
                         async savePreferences() {
-                            if (!this.isActive || !window.mallusetasiBrowserNotif) {
-                                this.saveError = 'Aktifkan dan izinkan Notifikasi Sistem terlebih dahulu sebelum menyimpan kategori.';
-                                return;
-                            }
+                            if (!window.mallusetasiBrowserNotif) return;
                             this.saving = true;
                             this.saveMessage = '';
                             this.saveError = '';
                             const ok = await window.mallusetasiBrowserNotif.setCategories(this.categories, true);
                             this.saving = false;
                             if (ok) {
-                                this.saveMessage = 'Preferensi notifikasi untuk ' + this.deviceLabel + ' berhasil disimpan.';
+                                this.saveMessage = 'Preferensi notifikasi berhasil disimpan (WhatsApp aktif terpisah dari izin perangkat ' + this.deviceLabel + ').';
                             } else {
                                 this.saveError = 'Preferensi tersimpan di perangkat ini, namun gagal disinkronkan ke server.';
                             }
@@ -203,7 +204,7 @@
                         </div>
                     </div>
 
-                    {{-- Peringatan Kategori Terkunci Jika Belum Diizinkan --}}
+                    {{-- Peringatan Kategori Browser Terkunci Jika Belum Diizinkan --}}
                     <div
                         x-show="!isActive"
                         x-cloak
@@ -211,8 +212,8 @@
                     >
                         <i class="fa-solid fa-lock text-amber-600 mt-0.5 shrink-0"></i>
                         <div class="text-xs leading-relaxed">
-                            <span class="font-extrabold block">Semua kategori notifikasi terkunci</span>
-                            Klik tombol <strong>Aktifkan Notifikasi Sistem</strong> di atas dan berikan izin di browser untuk membuka pengaturan kategori notifikasi pada perangkat ini.
+                            <span class="font-extrabold block">Kategori notifikasi browser/perangkat terkunci</span>
+                            Klik tombol <strong>Aktifkan Notifikasi Sistem</strong> di atas untuk membuka kategori notifikasi browser pada perangkat ini. <strong>Notifikasi WhatsApp</strong> tetap aktif dan dapat diatur secara terpisah.
                         </div>
                     </div>
 
@@ -230,13 +231,16 @@
                         <template x-for="item in items" :key="item.key">
                             <label
                                 class="flex items-center justify-between gap-4 py-4 border-b border-slate-100 transition-opacity"
-                                :class="isActive ? 'cursor-pointer opacity-100' : 'cursor-not-allowed opacity-55'"
+                                :class="isItemUnlocked(item) ? 'cursor-pointer opacity-100' : 'cursor-not-allowed opacity-55'"
                             >
                                 <div class="pr-2 min-w-0">
-                                    <div class="flex items-center gap-2">
+                                    <div class="flex flex-wrap items-center gap-2">
                                         <h4 class="text-sm sm:text-base font-extrabold text-slate-900" x-text="item.title"></h4>
-                                        <span x-show="!isActive" x-cloak class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold">
+                                        <span x-show="!isItemUnlocked(item)" x-cloak class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold">
                                             <i class="fa-solid fa-lock text-[9px]"></i> Terkunci
+                                        </span>
+                                        <span x-show="item.independent" x-cloak class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
+                                            <i class="fa-brands fa-whatsapp text-[10px]"></i> Independen
                                         </span>
                                     </div>
                                     <p class="text-xs text-slate-500 mt-0.5 leading-relaxed" x-text="item.desc"></p>
@@ -246,17 +250,17 @@
                                     <input
                                         type="checkbox"
                                         class="sr-only"
-                                        :disabled="!isActive"
+                                        :disabled="!isItemUnlocked(item)"
                                         x-model="categories[item.key]"
-                                        @change="onCategoryToggle()"
+                                        @change="onCategoryToggle(item)"
                                     >
                                     <div
                                         class="relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out"
-                                        :class="(isActive && categories[item.key]) ? 'bg-blue-600' : 'bg-slate-200'"
+                                        :class="(isItemUnlocked(item) && categories[item.key]) ? (item.independent ? 'bg-emerald-600' : 'bg-blue-600') : 'bg-slate-200'"
                                     >
                                         <span
                                             class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out"
-                                            :class="(isActive && categories[item.key]) ? 'translate-x-5' : 'translate-x-0'"
+                                            :class="(isItemUnlocked(item) && categories[item.key]) ? 'translate-x-5' : 'translate-x-0'"
                                         ></span>
                                     </div>
                                 </div>
@@ -266,13 +270,13 @@
                         {{-- Tombol Simpan Pengaturan --}}
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-5">
                             <p class="text-[11px] text-slate-400">
-                                Preferensi aktif untuk akun ini di <strong class="text-slate-600" x-text="deviceLabel"></strong>.
+                                Preferensi browser berlaku di <strong class="text-slate-600" x-text="deviceLabel"></strong>; preferensi WhatsApp berlaku independen untuk akun ini.
                             </p>
                             <button
                                 type="submit"
-                                :disabled="!isActive || saving"
+                                :disabled="saving"
                                 class="w-full sm:w-auto px-8 py-3.5 rounded-xl text-white font-bold text-sm transition-all inline-flex items-center justify-center gap-2"
-                                :class="(!isActive || saving) ? 'bg-slate-300 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700 shadow-md shadow-blue-500/20 hover:shadow-lg cursor-pointer'"
+                                :class="saving ? 'bg-slate-300 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700 shadow-md shadow-blue-500/20 hover:shadow-lg cursor-pointer'"
                             >
                                 <i class="fa-solid fa-floppy-disk text-xs"></i>
                                 <span x-text="saving ? 'Menyimpan...' : 'Simpan Pengaturan'"></span>

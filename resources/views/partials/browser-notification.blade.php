@@ -134,26 +134,37 @@
         return isSupported() && Notification.permission === 'granted' && isPreferenceEnabled();
     }
 
+    function askNativePermission() {
+        return new Promise((resolve) => {
+            try {
+                const maybePromise = Notification.requestPermission((cbPerm) => {
+                    resolve(cbPerm);
+                });
+                if (maybePromise && typeof maybePromise.then === 'function') {
+                    maybePromise.then(resolve).catch(() => resolve(Notification.permission));
+                }
+            } catch (e) {
+                resolve(Notification.permission);
+            }
+        });
+    }
+
     async function requestBrowserNotifPermission() {
         if (!isSupported()) {
             return 'unsupported';
         }
-        ensureServiceWorker();
         if (Notification.permission === 'granted') {
+            ensureServiceWorker();
             localStorage.setItem(STORAGE_KEY, 'true');
             syncToServer(true);
             window.dispatchEvent(new CustomEvent('mallusetasi-notif-updated'));
             return 'granted';
         }
-        if (Notification.permission === 'denied') {
-            localStorage.setItem(STORAGE_KEY, 'false');
-            syncToServer(false);
-            window.dispatchEvent(new CustomEvent('mallusetasi-notif-updated'));
-            return 'denied';
-        }
         try {
-            const result = await Notification.requestPermission();
+            // Panggil Notification.requestPermission() langsung dalam user gesture click agar alert browser muncul otomatis
+            const result = await askNativePermission();
             if (result === 'granted') {
+                ensureServiceWorker();
                 localStorage.setItem(STORAGE_KEY, 'true');
                 syncToServer(true);
             } else {
@@ -177,10 +188,11 @@
             window.dispatchEvent(new CustomEvent('mallusetasi-notif-updated'));
             return Promise.resolve(getPermission());
         }
-        if (isSupported() && Notification.permission === 'default') {
+        if (isSupported() && Notification.permission !== 'granted') {
             return requestBrowserNotifPermission();
         }
         if (isSupported() && Notification.permission === 'granted') {
+            ensureServiceWorker();
             syncToServer(true);
         }
         window.dispatchEvent(new CustomEvent('mallusetasi-notif-updated'));

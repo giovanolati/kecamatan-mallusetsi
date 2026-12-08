@@ -39,241 +39,247 @@
                     </p>
                 </div>
 
-                {{-- Pengaturan Izin Notifikasi Browser (HP & Desktop/Laptop) --}}
+                {{-- Pengaturan Notifikasi Sistem & Kategori Terpadu (Per Akun & Per Perangkat) --}}
                 <div
-                    class="mb-6 p-5 rounded-2xl bg-[#F4F8FD] border border-blue-200/80 space-y-4"
                     x-data="{
                         supported: false,
+                        secureContext: true,
                         permission: 'default',
                         prefEnabled: false,
+                        deviceType: 'desktop',
                         deviceLabel: 'Desktop/Laptop',
-                        refreshState() {
+                        saving: false,
+                        saveMessage: '',
+                        saveError: '',
+                        serverPrefs: @js($devicePrefs ?? []),
+                        categories: {
+                            status_surat: true,
+                            status_pengaduan: true,
+                            info_layanan: true,
+                            notif_email: true,
+                            notif_wa: true
+                        },
+                        items: [
+                            { key: 'status_surat', title: 'Status Pengajuan Surat', desc: 'Terima pembaruan saat permohonan surat diproses, disetujui, atau ditolak admin.' },
+                            { key: 'status_pengaduan', title: 'Status Pengaduan', desc: 'Dapatkan informasi perkembangan tindak lanjut dan tanggapan laporan Anda.' },
+                            { key: 'info_layanan', title: 'Informasi Layanan', desc: 'Pemberitahuan validasi akun dan informasi layanan Kecamatan Mallusetasi.' },
+                            { key: 'notif_email', title: 'Notifikasi Email', desc: 'Terima pemberitahuan resmi melalui alamat email terdaftar akun Anda.' },
+                            { key: 'notif_wa', title: 'Notifikasi WhatsApp', desc: 'Terima informasi status layanan melalui nomor WhatsApp akun Anda.' }
+                        ],
+                        initNotif() {
                             if (window.mallusetasiBrowserNotif) {
-                                this.supported = window.mallusetasiBrowserNotif.isSupported();
-                                this.permission = window.mallusetasiBrowserNotif.getPermission();
-                                this.prefEnabled = window.mallusetasiBrowserNotif.isPreferenceEnabled();
-                                this.deviceLabel = window.mallusetasiBrowserNotif.isMobileDevice() ? 'Perangkat Mobile' : 'Desktop/Laptop';
+                                window.mallusetasiBrowserNotif.hydrateFromServer(this.serverPrefs);
                             }
+                            this.refreshState();
+                            window.addEventListener('mallusetasi-notif-updated', () => this.refreshState());
+                        },
+                        refreshState() {
+                            if (!window.mallusetasiBrowserNotif) return;
+                            this.supported = window.mallusetasiBrowserNotif.isSupported();
+                            this.secureContext = window.mallusetasiBrowserNotif.isSecureContext();
+                            this.permission = window.mallusetasiBrowserNotif.getPermission();
+                            this.prefEnabled = window.mallusetasiBrowserNotif.isPreferenceEnabled();
+                            this.deviceType = window.mallusetasiBrowserNotif.getDeviceType();
+                            this.deviceLabel = window.mallusetasiBrowserNotif.isMobileDevice() ? 'Perangkat Mobile' : 'Desktop/Laptop';
+                            this.categories = window.mallusetasiBrowserNotif.getCategories();
                         },
                         get isActive() {
                             return this.supported && this.permission === 'granted' && this.prefEnabled;
                         },
                         async toggleBrowserNotif() {
                             if (!window.mallusetasiBrowserNotif) return;
+                            this.saveMessage = '';
+                            this.saveError = '';
+                            if (!this.supported) {
+                                this.saveError = !this.secureContext
+                                    ? 'Browser memerlukan koneksi HTTPS untuk mengaktifkan notifikasi sistem.'
+                                    : 'Browser perangkat ini belum mendukung API notifikasi.';
+                                return;
+                            }
                             if (this.isActive) {
                                 await window.mallusetasiBrowserNotif.setEnabled(false);
+                                this.saveMessage = 'Notifikasi sistem dinonaktifkan untuk ' + this.deviceLabel + ' pada akun ini.';
                             } else {
                                 const perm = await window.mallusetasiBrowserNotif.setEnabled(true);
                                 if (perm === 'granted') {
                                     window.mallusetasiBrowserNotif.send(
-                                        'Notifikasi Browser Aktif',
-                                        'Notifikasi Kecamatan Mallusetasi kini aktif di perangkat Anda.',
+                                        'Notifikasi Sistem Aktif',
+                                        this.deviceType === 'mobile'
+                                            ? 'Notifikasi masuk ke panel notifikasi HP Anda sesuai kategori yang dipilih.'
+                                            : 'Notifikasi desktop/laptop aktif sesuai kategori yang dipilih.',
                                         null,
-                                        'mallusetasi-test'
+                                        'mallusetasi-system-active-' + this.deviceType
                                     );
+                                    this.saveMessage = 'Izin notifikasi berhasil diaktifkan di ' + this.deviceLabel + '.';
+                                } else if (perm === 'denied') {
+                                    this.saveError = 'Izin notifikasi ditolak/diblokir oleh browser. Silakan ubah izin di pengaturan situs browser Anda.';
                                 }
                             }
                             this.refreshState();
                         },
-                        sendTest() {
-                            if (window.mallusetasiBrowserNotif) {
-                                window.mallusetasiBrowserNotif.send(
-                                    'Uji Notifikasi Portal Mallusetasi',
-                                    'Notifikasi tampil di drawer HP dan pusat notifikasi desktop/laptop Anda.',
-                                    null,
-                                    'mallusetasi-test'
-                                );
+                        async onCategoryToggle() {
+                            if (!this.isActive || !window.mallusetasiBrowserNotif) return;
+                            this.saveMessage = '';
+                            this.saveError = '';
+                            await window.mallusetasiBrowserNotif.setCategories(this.categories, true);
+                        },
+                        async savePreferences() {
+                            if (!this.isActive || !window.mallusetasiBrowserNotif) {
+                                this.saveError = 'Aktifkan dan izinkan Notifikasi Sistem terlebih dahulu sebelum menyimpan kategori.';
+                                return;
                             }
+                            this.saving = true;
+                            this.saveMessage = '';
+                            this.saveError = '';
+                            const ok = await window.mallusetasiBrowserNotif.setCategories(this.categories, true);
+                            this.saving = false;
+                            if (ok) {
+                                this.saveMessage = 'Preferensi notifikasi untuk ' + this.deviceLabel + ' berhasil disimpan.';
+                            } else {
+                                this.saveError = 'Preferensi tersimpan di perangkat ini, namun gagal disinkronkan ke server.';
+                            }
+                        },
+                        sendTest() {
+                            if (!this.isActive || !window.mallusetasiBrowserNotif) return;
+                            window.mallusetasiBrowserNotif.send(
+                                'Uji Notifikasi Portal Mallusetasi',
+                                'Notifikasi tampil di drawer HP / pusat notifikasi desktop sesuai perangkat Anda.',
+                                null,
+                                'mallusetasi-test-' + this.deviceType
+                            );
                         }
                     }"
-                    x-init="refreshState(); window.addEventListener('mallusetasi-notif-updated', () => refreshState())"
+                    x-init="initNotif()"
+                    class="space-y-6"
                 >
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                        <div class="space-y-1">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <h4 class="text-sm sm:text-base font-extrabold text-slate-900">
-                                    Notifikasi Sistem (<span x-text="deviceLabel"></span>)
-                                </h4>
-                                <span
-                                    class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border bg-white text-slate-700 border-slate-200"
-                                    x-text="deviceLabel"
-                                ></span>
-                                <span
-                                    class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border"
-                                    :class="isActive ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : (permission === 'denied' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-amber-50 text-amber-700 border-amber-200')"
-                                    x-text="isActive ? 'Aktif' : (permission === 'denied' ? 'Diblokir Browser' : (!prefEnabled ? 'Nonaktif di Perangkat Ini' : 'Belum Diizinkan'))"
-                                ></span>
+                    {{-- Box Notifikasi Sistem (Tombol Request Izin Browser) --}}
+                    <div class="p-4 sm:p-5 rounded-2xl bg-[#F4F8FD] border border-blue-200/80 space-y-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div class="space-y-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <h4 class="text-sm sm:text-base font-extrabold text-slate-900">
+                                        Notifikasi Sistem (<span x-text="deviceLabel"></span>)
+                                    </h4>
+                                    <span
+                                        class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border bg-white text-slate-700 border-slate-200"
+                                        x-text="deviceLabel"
+                                    ></span>
+                                    <span
+                                        class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border"
+                                        :class="isActive ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : (permission === 'denied' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-amber-50 text-amber-700 border-amber-200')"
+                                        x-text="isActive ? 'Aktif' : (permission === 'denied' ? 'Diblokir Browser' : (!prefEnabled ? 'Nonaktif di Perangkat Ini' : 'Belum Diizinkan'))"
+                                    ></span>
+                                </div>
+                                <p class="text-xs text-slate-600 leading-relaxed">
+                                    Izin dan preferensi notifikasi disimpan terpisah per akun dan per perangkat (HP &amp; Desktop tidak saling memengaruhi).
+                                </p>
+                                <p x-show="!supported" x-cloak class="text-[11px] font-semibold text-amber-700">
+                                    Notifikasi browser hanya tersedia pada koneksi HTTPS (atau tambahkan ke Layar Utama di iOS).
+                                </p>
+                                <p x-show="permission === 'denied'" x-cloak class="text-[11px] font-semibold text-rose-600">
+                                    Izin notifikasi diblokir browser. Buka pengaturan situs (ikon gembok di address bar) untuk mengizinkan notifikasi.
+                                </p>
                             </div>
-                            <p class="text-xs text-slate-600 leading-relaxed">
-                                Izin notifikasi diatur terpisah per perangkat (HP dan Desktop/Laptop tidak saling mengaktifkan otomatis). Di HP, notifikasi masuk langsung ke panel/drawer notifikasi sistem HP Anda.
-                            </p>
-                            <p x-show="permission === 'denied'" x-cloak class="text-[11px] font-semibold text-rose-600">
-                                Izin notifikasi sedang diblokir oleh browser Anda. Buka pengaturan situs (ikon gembok di address bar) untuk mengizinkan notifikasi.
-                            </p>
-                        </div>
-                        <div class="flex items-center gap-3 shrink-0">
-                            <button
-                                type="button"
-                                x-show="isActive"
-                                x-cloak
-                                @click="sendTest()"
-                                class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-blue-700 border border-blue-200 text-xs font-bold transition-colors cursor-pointer"
-                            >
-                                Uji Notifikasi
-                            </button>
-                            <button
-                                type="button"
-                                @click="toggleBrowserNotif()"
-                                class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none"
-                                :class="isActive ? 'bg-blue-600' : 'bg-slate-300'"
-                                title="Aktifkan / Nonaktifkan Notifikasi Browser"
-                            >
-                                <span
-                                    class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out"
-                                    :class="isActive ? 'translate-x-5' : 'translate-x-0'"
-                                ></span>
-                            </button>
+                            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                                <button
+                                    type="button"
+                                    x-show="isActive"
+                                    x-cloak
+                                    @click="sendTest()"
+                                    class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-blue-700 border border-blue-200 text-xs font-bold transition-colors cursor-pointer"
+                                >
+                                    Uji Notifikasi
+                                </button>
+                                <button
+                                    type="button"
+                                    @click="toggleBrowserNotif()"
+                                    class="px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-2 shadow-2xs"
+                                    :class="isActive ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-blue-600 hover:bg-blue-700 text-white'"
+                                >
+                                    <i class="fa-solid" :class="isActive ? 'fa-bell' : 'fa-bell-slash'"></i>
+                                    <span x-text="isActive ? 'Notifikasi Sistem Aktif' : 'Aktifkan Notifikasi Sistem'"></span>
+                                </button>
+                            </div>
                         </div>
                     </div>
+
+                    {{-- Peringatan Kategori Terkunci Jika Belum Diizinkan --}}
+                    <div
+                        x-show="!isActive"
+                        x-cloak
+                        class="p-4 rounded-2xl bg-amber-50/90 border border-amber-200 flex items-start gap-3 text-amber-900"
+                    >
+                        <i class="fa-solid fa-lock text-amber-600 mt-0.5 shrink-0"></i>
+                        <div class="text-xs leading-relaxed">
+                            <span class="font-extrabold block">Semua kategori notifikasi terkunci</span>
+                            Klik tombol <strong>Aktifkan Notifikasi Sistem</strong> di atas dan berikan izin di browser untuk membuka pengaturan kategori notifikasi pada perangkat ini.
+                        </div>
+                    </div>
+
+                    {{-- Pesan Umpan Balik Simpan --}}
+                    <div x-show="saveMessage" x-cloak class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2">
+                        <i class="fa-solid fa-circle-check text-emerald-600 shrink-0"></i>
+                        <span x-text="saveMessage"></span>
+                    </div>
+                    <div x-show="saveError" x-cloak class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center gap-2">
+                        <i class="fa-solid fa-circle-exclamation text-rose-600 shrink-0"></i>
+                        <span x-text="saveError"></span>
+                    </div>
+
+                    <form @submit.prevent="savePreferences()" class="space-y-1">
+                        <template x-for="item in items" :key="item.key">
+                            <label
+                                class="flex items-center justify-between gap-4 py-4 border-b border-slate-100 transition-opacity"
+                                :class="isActive ? 'cursor-pointer opacity-100' : 'cursor-not-allowed opacity-55'"
+                            >
+                                <div class="pr-2 min-w-0">
+                                    <div class="flex items-center gap-2">
+                                        <h4 class="text-sm sm:text-base font-extrabold text-slate-900" x-text="item.title"></h4>
+                                        <span x-show="!isActive" x-cloak class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold">
+                                            <i class="fa-solid fa-lock text-[9px]"></i> Terkunci
+                                        </span>
+                                    </div>
+                                    <p class="text-xs text-slate-500 mt-0.5 leading-relaxed" x-text="item.desc"></p>
+                                </div>
+
+                                <div class="relative shrink-0 inline-flex items-center">
+                                    <input
+                                        type="checkbox"
+                                        class="sr-only"
+                                        :disabled="!isActive"
+                                        x-model="categories[item.key]"
+                                        @change="onCategoryToggle()"
+                                    >
+                                    <div
+                                        class="relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out"
+                                        :class="(isActive && categories[item.key]) ? 'bg-blue-600' : 'bg-slate-200'"
+                                    >
+                                        <span
+                                            class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out"
+                                            :class="(isActive && categories[item.key]) ? 'translate-x-5' : 'translate-x-0'"
+                                        ></span>
+                                    </div>
+                                </div>
+                            </label>
+                        </template>
+
+                        {{-- Tombol Simpan Pengaturan --}}
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-5">
+                            <p class="text-[11px] text-slate-400">
+                                Preferensi aktif untuk akun ini di <strong class="text-slate-600" x-text="deviceLabel"></strong>.
+                            </p>
+                            <button
+                                type="submit"
+                                :disabled="!isActive || saving"
+                                class="w-full sm:w-auto px-8 py-3.5 rounded-xl text-white font-bold text-sm transition-all inline-flex items-center justify-center gap-2"
+                                :class="(!isActive || saving) ? 'bg-slate-300 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700 shadow-md shadow-blue-500/20 hover:shadow-lg cursor-pointer'"
+                            >
+                                <i class="fa-solid fa-floppy-disk text-xs"></i>
+                                <span x-text="saving ? 'Menyimpan...' : 'Simpan Pengaturan'"></span>
+                            </button>
+                        </div>
+                    </form>
                 </div>
-
-                <form action="#" method="POST" onsubmit="event.preventDefault(); alert('Pengaturan notifikasi berhasil disimpan (Mode Pratinjau FE).');" 
-                      x-data="{
-                          statusSurat: true,
-                          statusPengaduan: true,
-                          infoLayanan: true,
-                          notifEmail: false,
-                          notifWa: false
-                      }" 
-                      class="space-y-6">
-                    @csrf
-
-                    {{-- Item 1: Status Pengajuan Surat --}}
-                    <div class="flex items-center justify-between py-4 border-b border-slate-100">
-                        <div class="pr-4">
-                            <h4 class="text-sm sm:text-base font-extrabold text-slate-900">
-                                Status Pengajuan Surat
-                            </h4>
-                            <p class="text-xs text-slate-500 mt-0.5">
-                                Terima pembaruan saat permohonan surat diproses.
-                            </p>
-                        </div>
-                        <button 
-                            type="button" 
-                            @click="statusSurat = !statusSurat" 
-                            class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none"
-                            :class="statusSurat ? 'bg-blue-600' : 'bg-slate-200'"
-                        >
-                            <span 
-                                class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out"
-                                :class="statusSurat ? 'translate-x-5' : 'translate-x-0'"
-                            ></span>
-                        </button>
-                    </div>
-
-                    {{-- Item 2: Status Pengaduan --}}
-                    <div class="flex items-center justify-between py-4 border-b border-slate-100">
-                        <div class="pr-4">
-                            <h4 class="text-sm sm:text-base font-extrabold text-slate-900">
-                                Status Pengaduan
-                            </h4>
-                            <p class="text-xs text-slate-500 mt-0.5">
-                                Dapatkan informasi perkembangan tindak lanjut laporan.
-                            </p>
-                        </div>
-                        <button 
-                            type="button" 
-                            @click="statusPengaduan = !statusPengaduan" 
-                            class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none"
-                            :class="statusPengaduan ? 'bg-blue-600' : 'bg-slate-200'"
-                        >
-                            <span 
-                                class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out"
-                                :class="statusPengaduan ? 'translate-x-5' : 'translate-x-0'"
-                            ></span>
-                        </button>
-                    </div>
-
-                    {{-- Item 3: Informasi Layanan --}}
-                    <div class="flex items-center justify-between py-4 border-b border-slate-100">
-                        <div class="pr-4">
-                            <h4 class="text-sm sm:text-base font-extrabold text-slate-900">
-                                Informasi Layanan
-                            </h4>
-                            <p class="text-xs text-slate-500 mt-0.5">
-                                Pengumuman dan informasi layanan kecamatan.
-                            </p>
-                        </div>
-                        <button 
-                            type="button" 
-                            @click="infoLayanan = !infoLayanan" 
-                            class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none"
-                            :class="infoLayanan ? 'bg-blue-600' : 'bg-slate-200'"
-                        >
-                            <span 
-                                class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out"
-                                :class="infoLayanan ? 'translate-x-5' : 'translate-x-0'"
-                            ></span>
-                        </button>
-                    </div>
-
-                    {{-- Item 4: Notifikasi Email --}}
-                    <div class="flex items-center justify-between py-4 border-b border-slate-100">
-                        <div class="pr-4">
-                            <h4 class="text-sm sm:text-base font-extrabold text-slate-900">
-                                Notifikasi Email
-                            </h4>
-                            <p class="text-xs text-slate-500 mt-0.5">
-                                Terima pemberitahuan melalui email terdaftar.
-                            </p>
-                        </div>
-                        <button 
-                            type="button" 
-                            @click="notifEmail = !notifEmail" 
-                            class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none"
-                            :class="notifEmail ? 'bg-blue-600' : 'bg-slate-200'"
-                        >
-                            <span 
-                                class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out"
-                                :class="notifEmail ? 'translate-x-5' : 'translate-x-0'"
-                            ></span>
-                        </button>
-                    </div>
-
-                    {{-- Item 5: Notifikasi WhatsApp --}}
-                    <div class="flex items-center justify-between py-4 border-b border-slate-100">
-                        <div class="pr-4">
-                            <h4 class="text-sm sm:text-base font-extrabold text-slate-900">
-                                Notifikasi WhatsApp
-                            </h4>
-                            <p class="text-xs text-slate-500 mt-0.5">
-                                Terima informasi melalui nomor WhatsApp akun.
-                            </p>
-                        </div>
-                        <button 
-                            type="button" 
-                            @click="notifWa = !notifWa" 
-                            class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none"
-                            :class="notifWa ? 'bg-blue-600' : 'bg-slate-200'"
-                        >
-                            <span 
-                                class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out"
-                                :class="notifWa ? 'translate-x-5' : 'translate-x-0'"
-                            ></span>
-                        </button>
-                    </div>
-
-                    {{-- Tombol Simpan Pengaturan --}}
-                    <div class="flex justify-end pt-4">
-                        <button 
-                            type="submit" 
-                            class="px-8 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md shadow-blue-500/20 hover:shadow-lg transition-all"
-                        >
-                            Simpan Pengaturan
-                        </button>
-                    </div>
-
-                </form>
 
             </div>
         </div>

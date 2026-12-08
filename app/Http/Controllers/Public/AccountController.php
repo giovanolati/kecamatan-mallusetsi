@@ -267,16 +267,92 @@ class AccountController extends Controller
     public function notifications()
     {
         $user = $this->getActiveUserData();
+        $auth = auth()->user();
+        $userId = (string) ($auth?->id_user ?? $auth?->id ?? 'guest');
+
+        $defaultCategories = [
+            'status_surat' => true,
+            'status_pengaduan' => true,
+            'info_layanan' => true,
+            'notif_email' => true,
+            'notif_wa' => true,
+        ];
+
+        $devicePrefs = [
+            'desktop' => \Illuminate\Support\Facades\Cache::get("notif_prefs_{$userId}_desktop", [
+                'system_enabled' => false,
+                'categories' => $defaultCategories,
+            ]),
+            'mobile' => \Illuminate\Support\Facades\Cache::get("notif_prefs_{$userId}_mobile", [
+                'system_enabled' => false,
+                'categories' => $defaultCategories,
+            ]),
+        ];
 
         $notifications = (object) [
             'status_pengajuan' => true,
             'status_pengaduan' => true,
             'informasi_layanan' => true,
-            'notifikasi_email' => false,
-            'notifikasi_whatsapp' => false,
+            'notifikasi_email' => true,
+            'notifikasi_whatsapp' => true,
         ];
 
-        return view('public.account.notifications', compact('user', 'notifications'));
+        return view('public.account.notifications', compact('user', 'notifications', 'devicePrefs'));
+    }
+
+    /**
+     * Simpan preferensi notifikasi secara terpisah per akun dan per perangkat (desktop / mobile).
+     */
+    public function saveNotificationPreferences(Request $request): JsonResponse
+    {
+        $auth = auth()->user();
+        if (! $auth) {
+            return response()->json(['success' => false, 'message' => 'Sesi login telah berakhir.'], 401);
+        }
+
+        $validated = $request->validate([
+            'device' => ['required', 'in:desktop,mobile'],
+            'system_enabled' => ['required', 'boolean'],
+            'categories' => ['required', 'array'],
+            'categories.status_surat' => ['required', 'boolean'],
+            'categories.status_pengaduan' => ['required', 'boolean'],
+            'categories.info_layanan' => ['required', 'boolean'],
+            'categories.notif_email' => ['required', 'boolean'],
+            'categories.notif_wa' => ['required', 'boolean'],
+        ]);
+
+        $userId = (string) ($auth->id_user ?? $auth->id);
+        $device = $validated['device'];
+
+        $payload = [
+            'system_enabled' => (bool) $validated['system_enabled'],
+            'categories' => [
+                'status_surat' => (bool) $validated['categories']['status_surat'],
+                'status_pengaduan' => (bool) $validated['categories']['status_pengaduan'],
+                'info_layanan' => (bool) $validated['categories']['info_layanan'],
+                'notif_email' => (bool) $validated['categories']['notif_email'],
+                'notif_wa' => (bool) $validated['categories']['notif_wa'],
+            ],
+            'updated_at' => now()->timestamp,
+        ];
+
+        \Illuminate\Support\Facades\Cache::put("notif_prefs_{$userId}_{$device}", $payload, now()->addYear());
+        \Illuminate\Support\Facades\Cache::put(
+            "notif_channel_wa_{$userId}",
+            $payload['system_enabled'] && $payload['categories']['notif_wa'],
+            now()->addYear()
+        );
+        \Illuminate\Support\Facades\Cache::put(
+            "notif_channel_email_{$userId}",
+            $payload['system_enabled'] && $payload['categories']['notif_email'],
+            now()->addYear()
+        );
+
+        return response()->json([
+            'success' => true,
+            'device' => $device,
+            'preferences' => $payload,
+        ]);
     }
 
     /**

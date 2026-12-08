@@ -192,8 +192,20 @@ class FonnteWhatsappService
     /**
      * 2. Notifikasi Pembaruan Status Surat (processing, rejected, completed)
      */
+    protected function isUserWhatsappEnabled(string|int|null $userId): bool
+    {
+        if (empty($userId)) {
+            return true;
+        }
+
+        return (bool) \Illuminate\Support\Facades\Cache::get("notif_channel_wa_{$userId}", true);
+    }
+
     public function sendLetterStatusUpdated(LetterRequest $letter, string $newStatus, ?string $adminNotes = null): bool
     {
+        if (! $this->isUserWhatsappEnabled($letter->user_id)) {
+            return false;
+        }
         $phone = $letter->phone_number;
         if (empty($phone) || $phone === '-') {
             $phone = $letter->user?->no_wa;
@@ -244,6 +256,9 @@ class FonnteWhatsappService
      */
     public function sendLetterApproved(LetterRequest $letter): bool
     {
+        if (! $this->isUserWhatsappEnabled($letter->user_id)) {
+            return false;
+        }
         $phone = $letter->phone_number;
         if (empty($phone) || $phone === '-') {
             $phone = $letter->user?->no_wa;
@@ -335,6 +350,9 @@ class FonnteWhatsappService
      */
     public function sendComplaintStatusUpdated(Complaint $complaint, ?string $adminNotes = null): bool
     {
+        if (! $this->isUserWhatsappEnabled($complaint->user_id)) {
+            return false;
+        }
         $phone = $complaint->phone;
         if (empty($phone) || $phone === '-') {
             $phone = $complaint->user?->no_wa;
@@ -426,6 +444,9 @@ class FonnteWhatsappService
      */
     public function sendCitizenVerificationStatus(User $user, ?Masyarakat $masyarakat = null, bool $isVerified = true): bool
     {
+        if (! $this->isUserWhatsappEnabled($user->id_user ?? $user->id)) {
+            return false;
+        }
         $phone = $user->no_wa;
         if (empty($phone)) {
             return false;

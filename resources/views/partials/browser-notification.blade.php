@@ -12,10 +12,21 @@
     }
 
     const DEVICE_TYPE = getDeviceType();
-    const STORAGE_KEY = 'mallusetasi_browser_notif_enabled_' + DEVICE_TYPE;
-    const PROMPTED_KEY = 'mallusetasi_browser_notif_prompted_' + DEVICE_TYPE;
+    const CURRENT_USER_ID = @json((string) (auth()->check() ? (auth()->user()->id_user ?? auth()->id()) : 'guest'));
+    const STORAGE_KEY = 'mallusetasi_browser_notif_enabled_' + CURRENT_USER_ID + '_' + DEVICE_TYPE;
+    const PROMPTED_KEY = 'mallusetasi_browser_notif_prompted_' + CURRENT_USER_ID + '_' + DEVICE_TYPE;
+    const CATS_KEY = 'mallusetasi_notif_cats_' + CURRENT_USER_ID + '_' + DEVICE_TYPE;
+    const PREFS_SAVE_URL = @json(auth()->check() ? route('account.notifications.save') : null);
+    const CSRF_TOKEN = @json(csrf_token());
     const ICON_URL = @json(asset('images/logo-barru-notif.png'));
     const BADGE_URL = @json(asset('images/logo-barru-badge.png'));
+    const DEFAULT_CATEGORIES = {
+        status_surat: true,
+        status_pengaduan: true,
+        info_layanan: true,
+        notif_email: true,
+        notif_wa: true,
+    };
     let swRegPromise = null;
 
     function isSecureContextSupported() {
@@ -53,6 +64,72 @@
         return localStorage.getItem(STORAGE_KEY) === 'true';
     }
 
+    function getCategories() {
+        try {
+            const raw = localStorage.getItem(CATS_KEY);
+            if (!raw) return { ...DEFAULT_CATEGORIES };
+            const parsed = JSON.parse(raw);
+            return {
+                status_surat: parsed.status_surat !== undefined ? Boolean(parsed.status_surat) : DEFAULT_CATEGORIES.status_surat,
+                status_pengaduan: parsed.status_pengaduan !== undefined ? Boolean(parsed.status_pengaduan) : DEFAULT_CATEGORIES.status_pengaduan,
+                info_layanan: parsed.info_layanan !== undefined ? Boolean(parsed.info_layanan) : DEFAULT_CATEGORIES.info_layanan,
+                notif_email: parsed.notif_email !== undefined ? Boolean(parsed.notif_email) : DEFAULT_CATEGORIES.notif_email,
+                notif_wa: parsed.notif_wa !== undefined ? Boolean(parsed.notif_wa) : DEFAULT_CATEGORIES.notif_wa,
+            };
+        } catch (e) {
+            return { ...DEFAULT_CATEGORIES };
+        }
+    }
+
+    function syncToServer(systemEnabledOverride = null, categoriesOverride = null) {
+        if (!PREFS_SAVE_URL) return Promise.resolve(false);
+        const payload = {
+            device: DEVICE_TYPE,
+            system_enabled: systemEnabledOverride !== null ? Boolean(systemEnabledOverride) : isPreferenceEnabled(),
+            categories: categoriesOverride || getCategories(),
+        };
+        return fetch(PREFS_SAVE_URL, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': CSRF_TOKEN,
+            },
+            body: JSON.stringify(payload),
+        }).then((r) => r.ok).catch(() => false);
+    }
+
+    function setCategories(nextCats, syncServer = true) {
+        const merged = {
+            ...DEFAULT_CATEGORIES,
+            ...(nextCats || {}),
+        };
+        localStorage.setItem(CATS_KEY, JSON.stringify(merged));
+        window.dispatchEvent(new CustomEvent('mallusetasi-notif-updated'));
+        if (syncServer) {
+            return syncToServer(null, merged);
+        }
+        return Promise.resolve(true);
+    }
+
+    function isCategoryEnabled(key) {
+        if (!isBrowserNotifActive()) return false;
+        const cats = getCategories();
+        return Boolean(cats[key]);
+    }
+
+    function hydrateFromServer(serverPrefsByDevice) {
+        if (!serverPrefsByDevice || !serverPrefsByDevice[DEVICE_TYPE]) return;
+        const serverPref = serverPrefsByDevice[DEVICE_TYPE];
+        if (localStorage.getItem(STORAGE_KEY) === null && typeof serverPref.system_enabled === 'boolean') {
+            localStorage.setItem(STORAGE_KEY, serverPref.system_enabled ? 'true' : 'false');
+        }
+        if (localStorage.getItem(CATS_KEY) === null && serverPref.categories) {
+            localStorage.setItem(CATS_KEY, JSON.stringify({ ...DEFAULT_CATEGORIES, ...serverPref.categories }));
+        }
+    }
+
     function isBrowserNotifActive() {
         return isSupported() && Notification.permission === 'granted' && isPreferenceEnabled();
     }
@@ -64,10 +141,13 @@
         ensureServiceWorker();
         if (Notification.permission === 'granted') {
             localStorage.setItem(STORAGE_KEY, 'true');
+            syncToServer(true);
             window.dispatchEvent(new CustomEvent('mallusetasi-notif-updated'));
             return 'granted';
         }
         if (Notification.permission === 'denied') {
+            localStorage.setItem(STORAGE_KEY, 'false');
+            syncToServer(false);
             window.dispatchEvent(new CustomEvent('mallusetasi-notif-updated'));
             return 'denied';
         }
@@ -75,6 +155,10 @@
             const result = await Notification.requestPermission();
             if (result === 'granted') {
                 localStorage.setItem(STORAGE_KEY, 'true');
+                syncToServer(true);
+            } else {
+                localStorage.setItem(STORAGE_KEY, 'false');
+                syncToServer(false);
             }
             window.dispatchEvent(new CustomEvent('mallusetasi-notif-updated'));
             return result;
@@ -88,10 +172,18 @@
         if (enabled && isSupported()) {
             ensureServiceWorker();
         }
-        window.dispatchEvent(new CustomEvent('mallusetasi-notif-updated'));
-        if (enabled && isSupported() && Notification.permission === 'default') {
+        if (!enabled) {
+            syncToServer(false);
+            window.dispatchEvent(new CustomEvent('mallusetasi-notif-updated'));
+            return Promise.resolve(getPermission());
+        }
+        if (isSupported() && Notification.permission === 'default') {
             return requestBrowserNotifPermission();
         }
+        if (isSupported() && Notification.permission === 'granted') {
+            syncToServer(true);
+        }
+        window.dispatchEvent(new CustomEvent('mallusetasi-notif-updated'));
         return Promise.resolve(getPermission());
     }
 
@@ -174,9 +266,15 @@
         isSecureContext: isSecureContextSupported,
         isMobileDevice,
         getDeviceType,
+        getUserId: () => CURRENT_USER_ID,
         getPermission,
         isPreferenceEnabled,
         isActive: isBrowserNotifActive,
+        getCategories,
+        setCategories,
+        isCategoryEnabled,
+        syncToServer,
+        hydrateFromServer,
         requestPermission: requestBrowserNotifPermission,
         setEnabled: setBrowserNotifEnabled,
         send: sendBrowserNotification,
@@ -314,7 +412,7 @@
                 ))
                 || (verificationNoteChanged && currentSnap.verification === 'perlu_perbaikan');
 
-            if (isAdminVerificationAction) {
+            if (isAdminVerificationAction && window.mallusetasiBrowserNotif.isCategoryEnabled('info_layanan')) {
                 let vTitle = 'Pembaruan Status Validasi Akun';
                 let vBody = 'Status validasi akun Anda diperbarui oleh admin menjadi: ' + currentSnap.verification.replace(/_/g, ' ');
                 if (currentSnap.verification === 'terverifikasi') {
@@ -345,7 +443,7 @@
                 const statusChanged = prevStatus !== undefined && prevStatus !== l.status && isAdminStatus;
                 const noteChanged = prevEntry !== undefined && curNote && prevNote !== curNote && isAdminStatus;
 
-                if (statusChanged || noteChanged) {
+                if ((statusChanged || noteChanged) && window.mallusetasiBrowserNotif.isCategoryEnabled('status_surat')) {
                     const lTitle = statusChanged ? 'Pembaruan Status Surat' : 'Catatan Admin pada Surat';
                     const lBody = statusChanged
                         ? ('Permohonan ' + l.service_label + ' (' + l.tracking_code + ') kini berstatus: ' + l.status_label + (curNote ? ' — ' + curNote : '.'))
@@ -366,7 +464,7 @@
                 const statusChanged = prevStatus !== undefined && prevStatus !== c.status && isAdminComplaintStatus;
                 const noteChanged = prevEntry !== undefined && curNote && prevNote !== curNote;
 
-                if (statusChanged || noteChanged) {
+                if ((statusChanged || noteChanged) && window.mallusetasiBrowserNotif.isCategoryEnabled('status_pengaduan')) {
                     const cTitle = statusChanged ? 'Pembaruan Status Pengaduan' : 'Tanggapan Admin Pengaduan';
                     const cBody = statusChanged
                         ? ('Pengaduan ' + c.ticket_number + ' (' + c.category + ') kini berstatus: ' + c.status_label + (curNote ? ' — ' + curNote : '.'))

@@ -92,18 +92,6 @@ class AuthController extends Controller
             })
             ->first();
 
-        // Warga tidak diperbolehkan login menggunakan Nama Lengkap
-        if ($user && ! $user->isAdmin() && strcasecmp($identity, (string) $user->nama) === 0) {
-            $isEmailOrPhoneOrNik = strcasecmp($identity, (string) $user->email) === 0
-                || strcasecmp($identity, (string) $user->alamat_email) === 0
-                || in_array($identity, $phoneVariants, true)
-                || $identity === (string) $user->no_wa
-                || $identity === (string) ($user->masyarakat?->nik ?? '');
-            if (! $isEmailOrPhoneOrNik) {
-                $user = null;
-            }
-        }
-
         if (! $user || ! Hash::check($password, $user->password)) {
             return back()->withInput($request->only('identity', 'remember'))->withErrors([
                 'identity' => 'Kredensial yang Anda masukkan tidak sesuai dengan catatan kami.',

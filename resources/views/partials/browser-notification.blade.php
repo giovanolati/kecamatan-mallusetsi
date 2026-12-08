@@ -519,8 +519,8 @@
 </script>
 @endif
 
-{{-- Banner Izin Aktifkan Notifikasi Website & Card Notifikasi Mobile Floating --}}
-@auth
+{{-- Banner Izin Aktifkan Notifikasi Website & Card Notifikasi Mobile Floating (Khusus Warga) --}}
+@if(auth()->check() && !auth()->user()->isAdmin())
 <div
     x-data="{
         showPrompt: false,
@@ -642,4 +642,4 @@
         </div>
     </div>
 </div>
-@endauth
+@endif

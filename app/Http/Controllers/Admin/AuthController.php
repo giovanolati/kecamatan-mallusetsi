@@ -209,7 +209,9 @@ class AuthController extends Controller
             'password.min' => 'Kata sandi minimal 8 karakter.',
             'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
             'foto_ktp.image' => 'Berkas foto KTP harus berupa gambar.',
+            'foto_ktp.mimes' => 'Format foto KTP harus JPG, JPEG, PNG, atau WEBP.',
             'foto_ktp.max' => 'Ukuran foto KTP maksimal 5MB.',
+            'foto_ktp.uploaded' => 'Gagal mengunggah foto KTP. Pastikan ukuran berkas tidak melebihi 5MB.',
         ]);
 
         // Cek varian nomor HP (628... / +628...) jika sudah terdaftar
@@ -233,8 +235,9 @@ class AuthController extends Controller
         }
 
         $fotoKtpPath = null;
-        if ($request->hasFile('foto_ktp')) {
-            $fotoKtpPath = $request->file('foto_ktp')->store('masyarakat/ktp', 'public');
+        if ($request->hasFile('foto_ktp') && $request->file('foto_ktp')->isValid()) {
+            $storedKtp = $request->file('foto_ktp')->store('ktp', 'public');
+            $fotoKtpPath = '/storage/' . $storedKtp;
         }
 
         $generatedUsername = trim((string) ($validated['username'] ?? ''));

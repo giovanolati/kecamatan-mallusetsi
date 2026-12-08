@@ -222,30 +222,141 @@
             </div>
         </div>
 
-        <!-- Row 6: Foto KTP (Upload Box) -->
-        <div x-data="{ fileName: '' }">
-            <label class="block text-xs font-semibold text-slate-800 mb-1.5">
+        <!-- Row 6: Foto KTP (Upload Box dengan Preview & Auto-Kompresi) -->
+        <div
+            x-data="{
+                fileName: '',
+                fileSize: '',
+                previewUrl: '',
+                clientError: '',
+                formatSize(bytes) {
+                    if (!bytes) return '';
+                    if (bytes < 1024 * 1024) return Math.round(bytes / 1024) + ' KB';
+                    return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+                },
+                async handlePhotoChange(event) {
+                    const input = event.target;
+                    const file = input.files && input.files[0];
+                    this.clientError = '';
+                    if (!file) {
+                        this.clearPhoto();
+                        return;
+                    }
+                    if (!file.type || !file.type.startsWith('image/')) {
+                        this.clientError = 'Berkas harus berupa gambar (JPG, PNG, atau WEBP).';
+                        this.clearPhoto(false);
+                        return;
+                    }
+
+                    let finalFile = file;
+                    if (file.size > 1500 * 1024 && typeof DataTransfer !== 'undefined') {
+                        try {
+                            finalFile = await this.compressImage(file, 1600, 0.85);
+                            const dt = new DataTransfer();
+                            dt.items.add(finalFile);
+                            input.files = dt.files;
+                        } catch (e) {
+                            finalFile = file;
+                        }
+                    }
+
+                    if (finalFile.size > 5120 * 1024) {
+                        this.clientError = 'Ukuran foto KTP masih melebihi 5MB. Silakan pilih foto yang lebih kecil.';
+                        this.clearPhoto(false);
+                        return;
+                    }
+
+                    if (this.previewUrl) URL.revokeObjectURL(this.previewUrl);
+                    this.fileName = finalFile.name;
+                    this.fileSize = this.formatSize(finalFile.size);
+                    this.previewUrl = URL.createObjectURL(finalFile);
+                },
+                compressImage(file, maxWidth, quality) {
+                    return new Promise((resolve, reject) => {
+                        const img = new Image();
+                        const objUrl = URL.createObjectURL(file);
+                        img.onload = () => {
+                            URL.revokeObjectURL(objUrl);
+                            let w = img.width;
+                            let h = img.height;
+                            if (w > maxWidth) {
+                                h = Math.round((h * maxWidth) / w);
+                                w = maxWidth;
+                            }
+                            const canvas = document.createElement('canvas');
+                            canvas.width = w;
+                            canvas.height = h;
+                            const ctx = canvas.getContext('2d');
+                            ctx.drawImage(img, 0, 0, w, h);
+                            canvas.toBlob((blob) => {
+                                if (!blob) return reject(new Error('Compress failed'));
+                                const baseName = (file.name || 'ktp').replace(/\.[^.]+$/, '');
+                                resolve(new File([blob], baseName + '.jpg', { type: 'image/jpeg', lastModified: Date.now() }));
+                            }, 'image/jpeg', quality);
+                        };
+                        img.onerror = () => {
+                            URL.revokeObjectURL(objUrl);
+                            reject(new Error('Image load failed'));
+                        };
+                        img.src = objUrl;
+                    });
+                },
+                clearPhoto(resetError = true) {
+                    if (this.previewUrl) URL.revokeObjectURL(this.previewUrl);
+                    this.fileName = '';
+                    this.fileSize = '';
+                    this.previewUrl = '';
+                    if (resetError) this.clientError = '';
+                    if (this.$refs.fotoInput) this.$refs.fotoInput.value = '';
+                }
+            }"
+        >
+            <label for="foto_ktp" class="block text-xs font-semibold text-slate-800 mb-1.5">
                 Foto KTP
             </label>
-            <label for="foto_ktp" class="block w-full border border-blue-200 bg-[#F4F8FD] hover:bg-[#EEF4FB] rounded-2xl p-5 text-center cursor-pointer transition-colors border-dashed">
-                <input 
-                    type="file" 
-                    name="foto_ktp" 
-                    id="foto_ktp" 
-                    accept="image/*"
-                    class="hidden"
-                    @change="fileName = $event.target.files[0] ? $event.target.files[0].name : ''"
+            <div class="relative border border-blue-200 bg-[#F4F8FD] hover:bg-[#EEF4FB] rounded-2xl p-4 sm:p-5 transition-colors border-dashed @error('foto_ktp') border-rose-400 bg-rose-50/40 @enderror">
+                <input
+                    x-ref="fotoInput"
+                    type="file"
+                    name="foto_ktp"
+                    id="foto_ktp"
+                    accept="image/jpeg,image/png,image/jpg,image/webp"
+                    class="sr-only"
+                    @change="handlePhotoChange($event)"
                 >
-                <div class="flex flex-col items-center justify-center">
+
+                <label x-show="!previewUrl" for="foto_ktp" class="flex flex-col items-center justify-center text-center cursor-pointer py-1">
                     <div class="text-blue-600 font-bold text-sm tracking-normal flex items-center gap-1.5">
                         <i class="fa-solid fa-cloud-arrow-up text-blue-500"></i>
-                        <span x-text="fileName ? fileName : 'Pilih berkas foto KTP'"></span>
+                        <span>Pilih berkas foto KTP</span>
                     </div>
                     <p class="text-[11px] text-slate-500 mt-1">
-                        Format JPG atau PNG, pastikan informasi pada KTP terbaca jelas
+                        Format JPG, PNG, atau WEBP (maks 5MB). Foto besar otomatis dikompresi.
                     </p>
+                </label>
+
+                <div x-show="previewUrl" x-cloak class="flex flex-col sm:flex-row items-center gap-3.5">
+                    <img :src="previewUrl" alt="Pratinjau Foto KTP" class="w-full sm:w-32 h-24 object-cover rounded-xl border border-blue-200 bg-white shadow-xs shrink-0">
+                    <div class="min-w-0 flex-1 text-center sm:text-left">
+                        <div class="text-xs font-bold text-slate-800 truncate" x-text="fileName"></div>
+                        <div class="text-[11px] text-emerald-600 font-semibold mt-0.5">
+                            <i class="fa-solid fa-circle-check mr-1"></i>Siap diunggah (<span x-text="fileSize"></span>)
+                        </div>
+                        <div class="mt-2 flex items-center justify-center sm:justify-start gap-2">
+                            <label for="foto_ktp" class="px-3 py-1 rounded-lg bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-bold cursor-pointer transition-colors">
+                                Ganti Foto
+                            </label>
+                            <button type="button" @click="clearPhoto()" class="px-3 py-1 rounded-lg bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-[11px] font-bold cursor-pointer transition-colors">
+                                Hapus
+                            </button>
+                        </div>
+                    </div>
                 </div>
-            </label>
+            </div>
+            <p x-show="clientError" x-cloak x-text="clientError" class="mt-1.5 text-xs font-semibold text-rose-600"></p>
+            @error('foto_ktp')
+                <p class="mt-1.5 text-xs font-semibold text-rose-600">{{ $message }}</p>
+            @enderror
         </div>
 
         <!-- Row 7: Checkbox Persetujuan -->

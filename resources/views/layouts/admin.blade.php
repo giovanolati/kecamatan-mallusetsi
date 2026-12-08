@@ -898,10 +898,10 @@
                                             <button
                                                 type="button"
                                                 @click.stop="markCategoryRead(pendingLetterKeys)"
-                                                class="text-[10px] font-bold text-slate-500 hover:text-blue-600 hover:underline cursor-pointer"
-                                                title="Baca semua notifikasi surat menunggu verifikasi"
+                                                class="px-2 py-0.5 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200/80 text-[10px] font-bold transition-colors cursor-pointer"
+                                                title="Tandai semua notifikasi surat menunggu verifikasi sebagai sudah dibaca"
                                             >
-                                                Baca semua
+                                                <i class="fa-solid fa-check mr-0.5 text-[9px]"></i>Baca semua
                                             </button>
                                             <a href="{{ route('admin.letters.index', ['status' => 'pending']) }}" class="text-blue-600 hover:underline font-bold">Lihat Semua</a>
                                         </div>
@@ -920,6 +920,14 @@
                                                     </div>
                                                 </div>
                                             </a>
+                                            <button
+                                                type="button"
+                                                @click.stop="markRead(@js($nLetter->notif_key))"
+                                                class="shrink-0 mt-0.5 px-2 py-1 rounded-lg bg-white hover:bg-amber-100 text-slate-500 hover:text-amber-800 border border-slate-200 hover:border-amber-300 text-[10px] font-bold transition-colors cursor-pointer"
+                                                title="Tandai sudah dibaca"
+                                            >
+                                                Baca
+                                            </button>
                                         </div>
                                     @endforeach
                                 </div>
@@ -933,10 +941,10 @@
                                             <button
                                                 type="button"
                                                 @click.stop="markCategoryRead(editedLetterKeys)"
-                                                class="text-[10px] font-bold text-slate-500 hover:text-blue-600 hover:underline cursor-pointer"
-                                                title="Baca semua notifikasi edit surat"
+                                                class="px-2 py-0.5 rounded-md bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200/80 text-[10px] font-bold transition-colors cursor-pointer"
+                                                title="Tandai semua notifikasi edit surat sebagai sudah dibaca"
                                             >
-                                                Baca semua
+                                                <i class="fa-solid fa-check mr-0.5 text-[9px]"></i>Baca semua
                                             </button>
                                             <a href="{{ route('admin.letters.index', ['status' => 'pending']) }}" class="text-blue-600 hover:underline font-bold">Lihat Semua</a>
                                         </div>
@@ -962,6 +970,14 @@
                                                     </div>
                                                 </div>
                                             </a>
+                                            <button
+                                                type="button"
+                                                @click.stop="markRead(@js($eLetter->notif_key))"
+                                                class="shrink-0 mt-0.5 px-2 py-1 rounded-lg bg-white hover:bg-violet-100 text-slate-500 hover:text-violet-800 border border-slate-200 hover:border-violet-300 text-[10px] font-bold transition-colors cursor-pointer"
+                                                title="Tandai sudah dibaca"
+                                            >
+                                                Baca
+                                            </button>
                                         </div>
                                     @endforeach
                                 </div>
@@ -975,10 +991,10 @@
                                             <button
                                                 type="button"
                                                 @click.stop="markCategoryRead(complaintKeys)"
-                                                class="text-[10px] font-bold text-slate-500 hover:text-blue-600 hover:underline cursor-pointer"
-                                                title="Baca semua notifikasi pengaduan baru"
+                                                class="px-2 py-0.5 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/80 text-[10px] font-bold transition-colors cursor-pointer"
+                                                title="Tandai semua notifikasi pengaduan baru sebagai sudah dibaca"
                                             >
-                                                Baca semua
+                                                <i class="fa-solid fa-check mr-0.5 text-[9px]"></i>Baca semua
                                             </button>
                                             <a href="{{ route('admin.complaints.index', ['status' => 'unread']) }}" class="text-blue-600 hover:underline font-bold">Lihat Semua</a>
                                         </div>
@@ -997,6 +1013,14 @@
                                                     </div>
                                                 </div>
                                             </a>
+                                            <button
+                                                type="button"
+                                                @click.stop="markRead(@js($nComplaint->notif_key))"
+                                                class="shrink-0 mt-0.5 px-2 py-1 rounded-lg bg-white hover:bg-rose-100 text-slate-500 hover:text-rose-800 border border-slate-200 hover:border-rose-300 text-[10px] font-bold transition-colors cursor-pointer"
+                                                title="Tandai sudah dibaca"
+                                            >
+                                                Baca
+                                            </button>
                                         </div>
                                     @endforeach
                                 </div>
@@ -1010,10 +1034,10 @@
                                             <button
                                                 type="button"
                                                 @click.stop="markCategoryRead(citizenKeys)"
-                                                class="text-[10px] font-bold text-slate-500 hover:text-blue-600 hover:underline cursor-pointer"
-                                                title="Baca semua notifikasi validasi akun"
+                                                class="px-2 py-0.5 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/80 text-[10px] font-bold transition-colors cursor-pointer"
+                                                title="Tandai semua notifikasi validasi akun sebagai sudah dibaca"
                                             >
-                                                Baca semua
+                                                <i class="fa-solid fa-check mr-0.5 text-[9px]"></i>Baca semua
                                             </button>
                                             <a href="{{ route('admin.citizens', ['status' => 'perlu_validasi']) }}" class="text-blue-600 hover:underline font-bold">Lihat Semua</a>
                                         </div>
@@ -1050,6 +1074,14 @@
                                                     </div>
                                                 </div>
                                             </a>
+                                            <button
+                                                type="button"
+                                                @click.stop="markRead(@js($nCitizen->notif_key))"
+                                                class="shrink-0 mt-0.5 px-2 py-1 rounded-lg bg-white hover:bg-indigo-100 text-slate-500 hover:text-indigo-800 border border-slate-200 hover:border-indigo-300 text-[10px] font-bold transition-colors cursor-pointer"
+                                                title="Tandai sudah dibaca"
+                                            >
+                                                Baca
+                                            </button>
                                         </div>
                                     @endforeach
                                 </div>

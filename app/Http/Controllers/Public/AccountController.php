@@ -97,6 +97,9 @@ class AccountController extends Controller
         $userId = $user->id_user ?? $user->id;
         $keyName = $user->getKeyName();
 
+        $masyarakat = $user->masyarakat;
+        $isNikLockedByAdmin = $masyarakat && $masyarakat->status_verifikasi === 'terverifikasi' && !empty($masyarakat->nik);
+
         $validated = $request->validate([
             'nama' => ['required', 'string', 'max:150'],
             'username' => ['nullable', 'string', 'max:150'],
@@ -109,10 +112,17 @@ class AccountController extends Controller
             'no_wa' => ['nullable', 'string', 'max:25'],
             'pekerjaan' => ['nullable', 'string', 'max:100'],
             'desa' => ['nullable', 'string', 'max:100'],
-            'rt' => ['nullable', 'string', 'max:10'],
-            'rw' => ['nullable', 'string', 'max:10'],
+            'rt' => ['nullable', 'string', 'regex:/^[0-9]{1,3}$/'],
+            'rw' => ['nullable', 'string', 'regex:/^[0-9]{1,3}$/'],
             'alamat' => ['nullable', 'string', 'max:500'],
-            'nik' => ['nullable', 'string', 'digits:16'],
+            'nik' => $isNikLockedByAdmin
+                ? ['nullable', 'string']
+                : [
+                    'nullable',
+                    'string',
+                    'digits:16',
+                    Rule::unique('masyarakat', 'nik')->ignore($masyarakat?->id_masyarakat, 'id_masyarakat'),
+                ],
             'foto' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
             'delete_foto' => ['nullable', 'in:0,1'],
             'foto_ktp' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:3072'],
@@ -123,6 +133,9 @@ class AccountController extends Controller
             'email.email' => 'Format email tidak valid.',
             'email.unique' => 'Alamat email sudah digunakan oleh pengguna lain.',
             'nik.digits' => 'NIK harus berjumlah 16 digit angka.',
+            'nik.unique' => 'NIK ini sudah terdaftar pada akun warga lain.',
+            'rt.regex' => 'RT hanya boleh berisi angka maksimal 3 digit.',
+            'rw.regex' => 'RW hanya boleh berisi angka maksimal 3 digit.',
             'foto.image' => 'Berkas harus berupa gambar.',
             'foto.mimes' => 'Format foto harus berupa JPG, PNG, atau WebP.',
             'foto.max' => 'Ukuran foto maksimal adalah 2MB.',

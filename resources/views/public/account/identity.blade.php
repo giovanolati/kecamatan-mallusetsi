@@ -102,7 +102,8 @@
                                     placeholder="16 digit nomor induk kependudukan" 
                                     oninput="if(this.value.length > 16) this.value = this.value.slice(0, 16); this.value = this.value.replace(/[^0-9]/g, '');"
                                     onkeydown="return !['e', 'E', '+', '-', '.'].includes(event.key)"
-                                    class="w-full px-4 py-3.5 text-sm text-slate-800 bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100 transition-all placeholder:text-slate-400 font-mono [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                    @if(($user->status_verifikasi_raw ?? '') === 'terverifikasi' && !empty($user->nik) && $user->nik !== '-') readonly @endif
+                                    class="w-full px-4 py-3.5 text-sm text-slate-800 {{ ($user->status_verifikasi_raw ?? '') === 'terverifikasi' && !empty($user->nik) && $user->nik !== '-' ? 'bg-slate-50 cursor-not-allowed text-slate-600' : 'bg-white focus:border-blue-600 focus:ring-4 focus:ring-blue-100' }} border border-slate-200 rounded-xl focus:outline-none transition-all placeholder:text-slate-400 font-mono [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                                 >
                             </div>
 

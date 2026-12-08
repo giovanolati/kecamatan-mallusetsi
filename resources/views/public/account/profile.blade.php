@@ -238,7 +238,7 @@
                             <label class="block text-xs font-semibold text-slate-800 mb-2">
                                 Nomor Induk Kependudukan (NIK)
                             </label>
-                            @if (!empty($user->nik) && $user->nik !== '-')
+                            @if (($user->status_verifikasi_raw ?? '') === 'terverifikasi' && !empty($user->nik) && $user->nik !== '-')
                                 <input 
                                     type="number" 
                                     inputmode="numeric"
@@ -248,15 +248,15 @@
                                     class="w-full px-4 py-3 text-sm text-slate-800 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none font-mono text-slate-600 cursor-not-allowed [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                                     readonly
                                 >
-                                <p class="text-[11px] text-slate-400 mt-1">
-                                    <i class="fa-solid fa-lock text-slate-400 mr-1"></i>NIK terdaftar pada data kependudukan dan dilindungi secara sistem.
+                                <p class="text-[11px] text-emerald-700 mt-1 font-medium">
+                                    <i class="fa-solid fa-lock text-emerald-600 mr-1"></i>NIK telah divalidasi oleh admin dan dikunci secara sistem. Hanya dapat diubah jika validasi akun dicabut oleh admin.
                                 </p>
                             @else
                                 <input 
                                     type="number" 
                                     inputmode="numeric"
                                     name="nik" 
-                                    value="{{ old('nik', preg_replace('/[^0-9]/', '', $user->nik)) }}" 
+                                    value="{{ old('nik', $user->nik && $user->nik !== '-' ? preg_replace('/[^0-9]/', '', $user->nik) : '') }}" 
                                     maxlength="16"
                                     minlength="16"
                                     pattern="[0-9]{16}"
@@ -265,8 +265,12 @@
                                     onkeydown="return !['e', 'E', '+', '-', '.'].includes(event.key)"
                                     class="w-full px-4 py-3 text-sm text-slate-800 bg-white border @error('nik') border-rose-300 ring-2 ring-rose-100 @else border-slate-200 @enderror rounded-xl focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100 transition-all font-mono placeholder:text-slate-400 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                                 >
-                                <p class="text-[11px] text-amber-600 mt-1">
-                                    <i class="fa-solid fa-triangle-exclamation mr-1"></i>Akun Anda belum memiliki NIK. Masukkan 16 digit NIK untuk sinkronisasi layanan.
+                                <p class="text-[11px] {{ !empty($user->nik) && $user->nik !== '-' ? 'text-blue-600' : 'text-amber-600' }} mt-1">
+                                    @if (!empty($user->nik) && $user->nik !== '-')
+                                        <i class="fa-solid fa-pen-to-square mr-1"></i>NIK masih dapat diperbarui selama akun belum divalidasi (atau setelah validasi dicabut admin).
+                                    @else
+                                        <i class="fa-solid fa-triangle-exclamation mr-1"></i>Akun Anda belum memiliki NIK. Masukkan 16 digit NIK untuk sinkronisasi layanan.
+                                    @endif
                                 </p>
                             @endif
                             @error('nik')
@@ -325,10 +329,14 @@
                                 </label>
                                 <input 
                                     type="text" 
+                                    inputmode="numeric"
                                     name="rt" 
-                                    value="{{ old('rt', $user->rt) }}" 
+                                    maxlength="3"
+                                    pattern="[0-9]{1,3}"
+                                    value="{{ old('rt', preg_replace('/[^0-9]/', '', (string) $user->rt)) }}" 
                                     placeholder="001" 
-                                    class="w-full px-4 py-3 text-sm text-slate-800 bg-white border @error('rt') border-rose-300 ring-2 ring-rose-100 @else border-slate-200 @enderror rounded-xl focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100 transition-all"
+                                    oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 3);"
+                                    class="w-full px-4 py-3 text-sm text-slate-800 bg-white border @error('rt') border-rose-300 ring-2 ring-rose-100 @else border-slate-200 @enderror rounded-xl focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100 transition-all font-mono"
                                 >
                                 @error('rt')
                                     <p class="text-xs text-rose-600 mt-1">{{ $message }}</p>
@@ -340,10 +348,14 @@
                                 </label>
                                 <input 
                                     type="text" 
+                                    inputmode="numeric"
                                     name="rw" 
-                                    value="{{ old('rw', $user->rw) }}" 
+                                    maxlength="3"
+                                    pattern="[0-9]{1,3}"
+                                    value="{{ old('rw', preg_replace('/[^0-9]/', '', (string) $user->rw)) }}" 
                                     placeholder="001" 
-                                    class="w-full px-4 py-3 text-sm text-slate-800 bg-white border @error('rw') border-rose-300 ring-2 ring-rose-100 @else border-slate-200 @enderror rounded-xl focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100 transition-all"
+                                    oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 3);"
+                                    class="w-full px-4 py-3 text-sm text-slate-800 bg-white border @error('rw') border-rose-300 ring-2 ring-rose-100 @else border-slate-200 @enderror rounded-xl focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100 transition-all font-mono"
                                 >
                                 @error('rw')
                                     <p class="text-xs text-rose-600 mt-1">{{ $message }}</p>

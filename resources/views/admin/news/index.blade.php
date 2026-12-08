@@ -173,10 +173,10 @@
         </div>
 
         <!-- Filter Bar Live Search -->
-        <form method="GET" action="{{ route('admin.news.index') }}" @submit.prevent="liveFetch()" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+        <form method="GET" action="{{ route('admin.news.index') }}" @submit.prevent="liveFetch()" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full">
             
-            <!-- Search Input (5 Kolom) -->
-            <div class="sm:col-span-5 relative">
+            <!-- Search Input -->
+            <div class="relative flex-1 min-w-0">
                 <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
                     <i class="fa-solid text-xs" :class="loading ? 'fa-spinner fa-spin text-blue-600' : 'fa-magnifying-glass'"></i>
                 </div>
@@ -190,8 +190,8 @@
                 >
             </div>
 
-            <!-- Dropdown Kategori (3 Kolom) -->
-            <div class="sm:col-span-3">
+            <!-- Dropdown Kategori -->
+            <div class="w-full sm:w-52 shrink-0">
                 <select name="category" x-model="category" @change="liveFetch()" class="w-full px-4 py-3 rounded-2xl bg-[#F8FAFD] border border-slate-200/80 text-xs text-slate-700 font-semibold outline-none focus:border-blue-600 cursor-pointer">
                     <option value="">Semua kategori</option>
                     @foreach(($categories ?? collect()) as $cat)
@@ -200,8 +200,8 @@
                 </select>
             </div>
 
-            <!-- Dropdown Status (2 Kolom) -->
-            <div class="sm:col-span-2">
+            <!-- Dropdown Status -->
+            <div class="w-full sm:w-44 shrink-0">
                 <select name="status" x-model="status" @change="liveFetch()" class="w-full px-4 py-3 rounded-2xl bg-[#F8FAFD] border border-slate-200/80 text-xs text-slate-700 font-semibold outline-none focus:border-blue-600 cursor-pointer">
                     <option value="">Semua status</option>
                     <option value="terbit">Terbit</option>
@@ -209,23 +209,18 @@
                 </select>
             </div>
 
-            <!-- Tombol Filter & Reset (2 Kolom) -->
-            <div class="sm:col-span-2 flex items-center gap-2">
-                <button type="submit" class="w-full py-3 px-4 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
-                    <i class="fa-solid fa-filter text-xs"></i>
-                    <span>Filter</span>
-                </button>
-                <button 
-                    type="button" 
-                    x-show="search.trim() !== '' || category !== '' || status !== ''"
-                    x-cloak
-                    @click="resetFilters()"
-                    class="p-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition-colors cursor-pointer" 
-                    title="Reset Filter"
-                >
-                    <i class="fa-solid fa-rotate-left"></i>
-                </button>
-            </div>
+            <!-- Tombol Reset -->
+            <button 
+                type="button" 
+                x-show="search.trim() !== '' || category !== '' || status !== ''"
+                x-cloak
+                @click="resetFilters()"
+                class="w-full sm:w-11 h-11 shrink-0 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition-colors flex items-center justify-center cursor-pointer" 
+                title="Reset Filter"
+                aria-label="Reset Filter"
+            >
+                <i class="fa-solid fa-rotate-left"></i>
+            </button>
 
         </form>
 

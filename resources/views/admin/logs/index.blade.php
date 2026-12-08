@@ -92,9 +92,63 @@
     </div>
 
     <!-- ============================================================ -->
-    <!-- 3. TABEL AUDIT LOG AKTIVITAS SISTEM                          -->
     <!-- ============================================================ -->
-    <div class="bg-white border border-slate-200/80 rounded-[32px] p-6 sm:p-10 shadow-xs space-y-6" data-aos="fade-up">
+    <!-- 3. TABEL AUDIT LOG AKTIVITAS SISTEM (LIVE SEARCH)            -->
+    <!-- ============================================================ -->
+    <div
+        class="bg-white border border-slate-200/80 rounded-[32px] p-6 sm:p-10 shadow-xs space-y-6"
+        data-aos="fade-up"
+        x-data="{
+            q: @js((string) request('q', '')),
+            module: @js((string) request('module', 'all')),
+            loading: false,
+            timer: null,
+            abortCtrl: null,
+            buildUrl() {
+                const params = new URLSearchParams();
+                if (this.q.trim() !== '') params.set('q', this.q.trim());
+                if (this.module && this.module !== 'all') params.set('module', this.module);
+                const base = '{{ route('admin.logs') }}';
+                const qs = params.toString();
+                return qs ? `${base}?${qs}` : base;
+            },
+            async liveFetch(customUrl = null) {
+                const targetUrl = customUrl || this.buildUrl();
+                if (this.abortCtrl) this.abortCtrl.abort();
+                this.abortCtrl = new AbortController();
+                this.loading = true;
+                try {
+                    const res = await fetch(targetUrl, {
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                        signal: this.abortCtrl.signal
+                    });
+                    if (!res.ok) return;
+                    const html = await res.text();
+                    const doc = new DOMParser().parseFromString(html, 'text/html');
+                    const nextContainer = doc.getElementById('logs-table-container');
+                    if (nextContainer && this.$refs.tableContainer) {
+                        this.$refs.tableContainer.innerHTML = nextContainer.innerHTML;
+                    }
+                    window.history.replaceState({}, '', targetUrl);
+                } catch (err) {
+                    if (err.name !== 'AbortError') {
+                        console.error('Live search error:', err);
+                    }
+                } finally {
+                    this.loading = false;
+                }
+            },
+            onSearchInput() {
+                clearTimeout(this.timer);
+                this.timer = setTimeout(() => this.liveFetch(), 250);
+            },
+            resetFilters() {
+                this.q = '';
+                this.module = 'all';
+                this.liveFetch('{{ route('admin.logs') }}');
+            }
+        }"
+    >
         
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
@@ -106,18 +160,25 @@
                 </p>
             </div>
 
-            <!-- Form Pencarian & Filter Modul -->
-            <form method="GET" action="{{ route('admin.logs') }}" class="flex flex-wrap items-center gap-3">
-                <input 
-                    type="text" 
-                    name="q"
-                    value="{{ request('q') }}"
-                    placeholder="Cari user, aktivitas, IP..." 
-                    class="px-4 py-2.5 rounded-2xl bg-[#F8FAFD] border border-slate-200/80 text-xs text-slate-800 outline-none focus:border-blue-600"
-                >
+            <!-- Form Live Search & Filter Modul -->
+            <form method="GET" action="{{ route('admin.logs') }}" @submit.prevent="liveFetch()" class="flex flex-wrap items-center gap-2.5">
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                        <i class="fa-solid text-xs" :class="loading ? 'fa-spinner fa-spin text-blue-600' : 'fa-magnifying-glass'"></i>
+                    </div>
+                    <input 
+                        type="text" 
+                        name="q"
+                        x-model="q"
+                        @input="onSearchInput()"
+                        placeholder="Cari user, aktivitas, IP..." 
+                        class="pl-9 pr-4 py-2.5 rounded-2xl bg-[#F8FAFD] border border-slate-200/80 text-xs text-slate-800 outline-none focus:border-blue-600 w-56 sm:w-64 transition-all"
+                    >
+                </div>
                 <select 
                     name="module" 
-                    onchange="this.form.submit()"
+                    x-model="module"
+                    @change="liveFetch()"
                     class="px-4 py-2.5 rounded-2xl bg-[#F8FAFD] border border-slate-200/80 text-xs text-slate-700 font-semibold outline-none focus:border-blue-600 cursor-pointer"
                 >
                     <option value="all">Semua Modul</option>
@@ -144,16 +205,25 @@
                     @endif
                 </select>
 
-                <button type="submit" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-all cursor-pointer">
-                    Cari
+                <button
+                    type="button"
+                    x-show="q.trim() !== '' || (module && module !== 'all')"
+                    x-cloak
+                    @click="resetFilters()"
+                    class="w-9 h-9 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center text-xs transition-all cursor-pointer"
+                    title="Reset Filter"
+                    aria-label="Reset Filter"
+                >
+                    <i class="fa-solid fa-rotate-left"></i>
                 </button>
-                @if(request()->hasAny(['q', 'module']))
-                    <a href="{{ route('admin.logs') }}" class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition-all">
-                        Reset
-                    </a>
-                @endif
             </form>
         </div>
+
+        <div
+            id="logs-table-container"
+            x-ref="tableContainer"
+            @click="const a = $event.target.closest('nav a[href]'); if (a) { $event.preventDefault(); liveFetch(a.href); }"
+        >
 
         <!-- Tabel Log -->
         <div class="overflow-x-auto pt-2">
@@ -225,6 +295,7 @@
                 {{ $logs->links() }}
             </div>
         @endif
+        </div>
 
     </div>
 

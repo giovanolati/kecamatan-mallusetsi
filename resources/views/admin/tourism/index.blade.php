@@ -154,9 +154,9 @@
                 <span id="tourism-total-count" x-ref="totalCount" class="text-xs font-bold text-slate-400">Total: {{ $destinasiWisata->total() }} Destinasi</span>
             </div>
 
-            <!-- Filter Bar Live Search -->
-            <form method="GET" action="{{ route('admin.tourism.index') }}" @submit.prevent="liveFetch()" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-                <div class="sm:col-span-7 relative">
+            <!-- Filter Bar Live Search (Full Layout) -->
+            <form method="GET" action="{{ route('admin.tourism.index') }}" @submit.prevent="liveFetch()" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full">
+                <div class="relative flex-1 min-w-0">
                     <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
                         <i class="fa-solid text-xs" :class="loading ? 'fa-spinner fa-spin text-blue-600' : 'fa-magnifying-glass'"></i>
                     </div>
@@ -170,7 +170,7 @@
                     >
                 </div>
 
-                <div class="sm:col-span-4">
+                <div class="w-full sm:w-64 shrink-0">
                     <select name="desa" x-model="desa" @change="liveFetch()" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F8FAFD] border border-slate-200/80 text-xs text-slate-700 font-semibold outline-none focus:border-blue-600 cursor-pointer">
                         <option value="">Semua Desa / Kelurahan</option>
                         @foreach(($villages ?? collect()) as $vil)
@@ -179,18 +179,17 @@
                     </select>
                 </div>
 
-                <div class="sm:col-span-1 flex items-center gap-2">
-                    <button 
-                        type="button" 
-                        x-show="q.trim() !== '' || desa !== ''"
-                        x-cloak
-                        @click="resetFilters()"
-                        class="w-full py-2.5 px-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition-colors flex items-center justify-center cursor-pointer" 
-                        title="Reset Filter"
-                    >
-                        <i class="fa-solid fa-rotate-left"></i>
-                    </button>
-                </div>
+                <button 
+                    type="button" 
+                    x-show="q.trim() !== '' || desa !== ''"
+                    x-cloak
+                    @click="resetFilters()"
+                    class="w-full sm:w-10 h-10 shrink-0 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition-colors flex items-center justify-center cursor-pointer" 
+                    title="Reset Filter"
+                    aria-label="Reset Filter"
+                >
+                    <i class="fa-solid fa-rotate-left"></i>
+                </button>
             </form>
         </div>
 

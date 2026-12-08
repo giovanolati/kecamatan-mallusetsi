@@ -189,22 +189,12 @@
                         Menampilkan {{ $citizens->total() }} warga terdaftar di Kecamatan Mallusetasi
                     </p>
                 </div>
-
-                <button 
-                    type="button"
-                    x-show="q.trim() !== '' || status !== '' || village !== ''"
-                    x-cloak
-                    @click="resetFilters()"
-                    class="inline-flex items-center gap-1.5 text-xs text-rose-600 hover:text-rose-700 font-bold cursor-pointer"
-                >
-                    <i class="fa-solid fa-rotate-left"></i> Reset Filter
-                </button>
             </div>
 
             <!-- Filter Bar Live Search -->
-            <form method="GET" action="{{ route('admin.citizens') }}" @submit.prevent="liveFetch()" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-                <!-- Search Input (6 Kolom) -->
-                <div class="sm:col-span-6 relative">
+            <form method="GET" action="{{ route('admin.citizens') }}" @submit.prevent="liveFetch()" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full">
+                <!-- Search Input -->
+                <div class="relative flex-1 min-w-0">
                     <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
                         <i class="fa-solid text-xs" :class="loading ? 'fa-spinner fa-spin text-blue-600' : 'fa-magnifying-glass'"></i>
                     </div>
@@ -218,8 +208,8 @@
                     >
                 </div>
 
-                <!-- Dropdown Status Data (3 Kolom) -->
-                <div class="sm:col-span-3">
+                <!-- Dropdown Status Data -->
+                <div class="w-full sm:w-48 shrink-0">
                     <select 
                         name="status"
                         x-model="status"
@@ -233,8 +223,8 @@
                     </select>
                 </div>
 
-                <!-- Dropdown Desa / Kelurahan (3 Kolom) -->
-                <div class="sm:col-span-3">
+                <!-- Dropdown Desa / Kelurahan -->
+                <div class="w-full sm:w-48 shrink-0">
                     <select 
                         name="village"
                         x-model="village"
@@ -249,6 +239,19 @@
                         @endforeach
                     </select>
                 </div>
+
+                <!-- Tombol Reset di Samping Filter -->
+                <button 
+                    type="button"
+                    x-show="q.trim() !== '' || status !== '' || village !== ''"
+                    x-cloak
+                    @click="resetFilters()"
+                    class="w-full sm:w-11 h-11 shrink-0 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition-colors flex items-center justify-center cursor-pointer"
+                    title="Reset Filter"
+                    aria-label="Reset Filter"
+                >
+                    <i class="fa-solid fa-rotate-left"></i>
+                </button>
             </form>
 
             <div 

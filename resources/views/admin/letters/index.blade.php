@@ -181,10 +181,10 @@
         </div>
 
         <!-- Filter Bar Live Search -->
-        <form method="GET" action="{{ route('admin.letters.index') }}" @submit.prevent="liveFetch()" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
+        <form method="GET" action="{{ route('admin.letters.index') }}" @submit.prevent="liveFetch()" class="flex flex-col lg:flex-row items-stretch lg:items-center gap-3 w-full">
             
-            <!-- Search Input (5 Kolom) -->
-            <div class="lg:col-span-5 relative">
+            <!-- Search Input -->
+            <div class="relative flex-1 min-w-0">
                 <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
                     <i class="fa-solid text-xs" :class="loading ? 'fa-spinner fa-spin text-blue-600' : 'fa-magnifying-glass'"></i>
                 </div>
@@ -198,9 +198,9 @@
                 >
             </div>
 
-            <!-- Dropdown Semua status (2 Kolom) -->
-            <div class="lg:col-span-2">
-                <select name="status" x-model="status" @change="liveFetch()" class="w-full px-4 py-3 rounded-2xl bg-[#F8FAFD] border border-slate-200/80 text-xs text-slate-700 font-semibold outline-none focus:border-blue-600">
+            <!-- Dropdown Semua status -->
+            <div class="w-full lg:w-44 shrink-0">
+                <select name="status" x-model="status" @change="liveFetch()" class="w-full px-4 py-3 rounded-2xl bg-[#F8FAFD] border border-slate-200/80 text-xs text-slate-700 font-semibold outline-none focus:border-blue-600 cursor-pointer">
                     <option value="all">Semua status</option>
                     <option value="pending">Menunggu Verifikasi</option>
                     <option value="processing">Dalam Proses</option>
@@ -209,18 +209,18 @@
                 </select>
             </div>
 
-            <!-- Dropdown Jenis surat (2 Kolom) -->
-            <div class="lg:col-span-2">
-                <select name="service_type" x-model="serviceType" @change="liveFetch()" class="w-full px-4 py-3 rounded-2xl bg-[#F8FAFD] border border-slate-200/80 text-xs text-slate-700 font-semibold outline-none focus:border-blue-600">
+            <!-- Dropdown Jenis surat -->
+            <div class="w-full lg:w-44 shrink-0">
+                <select name="service_type" x-model="serviceType" @change="liveFetch()" class="w-full px-4 py-3 rounded-2xl bg-[#F8FAFD] border border-slate-200/80 text-xs text-slate-700 font-semibold outline-none focus:border-blue-600 cursor-pointer">
                     <option value="all">Semua jenis surat</option>
                     <option value="rekomendasi_nikah">Rekomendasi Nikah</option>
                     <option value="izin_fasilitas_umum">Izin Fasilitas Umum</option>
                 </select>
             </div>
 
-            <!-- Dropdown Periode (2 Kolom) -->
-            <div class="lg:col-span-2">
-                <select name="period" x-model="period" @change="liveFetch()" class="w-full px-4 py-3 rounded-2xl bg-[#F8FAFD] border border-slate-200/80 text-xs text-slate-700 font-semibold outline-none focus:border-blue-600">
+            <!-- Dropdown Periode -->
+            <div class="w-full lg:w-40 shrink-0">
+                <select name="period" x-model="period" @change="liveFetch()" class="w-full px-4 py-3 rounded-2xl bg-[#F8FAFD] border border-slate-200/80 text-xs text-slate-700 font-semibold outline-none focus:border-blue-600 cursor-pointer">
                     <option value="all_time">Semua Waktu</option>
                     <option value="7d">Periode: 7 Hari</option>
                     <option value="30d">Periode: 30 Hari</option>
@@ -228,27 +228,18 @@
                 </select>
             </div>
 
-            <!-- Tombol Reset / Cari (1 Kolom) -->
-            <div class="lg:col-span-1">
-                <button 
-                    type="button"
-                    x-show="q.trim() !== '' || status !== 'all' || serviceType !== 'all' || period !== 'all_time'"
-                    x-cloak
-                    @click="resetFilters()"
-                    class="w-full py-3 px-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-xs text-slate-700 font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer" 
-                    title="Reset Filter"
-                >
-                    <i class="fa-solid fa-rotate-left text-xs"></i>
-                </button>
-                <button 
-                    type="submit"
-                    x-show="q.trim() === '' && status === 'all' && serviceType === 'all' && period === 'all_time'"
-                    class="w-full py-3 px-3 rounded-2xl bg-[#F8FAFD] border border-slate-200/80 hover:bg-slate-100 text-xs text-slate-700 font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer" 
-                    title="Cari"
-                >
-                    <i class="fa-solid fa-magnifying-glass text-xs text-slate-500"></i>
-                </button>
-            </div>
+            <!-- Tombol Reset -->
+            <button 
+                type="button"
+                x-show="q.trim() !== '' || status !== 'all' || serviceType !== 'all' || period !== 'all_time'"
+                x-cloak
+                @click="resetFilters()"
+                class="w-full lg:w-11 h-11 shrink-0 rounded-2xl bg-slate-100 hover:bg-slate-200 text-xs text-slate-700 font-semibold flex items-center justify-center transition-colors cursor-pointer" 
+                title="Reset Filter"
+                aria-label="Reset Filter"
+            >
+                <i class="fa-solid fa-rotate-left text-xs"></i>
+            </button>
 
         </form>
 

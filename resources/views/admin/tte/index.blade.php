@@ -181,22 +181,17 @@
                         <option value="revoked">Dicabut / Dibatalkan</option>
                     </select>
 
-                    <div class="flex items-center gap-2 w-full sm:w-auto">
-                        <button type="submit" class="flex-1 sm:flex-none px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition-colors cursor-pointer text-center">
-                            Cari
-                        </button>
-
-                        <button 
-                            type="button"
-                            x-show="q.trim() !== '' || status !== 'all'"
-                            x-cloak
-                            @click="resetFilters()"
-                            class="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-600 text-xs font-semibold transition-colors cursor-pointer shrink-0" 
-                            title="Reset Filter"
-                        >
-                            <i class="fa-solid fa-arrows-rotate"></i>
-                        </button>
-                    </div>
+                    <button 
+                        type="button"
+                        x-show="q.trim() !== '' || status !== 'all'"
+                        x-cloak
+                        @click="resetFilters()"
+                        class="w-full sm:w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold transition-colors flex items-center justify-center cursor-pointer shrink-0" 
+                        title="Reset Filter"
+                        aria-label="Reset Filter"
+                    >
+                        <i class="fa-solid fa-rotate-left"></i>
+                    </button>
                 </div>
             </form>
         </div>

@@ -272,13 +272,22 @@
                                 $isVerified = $statusVerifikasi === 'terverifikasi';
                                 $catatanVerifikasi = $citizen->masyarakat?->catatan_verifikasi ?? '';
                                 $nik = $citizen->masyarakat?->nik ?? '-';
+                                $username = $citizen->name ?? '-';
                                 $village = $citizen->desa_kelurahan ?? 'Kecamatan Mallusetasi';
-                                $alamat = $citizen->alamat ?? '-';
-                                $phone = $citizen->no_wa ?? '-';
+                                $rt = $citizen->rt ?: '-';
+                                $rw = $citizen->rw ?: '-';
+                                $alamat = $citizen->alamat ?: '-';
+                                $phone = $citizen->no_wa ?: '-';
                                 $email = $citizen->email ?? $citizen->alamat_email ?? '-';
-                                $pekerjaan = $citizen->pekerjaan ?? 'Wiraswasta';
+                                $pekerjaan = $citizen->pekerjaan ?: '-';
                                 $registeredAt = $citizen->created_at ? $citizen->created_at->translatedFormat('d M Y, H:i') : '-';
                                 $fotoKtp = $citizen->masyarakat?->foto_ktp_url;
+                                $avatarUrl = $citizen->avatar;
+                                if ($avatarUrl && !str_starts_with($avatarUrl, 'http') && !str_starts_with($avatarUrl, '/')) {
+                                    $avatarUrl = asset('storage/' . $avatarUrl);
+                                } elseif ($avatarUrl && str_starts_with($avatarUrl, '/storage/')) {
+                                    $avatarUrl = asset(ltrim($avatarUrl, '/'));
+                                }
                             @endphp
                             <tr class="hover:bg-slate-50/80 transition-colors">
                                 <td class="py-4 px-5">
@@ -289,10 +298,10 @@
                                         <i class="fa-regular fa-id-card text-[10px]"></i>
                                         <span>{{ $nik }}</span>
                                     </div>
-                                    @if($statusVerifikasi === 'perlu_perbaikan' && !empty($catatanVerifikasi))
-                                        <div class="mt-1.5 inline-flex items-start gap-1.5 px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-[11px]">
-                                            <i class="fa-solid fa-triangle-exclamation mt-0.5 shrink-0"></i>
-                                            <span><strong class="font-bold">Perlu Perbaikan:</strong> {{ \Illuminate\Support\Str::limit($catatanVerifikasi, 80) }}</span>
+                                    @if($statusVerifikasi === 'perlu_perbaikan')
+                                        <div class="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-bold">
+                                            <i class="fa-solid fa-triangle-exclamation shrink-0"></i>
+                                            <span>Perlu Perbaikan</span>
                                         </div>
                                     @endif
                                 </td>
@@ -304,8 +313,11 @@
                                             @click="selectedCitizen = {
                                                 id: {{ \Illuminate\Support\Js::from($citizen->id_user ?? $citizen->id) }},
                                                 nama: {{ \Illuminate\Support\Js::from($citizen->nama ?? $citizen->name) }},
+                                                username: {{ \Illuminate\Support\Js::from($username) }},
                                                 nik: {{ \Illuminate\Support\Js::from($nik) }},
                                                 village: {{ \Illuminate\Support\Js::from($village) }},
+                                                rt: {{ \Illuminate\Support\Js::from($rt) }},
+                                                rw: {{ \Illuminate\Support\Js::from($rw) }},
                                                 alamat: {{ \Illuminate\Support\Js::from($alamat) }},
                                                 phone: {{ \Illuminate\Support\Js::from($phone) }},
                                                 email: {{ \Illuminate\Support\Js::from($email) }},
@@ -314,7 +326,8 @@
                                                 statusVerifikasi: {{ \Illuminate\Support\Js::from($statusVerifikasi) }},
                                                 catatanVerifikasi: {{ \Illuminate\Support\Js::from($catatanVerifikasi) }},
                                                 registeredAt: {{ \Illuminate\Support\Js::from($registeredAt) }},
-                                                fotoKtp: {{ \Illuminate\Support\Js::from($fotoKtp) }}
+                                                fotoKtp: {{ \Illuminate\Support\Js::from($fotoKtp) }},
+                                                avatar: {{ \Illuminate\Support\Js::from($avatarUrl) }}
                                             }; detailModal = true"
                                             class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-colors cursor-pointer"
                                             title="Tinjau Detail Profil Warga"
@@ -499,29 +512,37 @@
             </div>
 
             <div class="space-y-4 text-xs">
-                <div class="grid grid-cols-2 gap-3 p-4 rounded-2xl bg-[#F8FAFD] border border-blue-100/70">
-                    <div>
-                        <div class="text-[10px] text-slate-400 font-semibold uppercase">Nomor Induk Kependudukan (NIK)</div>
-                        <div class="font-mono font-extrabold text-slate-900 text-sm mt-0.5" x-text="selectedCitizen.nik"></div>
-                    </div>
-                    <div>
-                        <div class="text-[10px] text-slate-400 font-semibold uppercase">Status Akun</div>
-                        <div class="mt-1">
-                            <template x-if="selectedCitizen.statusVerifikasi === 'terverifikasi'">
-                                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                                    <i class="fa-solid fa-circle-check"></i> Terverifikasi
-                                </span>
-                            </template>
-                            <template x-if="selectedCitizen.statusVerifikasi === 'perlu_perbaikan'">
-                                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">
-                                    <i class="fa-solid fa-triangle-exclamation"></i> Perlu Perbaikan
-                                </span>
-                            </template>
-                            <template x-if="selectedCitizen.statusVerifikasi !== 'terverifikasi' && selectedCitizen.statusVerifikasi !== 'perlu_perbaikan'">
-                                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
-                                    <i class="fa-solid fa-clock"></i> Perlu Validasi
-                                </span>
-                            </template>
+                <div class="flex items-center gap-3.5 p-4 rounded-2xl bg-[#F8FAFD] border border-blue-100/70">
+                    <template x-if="selectedCitizen.avatar && selectedCitizen.avatar !== ''">
+                        <img :src="selectedCitizen.avatar" alt="Foto Profil" class="w-12 h-12 rounded-2xl object-cover border border-blue-200 bg-white shrink-0">
+                    </template>
+                    <template x-if="!selectedCitizen.avatar || selectedCitizen.avatar === ''">
+                        <div class="w-12 h-12 rounded-2xl bg-blue-600 text-white font-black text-base flex items-center justify-center shrink-0" x-text="(selectedCitizen.nama || 'W').charAt(0).toUpperCase()"></div>
+                    </template>
+                    <div class="min-w-0 flex-1 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                            <div class="text-[10px] text-slate-400 font-semibold uppercase">Nomor Induk Kependudukan (NIK)</div>
+                            <div class="font-mono font-extrabold text-slate-900 text-sm mt-0.5" x-text="selectedCitizen.nik"></div>
+                        </div>
+                        <div>
+                            <div class="text-[10px] text-slate-400 font-semibold uppercase">Status Akun</div>
+                            <div class="mt-1">
+                                <template x-if="selectedCitizen.statusVerifikasi === 'terverifikasi'">
+                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                                        <i class="fa-solid fa-circle-check"></i> Terverifikasi
+                                    </span>
+                                </template>
+                                <template x-if="selectedCitizen.statusVerifikasi === 'perlu_perbaikan'">
+                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">
+                                        <i class="fa-solid fa-triangle-exclamation"></i> Perlu Perbaikan
+                                    </span>
+                                </template>
+                                <template x-if="selectedCitizen.statusVerifikasi !== 'terverifikasi' && selectedCitizen.statusVerifikasi !== 'perlu_perbaikan'">
+                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
+                                        <i class="fa-solid fa-clock"></i> Perlu Validasi
+                                    </span>
+                                </template>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -538,12 +559,23 @@
 
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <div class="text-slate-400 font-semibold text-[11px]">Wilayah Desa/Kelurahan:</div>
-                        <div class="font-bold text-slate-800 mt-0.5" x-text="selectedCitizen.village"></div>
+                        <div class="text-slate-400 font-semibold text-[11px]">Username:</div>
+                        <div class="font-mono font-bold text-slate-800 mt-0.5 truncate" x-text="selectedCitizen.username"></div>
                     </div>
                     <div>
                         <div class="text-slate-400 font-semibold text-[11px]">Pekerjaan:</div>
                         <div class="font-bold text-slate-800 mt-0.5" x-text="selectedCitizen.pekerjaan"></div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <div class="text-slate-400 font-semibold text-[11px]">Wilayah Desa/Kelurahan:</div>
+                        <div class="font-bold text-slate-800 mt-0.5" x-text="selectedCitizen.village"></div>
+                    </div>
+                    <div>
+                        <div class="text-slate-400 font-semibold text-[11px]">RT / RW:</div>
+                        <div class="font-mono font-bold text-slate-800 mt-0.5" x-text="(selectedCitizen.rt !== '-' || selectedCitizen.rw !== '-') ? ('RT ' + selectedCitizen.rt + ' / RW ' + selectedCitizen.rw) : '-'"></div>
                     </div>
                 </div>
 

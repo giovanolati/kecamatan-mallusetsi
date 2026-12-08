@@ -330,6 +330,7 @@
                                 <input 
                                     type="text" 
                                     inputmode="numeric"
+                                    autocomplete="off"
                                     name="rt" 
                                     maxlength="3"
                                     pattern="[0-9]{1,3}"
@@ -349,6 +350,7 @@
                                 <input 
                                     type="text" 
                                     inputmode="numeric"
+                                    autocomplete="off"
                                     name="rw" 
                                     maxlength="3"
                                     pattern="[0-9]{1,3}"

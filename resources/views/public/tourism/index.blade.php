@@ -1,8 +1,8 @@
 @extends('layouts.public')
 
 @section('title', 'Pariwisata & Destinasi Wisata Unggulan - Kecamatan Mallusetasi')
-@section('meta_description', 'Jelajahi katalog destinasi wisata unggulan di Kecamatan Mallusetasi, Kabupaten Barru termasuk Pulau Dutungan, Pantai Kupa, Pantai Labuange, dan pesona alam pesisir Selat Makassar.')
-@section('meta_keywords', 'Pariwisata Kecamatan Mallusetasi, Wisata Kabupaten Barru, Pulau Dutungan, Pantai Kupa, Pantai Labuange, Objek Wisata Sulawesi Selatan, Wisata Pesisir')
+@section('meta_description', 'Jelajahi katalog destinasi wisata resmi Kecamatan Mallusetasi, Kabupaten Barru: Pulau Dutungan, Bujung Mattimboe, dan Air Terjun Manuba beserta info lokasi, fasilitas, tiket, dan peta.')
+@section('meta_keywords', 'Pariwisata Kecamatan Mallusetasi, Wisata Kabupaten Barru, Pulau Dutungan, Bujung Mattimboe, Air Terjun Manuba, Objek Wisata Sulawesi Selatan')
 @section('markdown_url', route('seo.md.tourism.index'))
 
 @push('structured_data')

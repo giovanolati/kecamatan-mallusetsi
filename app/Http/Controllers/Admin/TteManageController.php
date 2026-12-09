@@ -57,7 +57,8 @@ class TteManageController extends Controller
         $justUnlocked = (bool) session()->pull('tte_access_just_unlocked', false);
         $unlockedAt = (int) session('tte_access_unlocked_at', 0);
         $referer = (string) $request->headers->get('referer', '');
-        $isInPageFilter = $request->hasAny(['q', 'status', 'page'])
+        $isAjaxFromTte = $request->ajax() && str_contains($referer, '/admin/tte');
+        $isInPageFilter = ($request->hasAny(['q', 'status', 'page']) || $isAjaxFromTte)
             && str_contains($referer, '/admin/tte')
             && $unlockedAt > 0
             && (now()->timestamp - $unlockedAt) <= 1800;

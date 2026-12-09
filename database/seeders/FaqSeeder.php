@@ -23,7 +23,7 @@ class FaqSeeder extends Seeder
             [
                 'pertanyaan' => 'Apakah surat dengan Tanda Tangan Elektronik (TTE) Camat sah secara hukum?',
                 'jawaban' => 'Ya, sangat sah secara hukum sesuai UU ITE. Setiap surat resmi yang diterbitkan oleh Camat Mallusetasi dilengkapi QR Code TTE yang tersertifikasi secara digital dan keasliannya dapat divalidasi langsung melalui menu verifikasi keaslian dokumen.',
-                'kategori' => 'TTE Elektronik',
+                'kategori' => 'Tanda Tangan Elektronik (TTE)',
                 'urutan' => 2,
                 'is_aktif' => true,
             ],
@@ -37,7 +37,7 @@ class FaqSeeder extends Seeder
             [
                 'pertanyaan' => 'Bagaimana cara memverifikasi keaslian lembar surat ber-QR Code TTE?',
                 'jawaban' => 'Pindai QR Code yang tertera pada lembar dokumen surat, atau kunjungi tautan verifikasi resmi di /verify-tte/{hash} pada portal Kecamatan Mallusetasi. Sistem akan menampilkan identitas dokumen dan status keabsahan penandatanganan Camat.',
-                'kategori' => 'TTE Elektronik',
+                'kategori' => 'Tanda Tangan Elektronik (TTE)',
                 'urutan' => 4,
                 'is_aktif' => true,
             ],

@@ -241,15 +241,7 @@ class AuthController extends Controller
 
         $generatedUsername = trim((string) ($validated['username'] ?? ''));
         if ($generatedUsername === '') {
-            $base = Str::slug($validated['nama'], '_');
-            if ($base === '') {
-                $base = 'warga';
-            }
-            $base = Str::limit($base, 20, '');
-            do {
-                $candidate = $base . '_' . random_int(100, 9999);
-            } while (User::where('name', $candidate)->exists());
-            $generatedUsername = $candidate;
+            $generatedUsername = User::generateUniqueUsername($validated['nama'], $validated['alamat_email']);
         }
 
         $user = User::create([
@@ -713,7 +705,7 @@ class AuthController extends Controller
             // Registrasi akun masyarakat baru otomatis via Google
             $user = User::create([
                 'nama' => $name,
-                'name' => $name,
+                'name' => User::generateUniqueUsername($name, $email),
                 'email' => $email,
                 'alamat_email' => $email,
                 'password' => Hash::make(Str::random(32)),

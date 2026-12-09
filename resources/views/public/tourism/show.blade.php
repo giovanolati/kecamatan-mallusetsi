@@ -469,6 +469,40 @@
                         <span class="text-slate-400 block text-[10px] font-bold uppercase">Estimasi Tiket / Biaya:</span>
                         <span class="font-bold text-emerald-700">{{ $wisata['tiket_masuk'] }}</span>
                     </div>
+                    @if(!empty($wisata['rating']) || !empty($wisata['whatsapp']) || !empty($wisata['instagram']))
+                        <div class="pt-2 border-t border-slate-200 space-y-1.5">
+                            @if(!empty($wisata['rating']))
+                                <div class="flex items-center justify-between">
+                                    <span class="text-slate-400 text-[10px] font-bold uppercase">Rating Pengunjung:</span>
+                                    <span class="inline-flex items-center gap-1 font-extrabold text-amber-600">
+                                        <i class="fa-solid fa-star text-[10px]"></i> {{ number_format((float) $wisata['rating'], 1) }} / 5.0
+                                    </span>
+                                </div>
+                            @endif
+                            @if(!empty($wisata['whatsapp']))
+                                @php
+                                    $waNum = preg_replace('/[^0-9]/', '', (string) $wisata['whatsapp']);
+                                    if (str_starts_with($waNum, '0')) {
+                                        $waNum = '62' . substr($waNum, 1);
+                                    }
+                                @endphp
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-slate-400 text-[10px] font-bold uppercase">WhatsApp Pengelola:</span>
+                                    <a href="https://wa.me/{{ $waNum }}" target="_blank" rel="noopener noreferrer" class="font-mono font-bold text-emerald-700 hover:underline">
+                                        <i class="fa-brands fa-whatsapp mr-0.5"></i>{{ $wisata['whatsapp'] }}
+                                    </a>
+                                </div>
+                            @endif
+                            @if(!empty($wisata['instagram']))
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-slate-400 text-[10px] font-bold uppercase">Instagram:</span>
+                                    <a href="https://www.instagram.com/{{ ltrim((string) $wisata['instagram'], '@') }}" target="_blank" rel="noopener noreferrer" class="font-bold text-pink-600 hover:underline">
+                                        {{ '@' . ltrim((string) $wisata['instagram'], '@') }}
+                                    </a>
+                                </div>
+                            @endif
+                        </div>
+                    @endif
                     <div class="pt-2 border-t border-slate-200 space-y-1">
                         <span class="text-slate-500 block text-[10px] font-bold uppercase">Tips Praktis Berkunjung:</span>
                         <ul class="space-y-1 text-slate-600 text-[11px]">

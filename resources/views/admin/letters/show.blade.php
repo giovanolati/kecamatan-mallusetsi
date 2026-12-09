@@ -434,14 +434,6 @@
                     Format Standar Naskah Dinas: {{ $letter->service_type_label }}
                 </h3>
             </div>
-            <div class="flex items-center gap-2">
-                @if($letter->status === 'completed' && $letter->pdf_file_path)
-                    <a href="{{ route('admin.letters.download-pdf', $letter->id) }}" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition-colors shadow-xs">
-                        <i class="fa-solid fa-file-pdf"></i>
-                        <span>Unduh PDF Sah</span>
-                    </a>
-                @endif
-            </div>
         </div>
 
         <!-- Sheet Paper Representation -->
@@ -647,17 +639,18 @@
         <div class="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent pointer-events-none"></div>
         <!-- Modal Header -->
         <div class="flex items-start justify-between gap-3">
-            <div class="flex items-center gap-3">
+            <div class="flex items-start gap-3 min-w-0 flex-1">
                 <div class="w-11 h-11 rounded-2xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center text-xl shrink-0 shadow-inner">
                     <i class="fa-solid fa-shield-halved"></i>
                 </div>
-                <div>
+                <div class="min-w-0 flex-1">
                     <h4 class="text-base font-extrabold text-white leading-snug">Otorisasi Tanda Tangan Elektronik (TTE) Camat</h4>
-                    <p class="text-xs text-slate-300 mt-0.5">Penerbitan Dokumen Resmi Tanda Tangan Elektronik Tanda Tangan Elektronik (Tanda Tangan Elektronik (TTE))</p>
+                    <p class="text-xs text-slate-300 mt-0.5">Penerbitan Dokumen Resmi Tanda Tangan Elektronik (TTE)</p>
                 </div>
             </div>
-            <button type="button" onclick="closeTtePinModal()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white border border-white/20 transition-all cursor-pointer flex items-center gap-1.5">
-                <i class="fa-solid fa-xmark"></i> Tutup
+            <button type="button" onclick="closeTtePinModal()" class="shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white border border-white/20 transition-all cursor-pointer inline-flex items-center gap-1.5">
+                <i class="fa-solid fa-xmark"></i>
+                <span>Tutup</span>
             </button>
         </div>
 

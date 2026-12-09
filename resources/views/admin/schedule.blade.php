@@ -115,6 +115,32 @@
                 </div>
             </div>
 
+            <!-- Keterangan Jam Buka & SLA Permohonan -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="p-6 rounded-2xl border border-slate-200/80 bg-[#FBFDFF] space-y-2">
+                    <label class="block text-xs font-extrabold text-slate-800">Jam Buka Pelayanan Loket</label>
+                    <input
+                        type="text"
+                        name="operating_hours"
+                        value="{{ old('operating_hours', $settings['operating_hours'] ?? 'Senin - Jumat: 08.00 - 15.30 WITA') }}"
+                        required
+                        class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-800 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none transition-all"
+                    >
+                    <p class="text-[11px] text-slate-400">Teks ringkasan jam layanan loket yang ditampilkan pada informasi layanan.</p>
+                </div>
+                <div class="p-6 rounded-2xl border border-slate-200/80 bg-[#FBFDFF] space-y-2">
+                    <label class="block text-xs font-extrabold text-slate-800">Batas Toleransi Waktu SLA Permohonan</label>
+                    <input
+                        type="text"
+                        name="sla_hours"
+                        value="{{ old('sla_hours', $settings['sla_hours'] ?? '24 Jam Kerja') }}"
+                        required
+                        class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-800 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none transition-all"
+                    >
+                    <p class="text-[11px] text-slate-400">Estimasi batas waktu penyelesaian permohonan layanan.</p>
+                </div>
+            </div>
+
             <!-- Catatan Informasi Operasional -->
             <div class="p-4 rounded-2xl bg-[#EEF4FB] border border-blue-200/70 text-xs text-slate-600 flex items-center justify-between">
                 <div class="flex items-center gap-2.5">

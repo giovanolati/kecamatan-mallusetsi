@@ -100,9 +100,20 @@ class AccountController extends Controller
         $masyarakat = $user->masyarakat;
         $isNikLockedByAdmin = $masyarakat && $masyarakat->status_verifikasi === 'terverifikasi' && !empty($masyarakat->nik);
 
+        $request->merge([
+            'username' => trim((string) $request->input('username', '')),
+        ]);
+
         $validated = $request->validate([
             'nama' => ['required', 'string', 'max:150'],
-            'username' => ['nullable', 'string', 'max:150'],
+            'username' => [
+                'nullable',
+                'string',
+                'min:3',
+                'max:50',
+                'regex:/^[a-zA-Z0-9._-]+$/',
+                Rule::unique('users', 'name')->ignore($userId, $keyName),
+            ],
             'email' => [
                 'required',
                 'email',
@@ -129,6 +140,10 @@ class AccountController extends Controller
             'delete_foto_ktp' => ['nullable', 'in:0,1'],
         ], [
             'nama.required' => 'Nama lengkap wajib diisi.',
+            'username.min' => 'Username minimal 3 karakter.',
+            'username.max' => 'Username maksimal 50 karakter.',
+            'username.regex' => 'Username hanya boleh berisi huruf, angka, titik (.), strip (-), atau underscore (_).',
+            'username.unique' => 'Username ini sudah digunakan oleh akun lain.',
             'email.required' => 'Alamat email wajib diisi.',
             'email.email' => 'Format email tidak valid.',
             'email.unique' => 'Alamat email sudah digunakan oleh pengguna lain.',
@@ -176,6 +191,8 @@ class AccountController extends Controller
         $user->rw = $rwDigits !== '' ? str_pad(substr($rwDigits, 0, 3), 3, '0', STR_PAD_LEFT) : null;
         $user->alamat = $validated['alamat'] ?? null;
         $user->save();
+        $user = $user->fresh();
+        Auth::setUser($user);
 
         // 3. Simpan NIK & Foto KTP pada tabel masyarakat
         $masyarakat = $user->masyarakat;

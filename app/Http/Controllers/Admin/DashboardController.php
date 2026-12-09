@@ -482,7 +482,7 @@ class DashboardController extends Controller
 
         $user = User::create([
             'nama' => $validated['nama'],
-            'name' => $validated['nama'],
+            'name' => User::generateUniqueUsername($validated['nama'], $email),
             'email' => $email,
             'alamat_email' => $email,
             'password' => Hash::make('password123'),
@@ -560,7 +560,9 @@ class DashboardController extends Controller
         ]);
 
         $user->nama = $validated['nama'];
-        $user->name = $validated['nama'];
+        if (empty($user->name)) {
+            $user->name = User::generateUniqueUsername($validated['nama'], $validated['email'] ?? $user->email);
+        }
         if (!empty($validated['email'])) {
             $user->email = $validated['email'];
             $user->alamat_email = $validated['email'];
@@ -785,8 +787,9 @@ class DashboardController extends Controller
             'jumat' => ['buka' => '08:00', 'tutup' => '15:30'],
         ];
         $currentStatus = $profile ? $profile->service_status : (new Profile())->checkServiceStatus();
+        $settings = $profile?->settings ?? [];
 
-        return view('admin.schedule', compact('schedule', 'currentStatus'));
+        return view('admin.schedule', compact('schedule', 'currentStatus', 'settings'));
     }
 
     /**
@@ -799,10 +802,20 @@ class DashboardController extends Controller
             'senin_kamis.tutup' => ['required', 'string'],
             'jumat.buka' => ['required', 'string'],
             'jumat.tutup' => ['required', 'string'],
+            'operating_hours' => ['required', 'string', 'max:255'],
+            'sla_hours' => ['required', 'string', 'max:100'],
         ]);
 
         $profile = $this->getOrCreateProfile();
-        $profile->service_schedule = $validated;
+        $profile->service_schedule = [
+            'senin_kamis' => $validated['senin_kamis'],
+            'jumat' => $validated['jumat'],
+        ];
+        $existingSettings = $profile->settings;
+        $profile->system_settings = array_merge($existingSettings, [
+            'operating_hours' => $validated['operating_hours'],
+            'sla_hours' => $validated['sla_hours'],
+        ]);
         $profile->save();
 
         ActivityLog::record(
@@ -821,6 +834,9 @@ class DashboardController extends Controller
      */
     public function faq(Request $request): View
     {
+        Faq::whereIn('kategori', ['TTE Elektronik', 'Tanda Tangan Elektronik (TTE) Elektronik', 'TTE'])
+            ->update(['kategori' => 'Tanda Tangan Elektronik (TTE)']);
+
         $query = Faq::query();
 
         if ($request->filled('q')) {
@@ -1193,8 +1209,8 @@ class DashboardController extends Controller
         $validated = $request->validate([
             'app_name' => ['required', 'string', 'max:255'],
             'contact_email' => ['required', 'email', 'max:255'],
-            'operating_hours' => ['required', 'string', 'max:255'],
-            'sla_hours' => ['required', 'string', 'max:100'],
+            'operating_hours' => ['nullable', 'string', 'max:255'],
+            'sla_hours' => ['nullable', 'string', 'max:100'],
             'maintenance_mode' => ['nullable'],
             'maintenance_start_at' => ['nullable', 'date'],
             'maintenance_end_at' => ['nullable', 'date'],
@@ -1281,6 +1297,12 @@ class DashboardController extends Controller
                 'instagram' => trim((string) ($validated['social_urls']['instagram'] ?? '')),
                 'tiktok' => trim((string) ($validated['social_urls']['tiktok'] ?? '')),
             ];
+        }
+        if (! $request->filled('operating_hours')) {
+            unset($validated['operating_hours']);
+        }
+        if (! $request->filled('sla_hours')) {
+            unset($validated['sla_hours']);
         }
         $profile->system_settings = array_merge($existing, $validated);
         $profile->save();

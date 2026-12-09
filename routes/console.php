@@ -49,3 +49,9 @@ Artisan::command('mail:test {recipient?}', function ($recipient = null) {
         $this->line("Detail: " . $e->getFile() . " baris " . $e->getLine());
     }
 })->purpose('Menguji koneksi dan pengiriman email SMTP ke alamat tujuan');
+
+Artisan::command('tourism:sync-default', function () {
+    $destinations = \App\Services\TourismService::getDefaultDestinations();
+    \App\Services\TourismService::saveAll($destinations);
+    $this->info('Berhasil menyinkronkan ' . count($destinations) . ' objek wisata Kecamatan Mallusetasi (Disparekrafpora Kab. Barru).');
+})->purpose('Sinkronkan data wisata default Kecamatan Mallusetasi ke database & JSON');

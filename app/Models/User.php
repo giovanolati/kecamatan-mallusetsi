@@ -245,4 +245,26 @@ class User extends Authenticatable
 
         return in_array($this->role, $roles, true);
     }
+
+    /**
+     * Buat username unik yang tidak pernah sama dengan nama lengkap.
+     */
+    public static function generateUniqueUsername(string $nama, ?string $email = null): string
+    {
+        $base = \Illuminate\Support\Str::slug(trim($nama), '_');
+        if ($base === '' && ! empty($email)) {
+            $localPart = strstr($email, '@', true) ?: $email;
+            $base = \Illuminate\Support\Str::slug($localPart, '_');
+        }
+        if ($base === '') {
+            $base = 'warga';
+        }
+        $base = \Illuminate\Support\Str::limit($base, 20, '');
+
+        do {
+            $candidate = $base . '_' . random_int(100, 9999);
+        } while (strcasecmp($candidate, trim($nama)) === 0 || self::where('name', $candidate)->exists());
+
+        return $candidate;
+    }
 }

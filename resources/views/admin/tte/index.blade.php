@@ -92,8 +92,8 @@
         data-aos="fade-up" 
         data-aos-delay="200"
         x-data="{
-            q: @js(request('q', '')),
-            status: @js(request('status', 'all')),
+            q: @js((string) (request('q') ?? '')),
+            status: @js((string) (request('status') ?: 'all')),
             loading: false,
             timer: null,
             abortCtrl: null,
@@ -136,6 +136,7 @@
                 this.timer = setTimeout(() => this.liveFetch(), 250);
             },
             resetFilters() {
+                clearTimeout(this.timer);
                 this.q = '';
                 this.status = 'all';
                 this.liveFetch('{{ route('admin.tte.index') }}');
@@ -183,7 +184,7 @@
 
                     <button 
                         type="button"
-                        x-show="q.trim() !== '' || status !== 'all'"
+                        x-show="(q || '').trim() !== '' || status !== 'all'"
                         x-cloak
                         @click="resetFilters()"
                         class="w-full sm:w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold transition-colors flex items-center justify-center cursor-pointer shrink-0" 
@@ -373,8 +374,8 @@
         >
             <div class="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent pointer-events-none"></div>
 
-            <div class="flex items-center justify-between border-b border-white/10 pb-4">
-                <div class="flex items-center gap-3">
+            <div class="flex items-start justify-between gap-3 border-b border-white/10 pb-4">
+                <div class="flex items-center gap-3 min-w-0 flex-1">
                     <div class="w-11 h-11 rounded-2xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center text-lg shadow-inner">
                         <i class="fa-solid fa-stamp"></i>
                     </div>
@@ -600,8 +601,8 @@
             <div class="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent pointer-events-none"></div>
 
             {{-- Modal Header --}}
-            <div class="flex items-center justify-between border-b border-white/10 pb-4">
-                <div class="flex items-center gap-3">
+            <div class="flex items-start justify-between gap-3 border-b border-white/10 pb-4">
+                <div class="flex items-center gap-3 min-w-0 flex-1">
                     <div class="w-11 h-11 rounded-2xl bg-blue-500/20 text-blue-400 border border-blue-500/30 flex items-center justify-center text-xl shrink-0 shadow-inner">
                         <i class="fa-solid fa-shield-halved"></i>
                     </div>
@@ -617,9 +618,10 @@
                 <button 
                     type="button" 
                     @click="detailModalOpen = false" 
-                    class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white border border-white/20 transition-all cursor-pointer flex items-center gap-1.5"
+                    class="shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white border border-white/20 transition-all cursor-pointer inline-flex items-center gap-1.5"
                 >
-                    <i class="fa-solid fa-xmark"></i> Tutup
+                    <i class="fa-solid fa-xmark"></i>
+                    <span>Tutup</span>
                 </button>
             </div>
 
@@ -793,22 +795,24 @@
                     </a>
                 </div>
 
-                <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+                <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
                     <template x-if="selectedTte && selectedTte.status === 'valid'">
                         <button 
                             type="button" 
                             @click="detailModalOpen = false; openRevokeModal(selectedTte.id, selectedTte.letterNumber)"
-                            class="px-4 py-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 font-bold text-xs transition-all cursor-pointer"
+                            class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 font-bold text-xs transition-all cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
                         >
-                            <i class="fa-solid fa-ban mr-1"></i> Cabut Tanda Tangan Elektronik (TTE)
+                            <i class="fa-solid fa-ban"></i>
+                            <span>Cabut TTE</span>
                         </button>
                     </template>
                     <button 
                         type="button" 
                         @click="detailModalOpen = false" 
-                        class="px-5 py-2.5 rounded-xl border border-white/20 hover:bg-white/10 text-slate-200 font-bold text-xs transition-colors cursor-pointer"
+                        class="flex-1 sm:flex-initial shrink-0 whitespace-nowrap px-5 py-2.5 rounded-xl border border-white/20 bg-white/10 hover:bg-white/20 text-white font-bold text-xs transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5"
                     >
-                        Tutup
+                        <i class="fa-solid fa-xmark"></i>
+                        <span>Tutup</span>
                     </button>
                 </div>
             </div>

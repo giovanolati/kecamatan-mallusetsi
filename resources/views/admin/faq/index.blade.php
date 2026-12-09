@@ -15,8 +15,24 @@
         searchQuery: '',
         editFaq: { id: '', pertanyaan: '', jawaban: '', kategori: 'Persuratan', urutan: 1, is_aktif: true },
         openEdit(id, pertanyaan, jawaban, kategori, urutan, is_aktif) {
-            this.editFaq = { id, pertanyaan, jawaban, kategori, urutan, is_aktif };
+            const normKat = String(kategori || '').toLowerCase();
+            const cleanKat = (normKat.includes('tte') || normKat.includes('tanda tangan elektronik'))
+                ? 'Tanda Tangan Elektronik (TTE)'
+                : kategori;
+            this.editFaq = { id, pertanyaan, jawaban, kategori: cleanKat, urutan, is_aktif };
             this.editModal = true;
+        },
+        matchesFaq(kategori, haystack) {
+            const norm = (v) => String(v || '').trim().toLowerCase();
+            const active = norm(this.activeCat);
+            const kat = norm(kategori);
+            const isTteTab = active === 'tanda tangan elektronik (tte)' || active === 'tanda tangan elektronik (tte) elektronik' || active === 'tte elektronik' || active === 'tte';
+            const isTteItem = kat.includes('tte') || kat.includes('tanda tangan elektronik');
+            const catMatch = active === 'all' || active === kat || (isTteTab && isTteItem);
+            const q = norm(this.searchQuery);
+            if (!catMatch) return false;
+            if (q === '') return true;
+            return norm(haystack).includes(q);
         }
     }"
 >
@@ -126,7 +142,7 @@
                 @foreach ([
                     'all' => 'Semua',
                     'Persuratan' => 'Persuratan',
-                    'Tanda Tangan Elektronik (TTE) Elektronik' => 'Tanda Tangan Elektronik (TTE) Elektronik',
+                    'Tanda Tangan Elektronik (TTE)' => 'Tanda Tangan Elektronik (TTE)',
                     'Pengaduan' => 'Pengaduan',
                     'Umum' => 'Umum',
                 ] as $catKey => $catLabel)
@@ -151,16 +167,33 @@
                 type="text" 
                 x-model="searchQuery"
                 placeholder="Cari pertanyaan, kata kunci, atau jawaban FAQ..." 
-                class="w-full pl-9 pr-4 py-3 rounded-2xl bg-[#F8FAFD] border border-slate-200/80 text-xs text-slate-800 focus:bg-white focus:border-blue-600 focus:ring-4 focus:ring-blue-100 transition-all outline-none"
+                class="w-full pl-9 pr-10 py-3 rounded-2xl bg-[#F8FAFD] border border-slate-200/80 text-xs text-slate-800 focus:bg-white focus:border-blue-600 focus:ring-4 focus:ring-blue-100 transition-all outline-none"
             >
+            <button
+                type="button"
+                x-show="(searchQuery || '').trim() !== ''"
+                x-cloak
+                @click="searchQuery = ''"
+                class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-700 cursor-pointer"
+                title="Hapus Pencarian"
+                aria-label="Hapus Pencarian"
+            >
+                <i class="fa-solid fa-xmark text-xs"></i>
+            </button>
         </div>
 
         <!-- Accordion FAQ Items -->
         <div class="space-y-3 pt-2">
             @forelse($faqs as $index => $faq)
+                @php
+                    $faqHaystack = preg_replace('/\s+/u', ' ', trim($faq->pertanyaan . ' ' . $faq->jawaban . ' ' . $faq->kategori));
+                    $displayKategori = in_array(strtolower(trim((string) $faq->kategori)), ['tte', 'tte elektronik', 'tanda tangan elektronik (tte) elektronik'], true)
+                        ? 'Tanda Tangan Elektronik (TTE)'
+                        : $faq->kategori;
+                @endphp
                 <div 
                     class="rounded-2xl border border-slate-200/90 overflow-hidden transition-all bg-[#F8FAFD]"
-                    x-show="(activeCat === 'all' || activeCat === '{{ $faq->kategori }}') && (searchQuery === '' || '{{ strtolower(addslashes($faq->pertanyaan . ' ' . $faq->jawaban . ' ' . $faq->kategori)) }}'.includes(searchQuery.toLowerCase()))"
+                    x-show="matchesFaq({{ \Illuminate\Support\Js::from($faq->kategori) }}, {{ \Illuminate\Support\Js::from($faqHaystack) }})"
                 >
                     <button 
                         type="button" 
@@ -174,7 +207,7 @@
                             <div>
                                 <span class="text-xs font-extrabold text-slate-900 block sm:inline">{{ $faq->pertanyaan }}</span>
                                 <span class="ml-0 sm:ml-2 mt-1 sm:mt-0 inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
-                                    {{ $faq->kategori }}
+                                    {{ $displayKategori }}
                                 </span>
                                 @if(!$faq->is_aktif)
                                     <span class="ml-1 inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
@@ -275,7 +308,7 @@
                     <label class="block font-bold text-slate-700 mb-1">Kategori Layanan</label>
                     <select name="kategori" required class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-[#F8FAFD] font-semibold text-slate-700 outline-none focus:border-blue-600">
                         <option value="Persuratan">Persuratan</option>
-                        <option value="Tanda Tangan Elektronik (TTE) Elektronik">Tanda Tangan Elektronik (TTE) Elektronik</option>
+                        <option value="Tanda Tangan Elektronik (TTE)">Tanda Tangan Elektronik (TTE)</option>
                         <option value="Pengaduan">Pengaduan</option>
                         <option value="Umum">Umum</option>
                     </select>
@@ -331,7 +364,7 @@
                     <label class="block font-bold text-slate-700 mb-1">Kategori Layanan</label>
                     <select name="kategori" x-model="editFaq.kategori" required class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-[#F8FAFD] font-semibold text-slate-700 outline-none focus:border-blue-600">
                         <option value="Persuratan">Persuratan</option>
-                        <option value="Tanda Tangan Elektronik (TTE) Elektronik">Tanda Tangan Elektronik (TTE) Elektronik</option>
+                        <option value="Tanda Tangan Elektronik (TTE)">Tanda Tangan Elektronik (TTE)</option>
                         <option value="Pengaduan">Pengaduan</option>
                         <option value="Umum">Umum</option>
                     </select>

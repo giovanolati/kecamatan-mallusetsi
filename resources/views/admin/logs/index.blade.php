@@ -188,8 +188,8 @@
                     @if(!$modules->contains('Persuratan'))
                         <option value="Persuratan" {{ request('module') === 'Persuratan' ? 'selected' : '' }}>Persuratan</option>
                     @endif
-                    @if(!$modules->contains('Tanda Tangan Elektronik (TTE) Elektronik'))
-                        <option value="Tanda Tangan Elektronik (TTE) Elektronik" {{ request('module') === 'Tanda Tangan Elektronik (TTE) Elektronik' ? 'selected' : '' }}>Tanda Tangan Elektronik (TTE) Elektronik</option>
+                    @if(!$modules->contains('Tanda Tangan Elektronik (TTE)'))
+                        <option value="Tanda Tangan Elektronik (TTE)" {{ request('module') === 'Tanda Tangan Elektronik (TTE)' ? 'selected' : '' }}>Tanda Tangan Elektronik (TTE)</option>
                     @endif
                     @if(!$modules->contains('Pengaduan'))
                         <option value="Pengaduan" {{ request('module') === 'Pengaduan' ? 'selected' : '' }}>Pengaduan</option>

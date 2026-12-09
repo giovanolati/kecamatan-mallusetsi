@@ -93,7 +93,7 @@
             @include('admin.partials.stat-card', [
                 'title' => 'Konfigurasi Tanda Tangan Elektronik (TTE)',
                 'value' => 'Terhubung',
-                'subtitle' => 'Tanda Tangan Elektronik (TTE) Elektronik Aktif',
+                'subtitle' => 'Tanda Tangan Elektronik (TTE) Aktif',
                 'icon' => 'fa-solid fa-signature',
                 'color' => 'blue',
                 'badge' => 'Tanda Tangan Elektronik (TTE) Siap',
@@ -186,26 +186,6 @@
                             type="email" 
                             name="contact_email"
                             value="{{ old('contact_email', $settings['contact_email'] ?? 'pelayanan@mallusetasi.go.id') }}" 
-                            required
-                            class="w-full px-4 py-3 rounded-2xl bg-[#F8FAFD] border border-slate-200/80 text-xs font-semibold text-slate-800 outline-none focus:border-blue-600"
-                        >
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-2">Jam Buka Pelayanan Loket</label>
-                        <input 
-                            type="text" 
-                            name="operating_hours"
-                            value="{{ old('operating_hours', $settings['operating_hours'] ?? 'Senin - Jumat: 08.00 - 15.30 WITA') }}" 
-                            required
-                            class="w-full px-4 py-3 rounded-2xl bg-[#F8FAFD] border border-slate-200/80 text-xs font-semibold text-slate-800 outline-none focus:border-blue-600"
-                        >
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-2">Batas Toleransi Waktu SLA Permohonan</label>
-                        <input 
-                            type="text" 
-                            name="sla_hours"
-                            value="{{ old('sla_hours', $settings['sla_hours'] ?? '24 Jam Kerja') }}" 
                             required
                             class="w-full px-4 py-3 rounded-2xl bg-[#F8FAFD] border border-slate-200/80 text-xs font-semibold text-slate-800 outline-none focus:border-blue-600"
                         >

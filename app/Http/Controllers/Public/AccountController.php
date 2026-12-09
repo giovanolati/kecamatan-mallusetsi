@@ -98,14 +98,15 @@ class AccountController extends Controller
         $keyName = $user->getKeyName();
 
         $masyarakat = $user->masyarakat;
-        $isNikLockedByAdmin = $masyarakat && $masyarakat->status_verifikasi === 'terverifikasi' && !empty($masyarakat->nik);
+        $isAccountVerified = $masyarakat && $masyarakat->status_verifikasi === 'terverifikasi';
+        $isNikLockedByAdmin = $isAccountVerified && !empty($masyarakat->nik);
 
         $request->merge([
             'username' => trim((string) $request->input('username', '')),
         ]);
 
         $validated = $request->validate([
-            'nama' => ['required', 'string', 'max:150'],
+            'nama' => $isAccountVerified ? ['nullable', 'string', 'max:150'] : ['required', 'string', 'max:150'],
             'username' => [
                 'nullable',
                 'string',
@@ -176,13 +177,17 @@ class AccountController extends Controller
         }
 
         // 2. Perbarui data User
-        $user->nama = $validated['nama'];
+        if (!$isAccountVerified) {
+            $user->nama = $validated['nama'];
+        }
         if (!empty($validated['username'])) {
             $user->name = trim((string) $validated['username']);
         }
         $user->email = $validated['email'];
         $user->alamat_email = $validated['email'];
-        $user->no_wa = $validated['no_wa'] ?? null;
+        if (!$isAccountVerified) {
+            $user->no_wa = $validated['no_wa'] ?? null;
+        }
         $user->pekerjaan = $validated['pekerjaan'] ?? null;
         $user->desa_kelurahan = $validated['desa'] ?? null;
         $rtDigits = preg_replace('/[^0-9]/', '', (string) ($validated['rt'] ?? '')) ?? '';
@@ -256,16 +261,6 @@ class AccountController extends Controller
             ->route('account.profile')
             ->with('success', 'Perubahan profil berhasil disimpan.')
             ->withCookie($cookie);
-    }
-
-    /**
-     * Identitas & KTP — Upload dan verifikasi KTP.
-     */
-    public function identity()
-    {
-        $user = $this->getActiveUserData();
-
-        return view('public.account.identity', compact('user'));
     }
 
     /**

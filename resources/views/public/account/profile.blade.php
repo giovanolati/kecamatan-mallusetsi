@@ -172,14 +172,28 @@
                             <label class="block text-xs font-semibold text-slate-800 mb-2">
                                 Nama Lengkap <span class="text-rose-500">*</span>
                             </label>
-                            <input 
-                                type="text" 
-                                name="nama" 
-                                value="{{ old('nama', $user->nama) }}" 
-                                required
-                                class="w-full px-4 py-3 text-sm text-slate-800 bg-white border @error('nama') border-rose-300 ring-2 ring-rose-100 @else border-slate-200 @enderror rounded-xl focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100 transition-all placeholder:text-slate-400"
-                                placeholder="Nama lengkap sesuai KTP"
-                            >
+                            @if (($user->status_verifikasi_raw ?? '') === 'terverifikasi')
+                                <input 
+                                    type="text" 
+                                    name="nama" 
+                                    value="{{ $user->nama }}" 
+                                    disabled
+                                    style="cursor: not-allowed;"
+                                    class="w-full px-4 py-3 text-sm text-slate-500 bg-slate-100 border border-slate-200 rounded-xl focus:outline-none cursor-not-allowed select-none"
+                                >
+                                <p class="text-[11px] text-emerald-700 mt-1 font-medium">
+                                    <i class="fa-solid fa-lock text-emerald-600 mr-1"></i>Nama lengkap telah divalidasi oleh admin dan dikunci secara sistem. Hanya dapat diubah jika validasi akun dicabut oleh admin.
+                                </p>
+                            @else
+                                <input 
+                                    type="text" 
+                                    name="nama" 
+                                    value="{{ old('nama', $user->nama) }}" 
+                                    required
+                                    class="w-full px-4 py-3 text-sm text-slate-800 bg-white border @error('nama') border-rose-300 ring-2 ring-rose-100 @else border-slate-200 @enderror rounded-xl focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100 transition-all placeholder:text-slate-400"
+                                    placeholder="Nama lengkap sesuai KTP"
+                                >
+                            @endif
                             @error('nama')
                                 <p class="text-xs text-rose-600 mt-1">{{ $message }}</p>
                             @enderror
@@ -225,16 +239,31 @@
                             <label class="block text-xs font-semibold text-slate-800 mb-2">
                                 Nomor Telepon / WhatsApp
                             </label>
-                            <input 
-                                type="text" 
-                                inputmode="numeric"
-                                pattern="[0-9]*"
-                                name="no_wa" 
-                                value="{{ old('no_wa', $user->no_wa) }}" 
-                                oninput="this.value = this.value.replace(/[^0-9]/g, '');"
-                                class="w-full px-4 py-3 text-sm text-slate-800 bg-white border @error('no_wa') border-rose-300 ring-2 ring-rose-100 @else border-slate-200 @enderror rounded-xl focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100 transition-all placeholder:text-slate-400 font-mono"
-                                placeholder="08xxxxxxxxxx"
-                            >
+                            @if (($user->status_verifikasi_raw ?? '') === 'terverifikasi')
+                                <input 
+                                    type="text" 
+                                    inputmode="numeric"
+                                    name="no_wa" 
+                                    value="{{ $user->no_wa }}" 
+                                    disabled
+                                    style="cursor: not-allowed;"
+                                    class="w-full px-4 py-3 text-sm text-slate-500 bg-slate-100 border border-slate-200 rounded-xl focus:outline-none font-mono cursor-not-allowed select-none"
+                                >
+                                <p class="text-[11px] text-emerald-700 mt-1 font-medium">
+                                    <i class="fa-solid fa-lock text-emerald-600 mr-1"></i>Nomor telepon/WhatsApp telah divalidasi oleh admin dan dikunci secara sistem. Hanya dapat diubah jika validasi akun dicabut oleh admin.
+                                </p>
+                            @else
+                                <input 
+                                    type="text" 
+                                    inputmode="numeric"
+                                    pattern="[0-9]*"
+                                    name="no_wa" 
+                                    value="{{ old('no_wa', $user->no_wa) }}" 
+                                    oninput="this.value = this.value.replace(/[^0-9]/g, '');"
+                                    class="w-full px-4 py-3 text-sm text-slate-800 bg-white border @error('no_wa') border-rose-300 ring-2 ring-rose-100 @else border-slate-200 @enderror rounded-xl focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100 transition-all placeholder:text-slate-400 font-mono"
+                                    placeholder="08xxxxxxxxxx"
+                                >
+                            @endif
                             @error('no_wa')
                                 <p class="text-xs text-rose-600 mt-1">{{ $message }}</p>
                             @enderror
@@ -252,8 +281,9 @@
                                     name="nik" 
                                     maxlength="16"
                                     value="{{ preg_replace('/[^0-9]/', '', $user->nik) }}" 
-                                    class="w-full px-4 py-3 text-sm text-slate-800 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none font-mono text-slate-600 cursor-not-allowed [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                                    readonly
+                                    style="cursor: not-allowed;"
+                                    class="w-full px-4 py-3 text-sm text-slate-500 bg-slate-100 border border-slate-200 rounded-xl focus:outline-none font-mono cursor-not-allowed select-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                    disabled
                                 >
                                 <p class="text-[11px] text-emerald-700 mt-1 font-medium">
                                     <i class="fa-solid fa-lock text-emerald-600 mr-1"></i>NIK telah divalidasi oleh admin dan dikunci secara sistem. Hanya dapat diubah jika validasi akun dicabut oleh admin.

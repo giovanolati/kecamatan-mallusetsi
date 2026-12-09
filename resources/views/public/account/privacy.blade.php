@@ -177,23 +177,6 @@
                         </div>
                     </div>
 
-                    {{-- 2. Verifikasi Identitas --}}
-                    <div class="p-5 sm:p-6 rounded-2xl border border-slate-200/80 hover:border-blue-200 transition-colors bg-white">
-                        <div class="flex items-start justify-between gap-4">
-                            <div>
-                                <h4 class="text-sm sm:text-base font-extrabold text-slate-900">
-                                    Verifikasi Identitas
-                                </h4>
-                                <p class="text-xs text-slate-500 mt-1 leading-relaxed">
-                                    Periksa informasi verifikasi KTP yang tersimpan.
-                                </p>
-                            </div>
-                            <a href="{{ route('account.identity') }}" class="text-xs font-semibold text-blue-600 hover:text-blue-700 hover:underline shrink-0">
-                                Periksa
-                            </a>
-                        </div>
-                    </div>
-
                     {{-- 3. Perangkat Terhubung --}}
                     <div class="p-5 sm:p-6 rounded-2xl border border-slate-200/80 hover:border-blue-200 transition-colors bg-white">
                         <div class="flex items-start justify-between gap-4">

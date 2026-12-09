@@ -56,6 +56,7 @@ class ProfileManageController extends Controller
             'camat_name' => ['nullable', 'string', 'max:255'],
             'camat_nip' => ['nullable', 'string', 'max:50'],
             'camat_photo' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
+            'camat_original_photo' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
             'sekcam_name' => ['nullable', 'string', 'max:255'],
             'sambutan_camat' => ['nullable', 'string'],
             'vision' => ['nullable', 'string'],
@@ -77,6 +78,7 @@ class ProfileManageController extends Controller
             'villages.*.population_count' => ['nullable', 'integer'],
             'officials' => ['nullable', 'array'],
             'official_photos.*' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
+            'official_original_photos.*' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
             'bupati_nama' => ['nullable', 'string', 'max:255'],
             'bupati_jabatan' => ['nullable', 'string', 'max:255'],
             'bupati_foto' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
@@ -211,10 +213,15 @@ class ProfileManageController extends Controller
                     if (!empty($oldImg) && !str_starts_with($oldImg, 'http') && file_exists(public_path($oldImg))) {
                         @unlink(public_path($oldImg));
                     }
+                    $oldOrig = $currentOfficials[$key]['original_image'] ?? null;
+                    if (!empty($oldOrig) && !str_starts_with($oldOrig, 'http') && file_exists(public_path($oldOrig))) {
+                        @unlink(public_path($oldOrig));
+                    }
                     if (!isset($currentOfficials[$key])) {
                         $currentOfficials[$key] = [];
                     }
                     $currentOfficials[$key]['image'] = null;
+                    $currentOfficials[$key]['original_image'] = null;
                     $currentOfficials[$key]['photo_deleted'] = true;
                     if ($key === 'camat') {
                         if (!empty($profile->camat_photo) && file_exists(public_path($profile->camat_photo))) {
@@ -248,6 +255,28 @@ class ProfileManageController extends Controller
             }
         }
 
+        // Process original (uncropped) photos for officials (used in Daftar Pejabat)
+        if ($request->hasFile('official_original_photos')) {
+            $destinationPath = public_path('uploads/officials');
+            if (!file_exists($destinationPath)) {
+                mkdir($destinationPath, 0755, true);
+            }
+
+            foreach ($request->file('official_original_photos') as $key => $file) {
+                $safeKey = preg_replace('/[^a-zA-Z0-9_-]/', '', (string) $key);
+                if ($safeKey !== '' && $file && $file->isValid()) {
+                    $filename = $safeKey . '_orig_' . time() . '.' . $file->extension();
+                    $file->move($destinationPath, $filename);
+                    $webPath = 'uploads/officials/' . $filename;
+                    if (!isset($currentOfficials[$safeKey])) {
+                        $currentOfficials[$safeKey] = [];
+                    }
+                    $currentOfficials[$safeKey]['original_image'] = $webPath;
+                    $currentOfficials[$safeKey]['photo_deleted'] = false;
+                }
+            }
+        }
+
         // Handle upload foto resmi camat
         if ($request->hasFile('camat_photo')) {
             $camatFile = $request->file('camat_photo');
@@ -267,6 +296,24 @@ class ProfileManageController extends Controller
                     $currentOfficials['camat'] = [];
                 }
                 $currentOfficials['camat']['image'] = $profile->camat_photo;
+                $currentOfficials['camat']['photo_deleted'] = false;
+            }
+        }
+
+        // Handle upload foto asli (tanpa crop) resmi camat untuk Daftar Pejabat
+        if ($request->hasFile('camat_original_photo')) {
+            $camatOrigFile = $request->file('camat_original_photo');
+            if ($camatOrigFile && $camatOrigFile->isValid()) {
+                $camatDestPath = public_path('uploads/camat');
+                if (!file_exists($camatDestPath)) {
+                    mkdir($camatDestPath, 0755, true);
+                }
+                $origFilename = 'camat_orig_' . time() . '.' . $camatOrigFile->extension();
+                $camatOrigFile->move($camatDestPath, $origFilename);
+                if (!isset($currentOfficials['camat'])) {
+                    $currentOfficials['camat'] = [];
+                }
+                $currentOfficials['camat']['original_image'] = 'uploads/camat/' . $origFilename;
                 $currentOfficials['camat']['photo_deleted'] = false;
             }
         }

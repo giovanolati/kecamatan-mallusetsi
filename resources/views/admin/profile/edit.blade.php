@@ -258,6 +258,11 @@
                                  photoPreview: '{{ $profile->foto_camat_url }}',
                                  previewPhoto(event) {
                                      const input = event.target;
+                                     if (input.files && input.files[0] && this.$refs.camatOrigInput && typeof DataTransfer !== 'undefined') {
+                                         const dt = new DataTransfer();
+                                         dt.items.add(input.files[0]);
+                                         this.$refs.camatOrigInput.files = dt.files;
+                                     }
                                      if (window.openPhotoCropper) {
                                          window.openPhotoCropper(input, (url) => { this.photoPreview = url; }, 1);
                                      } else if (input.files[0]) {
@@ -272,6 +277,7 @@
                             <div class="space-y-1.5 flex-1">
                                 <label class="block text-xs font-bold text-slate-700">Foto Resmi Camat Mallusetasi</label>
                                 <p class="text-[11px] text-slate-500">Unggah foto pimpinan dalam format JPG, PNG, atau WebP (maksimal 5MB). Foto ini akan ditampilkan di laman profil dan beranda.</p>
+                                <input type="file" x-ref="camatOrigInput" name="camat_original_photo" class="hidden" accept="image/jpeg,image/png,image/jpg,image/webp">
                                 <input 
                                     type="file" 
                                     name="camat_photo" 
@@ -813,12 +819,13 @@
                                         </div>
                                         <div class="w-full space-y-1.5">
                                             <label class="block text-[11px] font-bold text-slate-700">Unggah / Ganti Foto</label>
+                                            <input type="file" x-ref="officialOrigInput" name="official_original_photos[{{ $key }}]" class="hidden" accept="image/jpeg,image/png,image/jpg,image/webp">
                                             <input 
                                                 type="file" 
                                                 x-ref="officialInput"
                                                 name="official_photos[{{ $key }}]" 
                                                 accept="image/jpeg,image/png,image/jpg,image/webp"
-                                                @change="const input = $event.target; if (window.openPhotoCropper) { window.openPhotoCropper(input, (url) => { preview = url; isDeleted = false; }, 3/4); } else if (input.files[0]) { preview = URL.createObjectURL(input.files[0]); isDeleted = false; }"
+                                                @change="const input = $event.target; if (input.files && input.files[0] && $refs.officialOrigInput && typeof DataTransfer !== 'undefined') { const dt = new DataTransfer(); dt.items.add(input.files[0]); $refs.officialOrigInput.files = dt.files; } if (window.openPhotoCropper) { window.openPhotoCropper(input, (url) => { preview = url; isDeleted = false; }, 3/4); } else if (input.files[0]) { preview = URL.createObjectURL(input.files[0]); isDeleted = false; }"
                                                 class="block w-full text-[11px] text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-[11px] file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer"
                                             >
                                             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -827,7 +834,7 @@
                                                     type="button"
                                                     x-show="!isDeleted && preview"
                                                     x-cloak
-                                                    @click="isDeleted = true; preview = ''; if ($refs.officialInput) $refs.officialInput.value = '';"
+                                                    @click="isDeleted = true; preview = ''; if ($refs.officialInput) $refs.officialInput.value = ''; if ($refs.officialOrigInput) $refs.officialOrigInput.value = '';"
                                                     class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-[10px] font-bold transition-colors cursor-pointer"
                                                 >
                                                     <i class="fa-solid fa-trash-can text-[9px]"></i>

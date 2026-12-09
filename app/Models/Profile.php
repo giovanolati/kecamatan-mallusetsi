@@ -478,9 +478,32 @@ class Profile extends Model
             ];
         }
 
+        $normalizeHostUrl = static function (?string $rawUrl, string $fallback): string {
+            $val = trim((string) $rawUrl);
+            if ($val === '') {
+                return $fallback;
+            }
+            if (str_starts_with($val, '#')) {
+                return $val;
+            }
+            if (preg_match('#^https?://(127\.0\.0\.1|localhost)(:\d+)?(/.*)?$#i', $val, $m)) {
+                $path = $m[3] ?? '/';
+                return url($path);
+            }
+            if (str_starts_with($val, 'http://') || str_starts_with($val, 'https://')) {
+                return $val;
+            }
+            return url('/' . ltrim($val, '/'));
+        };
+
         foreach ($slides as &$slide) {
+            $slide['btnPrimaryUrl'] = $normalizeHostUrl($slide['btnPrimaryUrl'] ?? null, route('services.index'));
+            $slide['btnSecondaryUrl'] = $normalizeHostUrl($slide['btnSecondaryUrl'] ?? null, route('profile'));
+
             $img = $slide['image'] ?? 'images/hero/kantor-camat.jpg';
-            if (str_starts_with($img, 'http://') || str_starts_with($img, 'https://')) {
+            if (preg_match('#^https?://(127\.0\.0\.1|localhost)(:\d+)?(/.*)?$#i', $img, $m)) {
+                $slide['image_url'] = asset(ltrim($m[3] ?? '', '/'));
+            } elseif (str_starts_with($img, 'http://') || str_starts_with($img, 'https://')) {
                 $slide['image_url'] = $img;
             } elseif (str_starts_with($img, 'storage/')) {
                 $slide['image_url'] = asset($img);
@@ -491,7 +514,9 @@ class Profile extends Model
             // URL foto khusus mobile (jika ada, otomatis fallback ke desktop)
             $imgMobile = $slide['image_mobile'] ?? null;
             if (!empty($imgMobile)) {
-                if (str_starts_with($imgMobile, 'http://') || str_starts_with($imgMobile, 'https://')) {
+                if (preg_match('#^https?://(127\.0\.0\.1|localhost)(:\d+)?(/.*)?$#i', $imgMobile, $m)) {
+                    $slide['image_mobile_url'] = asset(ltrim($m[3] ?? '', '/'));
+                } elseif (str_starts_with($imgMobile, 'http://') || str_starts_with($imgMobile, 'https://')) {
                     $slide['image_mobile_url'] = $imgMobile;
                 } elseif (str_starts_with($imgMobile, 'storage/')) {
                     $slide['image_mobile_url'] = asset($imgMobile);

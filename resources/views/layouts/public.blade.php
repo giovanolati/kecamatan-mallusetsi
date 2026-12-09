@@ -505,14 +505,6 @@
                                     </a>
 
                                     <a 
-                                        href="{{ route('account.identity') }}" 
-                                        class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-200 hover:text-white hover:bg-white/10 transition-colors {{ request()->routeIs('account.identity') ? 'bg-blue-600/30 text-sky-300 font-bold' : '' }}"
-                                    >
-                                        <i class="fa-regular fa-id-card text-sky-400 w-4 text-center"></i>
-                                        <span>Identitas & Berkas KTP</span>
-                                    </a>
-
-                                    <a 
                                         href="{{ route('account.history') }}" 
                                         class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-200 hover:text-white hover:bg-white/10 transition-colors {{ request()->routeIs('account.history') ? 'bg-blue-600/30 text-sky-300 font-bold' : '' }}"
                                     >

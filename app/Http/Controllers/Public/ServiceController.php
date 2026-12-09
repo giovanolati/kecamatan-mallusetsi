@@ -82,6 +82,25 @@ class ServiceController extends Controller
 
         $serviceType = $request->input('service_type');
 
+        $normalizePhone = function (?string $phone): string {
+            $digits = preg_replace('/[^0-9]/', '', (string) $phone) ?? '';
+            if (str_starts_with($digits, '62')) {
+                $digits = '0' . substr($digits, 2);
+            }
+            return $digits;
+        };
+
+        $profileName = trim((string) ($user->nama ?: $user->name ?? ''));
+        $submittedName = trim((string) $request->input('applicant_name', ''));
+        $isNameChanged = $submittedName !== '' && $profileName !== '' && $submittedName !== $profileName;
+
+        $profilePhone = $normalizePhone($user->no_wa ?? '');
+        $submittedPhone = $normalizePhone($request->input('phone_number', ''));
+        $isPhoneChanged = $submittedPhone !== '' && $profilePhone !== '' && $submittedPhone !== $profilePhone;
+
+        $isAttachmentRequired = $isNameChanged || $isPhoneChanged;
+        $attachmentRule = ($isAttachmentRequired ? 'required' : 'nullable') . '|file|mimes:pdf,jpg,jpeg,png|max:5120';
+
         // Resolusi village_id jika dikirimkan sebagai kode wilayah Kemendagri dari API emsifa (10 digit)
         $villageInput = $request->input('village_id');
         if ($villageInput && strlen((string)$villageInput) > 5) {
@@ -105,8 +124,9 @@ class ServiceController extends Controller
                 'phone_number' => 'nullable|string|max:20',
                 'nik' => 'nullable|string|max:16',
                 'sub_type_note' => 'nullable|string|max:255',
-                'attachment' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
+                'attachment' => $attachmentRule,
             ], [
+                'attachment.required' => 'Upload berkas persyaratan wajib diisi karena Anda mengubah Nama Lengkap atau Nomor WhatsApp aktif.',
                 'attachment.mimes' => 'Format berkas lampiran harus JPG, PNG, atau PDF.',
                 'attachment.max' => 'Ukuran berkas lampiran maksimal 5 MB.',
             ]);
@@ -128,8 +148,9 @@ class ServiceController extends Controller
                 'reference_number' => 'nullable|string|max:100',
                 'reference_date' => 'nullable|string|max:50',
                 'sub_type_note' => 'nullable|string|max:255',
-                'attachment' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
+                'attachment' => $attachmentRule,
             ], [
+                'attachment.required' => 'Upload berkas persyaratan wajib diisi karena Anda mengubah Nama Lengkap atau Nomor WhatsApp aktif.',
                 'attachment.mimes' => 'Format berkas lampiran harus JPG, PNG, atau PDF.',
                 'attachment.max' => 'Ukuran berkas lampiran maksimal 5 MB.',
             ]);
@@ -164,6 +185,7 @@ class ServiceController extends Controller
         $validated['tracking_code'] = $trackingCode;
         $validated['status'] = 'pending';
         $formData = $request->except(['_token', 'attachment']);
+        $formData['whatsapp_override'] = $isPhoneChanged;
         if ($photoPath) {
             $formData['attachment_path'] = $photoPath;
         }

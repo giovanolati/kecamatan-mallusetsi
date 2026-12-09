@@ -206,25 +206,10 @@
         <div class="lg:col-span-8 bg-white rounded-3xl border border-slate-200 p-6 sm:p-10 shadow-xs space-y-8" data-aos="fade-left" data-aos-duration="800" data-aos-delay="150"
              x-data="{
                 isSubmitting: false,
-                selectedType: 'rekomendasi_nikah',
+                selectedType: '{{ old('service_type', 'rekomendasi_nikah') }}',
                 districtCode: '7310050',
-                districtName: 'Kecamatan Mallusetasi',
-                apiConnected: false,
-                apiStatus: 'Menghubungkan ke API...',
-                async initApi() {
-                    try {
-                        const res = await fetch('https://emsifa.github.io/api-wilayah-indonesia/api/villages/7310050.json');
-                        if (res.ok) {
-                            this.apiConnected = true;
-                            this.apiStatus = 'API Wilayah Kemendagri Terhubung (7310050)';
-                        }
-                    } catch (e) {
-                        this.apiConnected = false;
-                        this.apiStatus = 'Mode Statis (Kode Kemendagri 7310050)';
-                    }
-                }
-             }"
-             x-init="initApi()">
+                districtName: 'Kecamatan Mallusetasi'
+             }">
             
             <div class="border-b border-slate-100 pb-5">
                 <div class="text-[11px] font-bold text-blue-600 uppercase tracking-widest mb-1">FORMULIR PENGAJUAN</div>
@@ -581,6 +566,9 @@
                             </label>
                             <input type="text" inputmode="numeric" pattern="[0-9]*" name="phone_number" id="phone_number" value="{{ old('phone_number', $user?->no_wa) }}" required placeholder="Contoh: 081242334455" oninput="this.value = this.value.replace(/[^0-9]/g, '');" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs sm:text-sm text-slate-900 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 font-mono transition-all">
                             <p class="text-[11px] text-slate-400">Digunakan untuk menerima notifikasi berkas dan tautan unduh surat selesai.</p>
+                            <p id="phone_changed_notice" class="hidden text-[11px] text-emerald-700 font-medium mt-1">
+                                <i class="fa-brands fa-whatsapp mr-1"></i>Nomor WhatsApp berbeda dengan profil — notifikasi surat <strong>wajib dikirim</strong> ke nomor ini (pengaturan notifikasi WA di profil hanya berlaku untuk nomor profil).
+                            </p>
                         </div>
                     </div>
 
@@ -614,9 +602,14 @@
                         }
                     }">
                         <label for="attachment" class="block text-xs font-semibold text-slate-700">
-                            Upload Berkas Persyaratan / Foto KTP / Surat Pengantar <span class="text-slate-400 font-normal lowercase">(opsional)</span>
+                            Upload Berkas Persyaratan / Foto KTP / Surat Pengantar
+                            <span id="attachment_label_required" class="hidden">
+                                <span class="text-rose-500">*</span>
+                                <span class="text-rose-600 font-bold text-[11px] ml-1">(wajib karena Nama / No. WhatsApp diubah)</span>
+                            </span>
+                            <span id="attachment_label_optional" class="text-slate-400 font-normal lowercase ml-1">(opsional)</span>
                         </label>
-                        <div class="border-2 border-dashed rounded-2xl p-6 text-center transition-all relative"
+                        <div id="attachment_dropzone" class="border-2 border-dashed rounded-2xl p-6 text-center transition-all relative"
                              :class="fileName ? 'border-emerald-300 bg-emerald-50/40' : 'border-blue-200 bg-blue-50/40 hover:bg-blue-50/70 cursor-pointer'">
                             <input type="file" name="attachment" id="attachment" accept=".jpg,.jpeg,.png,.pdf" @change="handleFile($event)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
                             <template x-if="!fileName">
@@ -696,4 +689,64 @@
     </div>
 
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const profileName = @json(trim((string) ($user?->nama ?: $user?->name ?? '')));
+    const profilePhoneRaw = @json((string) ($user?->no_wa ?? ''));
+
+    const normalizePhone = (val) => {
+        const digits = String(val || '').replace(/[^0-9]/g, '');
+        return digits.startsWith('62') ? '0' + digits.slice(2) : digits;
+    };
+
+    const profilePhone = normalizePhone(profilePhoneRaw);
+    const serviceTypeEl = document.getElementById('service_type');
+    const nameNikahEl = document.getElementById('applicant_name_nikah');
+    const nameFasilitasEl = document.getElementById('applicant_name_fasilitas');
+    const phoneEl = document.getElementById('phone_number');
+    const attachmentEl = document.getElementById('attachment');
+    const labelReqEl = document.getElementById('attachment_label_required');
+    const labelOptEl = document.getElementById('attachment_label_optional');
+    const dropzoneEl = document.getElementById('attachment_dropzone');
+    const phoneNoticeEl = document.getElementById('phone_changed_notice');
+
+    const syncDynamicRequirements = () => {
+        const type = serviceTypeEl ? serviceTypeEl.value : 'rekomendasi_nikah';
+        const activeNameEl = type === 'rekomendasi_nikah' ? nameNikahEl : nameFasilitasEl;
+        const currentName = activeNameEl ? activeNameEl.value.trim() : '';
+        const currentPhone = phoneEl ? normalizePhone(phoneEl.value) : '';
+
+        const isNameChanged = profileName !== '' && currentName !== '' && currentName !== profileName;
+        const isPhoneChanged = profilePhone !== '' && currentPhone !== '' && currentPhone !== profilePhone;
+        const isRequired = isNameChanged || isPhoneChanged;
+
+        if (attachmentEl) {
+            attachmentEl.required = isRequired;
+        }
+        if (labelReqEl && labelOptEl) {
+            labelReqEl.classList.toggle('hidden', !isRequired);
+            labelOptEl.classList.toggle('hidden', isRequired);
+        }
+        if (dropzoneEl && (!attachmentEl || !attachmentEl.files || attachmentEl.files.length === 0)) {
+            dropzoneEl.classList.toggle('border-rose-300', isRequired);
+            dropzoneEl.classList.toggle('bg-rose-50/40', isRequired);
+            dropzoneEl.classList.toggle('border-blue-200', !isRequired);
+            dropzoneEl.classList.toggle('bg-blue-50/40', !isRequired);
+        }
+        if (phoneNoticeEl) {
+            phoneNoticeEl.classList.toggle('hidden', !isPhoneChanged);
+        }
+    };
+
+    [serviceTypeEl, nameNikahEl, nameFasilitasEl, phoneEl, attachmentEl].forEach((el) => {
+        if (el) {
+            el.addEventListener('input', syncDynamicRequirements);
+            el.addEventListener('change', syncDynamicRequirements);
+        }
+    });
+
+    syncDynamicRequirements();
+});
+</script>
 @endsection

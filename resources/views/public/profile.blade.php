@@ -207,30 +207,50 @@
     <section class="space-y-8 scroll-mt-28 sm:scroll-mt-32" id="struktur-organisasi" x-data="{ 
         viewMode: 'chart', 
         filterRole: 'all',
+        infoModalOpen: false,
         selectedOfficial: null,
         officialsData: {{ Js::from($officialsList) }},
+        defaultImages: {
+            camat: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=500&q=80',
+            sekcam: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=500&q=80',
+            subag_umum: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=500&q=80',
+            subag_keuangan: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=500&q=80',
+            subag_program: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=500&q=80',
+            seksi_pemerintahan: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=500&q=80',
+            seksi_pmd: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=500&q=80',
+            seksi_trantibum: 'https://images.unsplash.com/photo-1501196354995-cbb51c65aaea?auto=format&fit=crop&w=500&q=80',
+            seksi_ekbang: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=500&q=80'
+        },
         getImage(key, defaultImg) {
             if (this.officialsData[key]?.photo_deleted) {
                 return '{{ asset('images/anonymous-avatar.png') }}';
             }
             let img = this.officialsData[key]?.image;
-            if (!img) return defaultImg || '{{ asset('images/anonymous-avatar.png') }}';
+            if (!img) return defaultImg || this.defaultImages[key] || '{{ asset('images/anonymous-avatar.png') }}';
             if (img.startsWith('http://') || img.startsWith('https://')) return img;
-            return '{{ asset('') }}' + img.replace(/^\/+/, '');
+            return '{{ rtrim(asset(''), '/') }}/' + img.replace(/^\/+/, '');
+        },
+        getOriginalImage(key, defaultImg) {
+            if (this.officialsData[key]?.photo_deleted) {
+                return '{{ asset('images/anonymous-avatar.png') }}';
+            }
+            let orig = this.officialsData[key]?.original_image || this.officialsData[key]?.image;
+            if (!orig) return defaultImg || this.defaultImages[key] || '{{ asset('images/anonymous-avatar.png') }}';
+            if (orig.startsWith('http://') || orig.startsWith('https://')) return orig;
+            return '{{ rtrim(asset(''), '/') }}/' + orig.replace(/^\/+/, '');
         },
         openInfo(key) {
             let off = this.officialsData[key] || null;
             if (off) {
                 this.selectedOfficial = {
                     ...off,
-                    displayImage: this.getImage(key, off.image || '{{ asset('images/anonymous-avatar.png') }}')
+                    displayImage: this.getImage(key, this.defaultImages[key] || '{{ asset('images/anonymous-avatar.png') }}')
                 };
-            } else {
-                this.selectedOfficial = null;
+                this.infoModalOpen = true;
             }
         },
         closeInfo() {
-            this.selectedOfficial = null;
+            this.infoModalOpen = false;
         }
     }">
         <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4" data-aos="fade-down" data-aos-duration="700">
@@ -270,7 +290,7 @@
         <!-- ======================================================= -->
         <!-- MODE 1: BAGAN ALUR STRUKTUR (ORGANOGRAM TREE VIEW)     -->
         <!-- ======================================================= -->
-        <div x-show="viewMode === 'chart'" class="bg-white border border-slate-200 rounded-[32px] p-4 sm:p-8 shadow-xs overflow-x-auto w-full max-w-full block space-y-0" data-aos="fade-up">
+        <div x-show="viewMode === 'chart'" class="bg-white border border-slate-200 rounded-[32px] p-4 sm:p-8 shadow-xs overflow-x-auto w-full max-w-full block space-y-0">
             
             <!-- Petunjuk Interaktif -->
             <div class="flex items-center justify-between text-xs text-slate-500 mb-6 px-1">
@@ -474,7 +494,7 @@
         <!-- FLOATING POP-UP: INFORMASI TUGAS & FUNGSI JABATAN      -->
         <!-- ======================================================= -->
         <template x-teleport="body">
-            <div x-show="selectedOfficial" 
+            <div x-show="infoModalOpen" 
                  x-cloak
                  x-transition:enter="transition ease-out duration-200"
                  x-transition:enter-start="opacity-0 scale-95"
@@ -533,7 +553,7 @@
         <!-- ======================================================= -->
         <!-- MODE 2: DIREKTORI KARTU PEJABAT (PROFILE CARD GRID)    -->
         <!-- ======================================================= -->
-        <div x-show="viewMode === 'grid'" class="space-y-6" data-aos="fade-up">
+        <div x-show="viewMode === 'grid'" class="space-y-6">
             
             <!-- Filter Kategori Pejabat -->
             <div class="flex flex-wrap gap-2 text-xs font-bold">
@@ -569,8 +589,8 @@
                 <!-- 1. Camat -->
                 <div class="bg-white border-2 border-blue-600/30 rounded-3xl p-6 shadow-sm flex flex-col justify-between space-y-4 hover:shadow-md transition-all min-w-0 overflow-hidden" x-show="filterRole === 'all' || filterRole === 'pimpinan'">
                     <div class="flex items-start gap-4 min-w-0">
-                        <div class="w-16 h-20 rounded-2xl overflow-hidden shadow-xs shrink-0 border border-blue-200 bg-slate-100">
-                            <img :src="getImage('camat', 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=500&q=80')" alt="Camat" class="w-full h-full object-cover">
+                        <div class="w-16 h-20 rounded-2xl overflow-hidden shadow-xs shrink-0 border border-blue-200 bg-slate-50 flex items-center justify-center">
+                            <img :src="getOriginalImage('camat', 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=500&q=80')" alt="Camat" class="w-full h-full object-contain">
                         </div>
                         <div class="space-y-1 min-w-0 flex-1">
                             <h4 class="text-sm font-black text-slate-900 leading-snug break-words" x-text="officialsData.camat?.name || '{{ $profil->nama_camat ?? 'ANDI SANDY MULAPUTRA, S.E., M.M.' }}'">{{ $profil->nama_camat ?? 'ANDI SANDY MULAPUTRA, S.E., M.M.' }}</h4>
@@ -578,16 +598,16 @@
                             <div class="text-[10px] text-slate-400 font-mono">Pemerintah Kabupaten Barru</div>
                         </div>
                     </div>
-                    <p class="text-xs text-slate-600 leading-relaxed pt-2 border-t border-slate-100 break-words whitespace-pre-line" x-text="officialsData.camat?.desc || 'Memimpin penyelenggaraan pemerintahan kecamatan, pengoordinasian ketentraman masyarakat, dan Tanda Tangan Elektronik Tanda Tangan Elektronik (Tanda Tangan Elektronik (TTE)) perizinan.'">
-                        Memimpin penyelenggaraan pemerintahan kecamatan, pengoordinasian ketentraman masyarakat, dan Tanda Tangan Elektronik Tanda Tangan Elektronik (Tanda Tangan Elektronik (TTE)) perizinan.
+                    <p class="text-xs text-slate-600 leading-relaxed pt-2 border-t border-slate-100 break-words whitespace-pre-line" x-text="officialsData.camat?.desc || 'Memimpin penyelenggaraan pemerintahan kecamatan, pengoordinasian ketentraman masyarakat, dan Tanda Tangan Elektronik (TTE) perizinan.'">
+                        Memimpin penyelenggaraan pemerintahan kecamatan, pengoordinasian ketentraman masyarakat, dan Tanda Tangan Elektronik (TTE) perizinan.
                     </p>
                 </div>
 
                 <!-- 2. Sekretaris Kecamatan -->
                 <div class="bg-white border border-slate-200 rounded-3xl p-6 shadow-xs flex flex-col justify-between space-y-4 hover:border-blue-400 transition-all min-w-0 overflow-hidden" x-show="filterRole === 'all' || filterRole === 'pimpinan'">
                     <div class="flex items-start gap-4 min-w-0">
-                        <div class="w-16 h-20 rounded-2xl overflow-hidden shadow-xs shrink-0 border border-slate-200 bg-slate-100">
-                            <img :src="getImage('sekcam', 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=500&q=80')" alt="Sekcam" class="w-full h-full object-cover">
+                        <div class="w-16 h-20 rounded-2xl overflow-hidden shadow-xs shrink-0 border border-slate-200 bg-slate-50 flex items-center justify-center">
+                            <img :src="getOriginalImage('sekcam', 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=500&q=80')" alt="Sekcam" class="w-full h-full object-contain">
                         </div>
                         <div class="space-y-1 min-w-0 flex-1">
                             <h4 class="text-sm font-black text-slate-900 leading-snug break-words" x-text="officialsData.sekcam?.name || '{{ $profil->sekcam_name ?? 'SYARIFUDDIN, S.T., M.M.' }}'">{{ $profil->sekcam_name ?? 'SYARIFUDDIN, S.T., M.M.' }}</h4>
@@ -610,8 +630,8 @@
                 <!-- 4. Subag Keuangan -->
                 <div class="bg-white border border-slate-200 rounded-3xl p-6 shadow-xs flex flex-col justify-between space-y-4 hover:border-blue-400 transition-all min-w-0 overflow-hidden" x-show="filterRole === 'all' || filterRole === 'subag'">
                     <div class="flex items-start gap-4 min-w-0">
-                        <div class="w-16 h-20 rounded-2xl overflow-hidden shadow-xs shrink-0 border border-slate-200 bg-slate-100">
-                            <img :src="getImage('subag_keuangan', 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=500&q=80')" alt="Subag Keuangan" class="w-full h-full object-cover">
+                        <div class="w-16 h-20 rounded-2xl overflow-hidden shadow-xs shrink-0 border border-slate-200 bg-slate-50 flex items-center justify-center">
+                            <img :src="getOriginalImage('subag_keuangan', 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=500&q=80')" alt="Subag Keuangan" class="w-full h-full object-contain">
                         </div>
                         <div class="space-y-1 min-w-0 flex-1">
                             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-700 uppercase">
@@ -630,8 +650,8 @@
                 <!-- 5. Subag Program -->
                 <div class="bg-white border border-slate-200 rounded-3xl p-6 shadow-xs flex flex-col justify-between space-y-4 hover:border-blue-400 transition-all min-w-0 overflow-hidden" x-show="filterRole === 'all' || filterRole === 'subag'">
                     <div class="flex items-start gap-4 min-w-0">
-                        <div class="w-16 h-20 rounded-2xl overflow-hidden shadow-xs shrink-0 border border-slate-200 bg-slate-100">
-                            <img :src="getImage('subag_program', 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=500&q=80')" alt="Subag Program" class="w-full h-full object-cover">
+                        <div class="w-16 h-20 rounded-2xl overflow-hidden shadow-xs shrink-0 border border-slate-200 bg-slate-50 flex items-center justify-center">
+                            <img :src="getOriginalImage('subag_program', 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=500&q=80')" alt="Subag Program" class="w-full h-full object-contain">
                         </div>
                         <div class="space-y-1 min-w-0 flex-1">
                             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-cyan-50 text-cyan-700 uppercase">
@@ -650,8 +670,8 @@
                 <!-- 6. Subag Umum & SDM -->
                 <div class="bg-white border border-slate-200 rounded-3xl p-6 shadow-xs flex flex-col justify-between space-y-4 hover:border-blue-400 transition-all min-w-0 overflow-hidden" x-show="filterRole === 'all' || filterRole === 'subag'">
                     <div class="flex items-start gap-4 min-w-0">
-                        <div class="w-16 h-20 rounded-2xl overflow-hidden shadow-xs shrink-0 border border-slate-200 bg-slate-100">
-                            <img :src="getImage('subag_umum', 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=500&q=80')" alt="Subag Umum" class="w-full h-full object-cover">
+                        <div class="w-16 h-20 rounded-2xl overflow-hidden shadow-xs shrink-0 border border-slate-200 bg-slate-50 flex items-center justify-center">
+                            <img :src="getOriginalImage('subag_umum', 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=500&q=80')" alt="Subag Umum" class="w-full h-full object-contain">
                         </div>
                         <div class="space-y-1 min-w-0 flex-1">
                             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 uppercase">
@@ -670,8 +690,8 @@
                 <!-- 7. Kasi Tata Pemerintahan -->
                 <div class="bg-white border border-slate-200 rounded-3xl p-6 shadow-xs flex flex-col justify-between space-y-4 hover:border-blue-400 transition-all min-w-0 overflow-hidden" x-show="filterRole === 'all' || filterRole === 'seksi'">
                     <div class="flex items-start gap-4 min-w-0">
-                        <div class="w-16 h-20 rounded-2xl overflow-hidden shadow-xs shrink-0 border border-slate-200 bg-slate-100">
-                            <img :src="getImage('seksi_pemerintahan', 'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=500&q=80')" alt="Kasi Pemerintahan" class="w-full h-full object-cover">
+                        <div class="w-16 h-20 rounded-2xl overflow-hidden shadow-xs shrink-0 border border-slate-200 bg-slate-50 flex items-center justify-center">
+                            <img :src="getOriginalImage('seksi_pemerintahan', 'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=500&q=80')" alt="Kasi Pemerintahan" class="w-full h-full object-contain">
                         </div>
                         <div class="space-y-1 min-w-0 flex-1">
                             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 uppercase">
@@ -690,8 +710,8 @@
                 <!-- 8. Kasi PMD -->
                 <div class="bg-white border border-slate-200 rounded-3xl p-6 shadow-xs flex flex-col justify-between space-y-4 hover:border-blue-400 transition-all min-w-0 overflow-hidden" x-show="filterRole === 'all' || filterRole === 'seksi'">
                     <div class="flex items-start gap-4 min-w-0">
-                        <div class="w-16 h-20 rounded-2xl overflow-hidden shadow-xs shrink-0 border border-slate-200 bg-slate-100">
-                            <img :src="getImage('seksi_pmd', 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=500&q=80')" alt="Kasi PMD" class="w-full h-full object-cover">
+                        <div class="w-16 h-20 rounded-2xl overflow-hidden shadow-xs shrink-0 border border-slate-200 bg-slate-50 flex items-center justify-center">
+                            <img :src="getOriginalImage('seksi_pmd', 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=500&q=80')" alt="Kasi PMD" class="w-full h-full object-contain">
                         </div>
                         <div class="space-y-1 min-w-0 flex-1">
                             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 uppercase">
@@ -710,8 +730,8 @@
                 <!-- 9. Kasi Trantibum -->
                 <div class="bg-white border border-slate-200 rounded-3xl p-6 shadow-xs flex flex-col justify-between space-y-4 hover:border-blue-400 transition-all min-w-0 overflow-hidden" x-show="filterRole === 'all' || filterRole === 'seksi'">
                     <div class="flex items-start gap-4 min-w-0">
-                        <div class="w-16 h-20 rounded-2xl overflow-hidden shadow-xs shrink-0 border border-slate-200 bg-slate-100">
-                            <img :src="getImage('seksi_trantibum', 'https://images.unsplash.com/photo-1501196354995-cbb51c65aaea?auto=format&fit=crop&w=500&q=80')" alt="Kasi Trantibum" class="w-full h-full object-cover">
+                        <div class="w-16 h-20 rounded-2xl overflow-hidden shadow-xs shrink-0 border border-slate-200 bg-slate-50 flex items-center justify-center">
+                            <img :src="getOriginalImage('seksi_trantibum', 'https://images.unsplash.com/photo-1501196354995-cbb51c65aaea?auto=format&fit=crop&w=500&q=80')" alt="Kasi Trantibum" class="w-full h-full object-contain">
                         </div>
                         <div class="space-y-1 min-w-0 flex-1">
                             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 uppercase">
@@ -730,8 +750,8 @@
                 <!-- 10. Kasi Ekbang -->
                 <div class="bg-white border border-slate-200 rounded-3xl p-6 shadow-xs flex flex-col justify-between space-y-4 hover:border-blue-400 transition-all min-w-0 overflow-hidden" x-show="filterRole === 'all' || filterRole === 'seksi'">
                     <div class="flex items-start gap-4 min-w-0">
-                        <div class="w-16 h-20 rounded-2xl overflow-hidden shadow-xs shrink-0 border border-slate-200 bg-slate-100">
-                            <img :src="getImage('seksi_ekbang', 'https://images.unsplash.com/photo-1567532939604-b6b5b0db2604?auto=format&fit=crop&w=500&q=80')" alt="Kasi Ekbang" class="w-full h-full object-cover">
+                        <div class="w-16 h-20 rounded-2xl overflow-hidden shadow-xs shrink-0 border border-slate-200 bg-slate-50 flex items-center justify-center">
+                            <img :src="getOriginalImage('seksi_ekbang', 'https://images.unsplash.com/photo-1567532939604-b6b5b0db2604?auto=format&fit=crop&w=500&q=80')" alt="Kasi Ekbang" class="w-full h-full object-contain">
                         </div>
                         <div class="space-y-1 min-w-0 flex-1">
                             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-700 uppercase">

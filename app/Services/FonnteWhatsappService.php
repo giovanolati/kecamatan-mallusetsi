@@ -152,6 +152,10 @@ class FonnteWhatsappService
      */
     public function sendLetterSubmitted(LetterRequest $letter): bool
     {
+        if (! $this->shouldBypassWhatsappPreferenceForLetter($letter) && ! $this->isUserWhatsappEnabled($letter->user_id)) {
+            return false;
+        }
+
         $phone = $letter->phone_number;
         if (empty($phone) || $phone === '-') {
             $phone = $letter->user?->no_wa;
@@ -201,9 +205,29 @@ class FonnteWhatsappService
         return (bool) \Illuminate\Support\Facades\Cache::get("notif_channel_wa_{$userId}", true);
     }
 
+    protected function shouldBypassWhatsappPreferenceForLetter(LetterRequest $letter): bool
+    {
+        $normalize = function (?string $phone): string {
+            $digits = preg_replace('/[^0-9]/', '', (string) $phone) ?? '';
+            if (str_starts_with($digits, '62')) {
+                $digits = '0' . substr($digits, 2);
+            }
+            return $digits;
+        };
+
+        $letterPhone = $normalize($letter->phone_number);
+        $profilePhone = $normalize($letter->user?->no_wa);
+
+        if ($letterPhone !== '' && $profilePhone !== '' && $letterPhone !== $profilePhone) {
+            return true;
+        }
+
+        return (bool) ($letter->form_data['whatsapp_override'] ?? false);
+    }
+
     public function sendLetterStatusUpdated(LetterRequest $letter, string $newStatus, ?string $adminNotes = null): bool
     {
-        if (! $this->isUserWhatsappEnabled($letter->user_id)) {
+        if (! $this->shouldBypassWhatsappPreferenceForLetter($letter) && ! $this->isUserWhatsappEnabled($letter->user_id)) {
             return false;
         }
         $phone = $letter->phone_number;
@@ -256,7 +280,7 @@ class FonnteWhatsappService
      */
     public function sendLetterApproved(LetterRequest $letter): bool
     {
-        if (! $this->isUserWhatsappEnabled($letter->user_id)) {
+        if (! $this->shouldBypassWhatsappPreferenceForLetter($letter) && ! $this->isUserWhatsappEnabled($letter->user_id)) {
             return false;
         }
         $phone = $letter->phone_number;

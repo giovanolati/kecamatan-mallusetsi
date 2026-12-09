@@ -5,14 +5,17 @@
             if (!input || input.tagName !== 'INPUT') return false;
             if (input.type === 'search' || input.type === 'hidden' || input.type === 'file' || input.type === 'checkbox' || input.type === 'radio') return false;
             
-            const name = (input.name || '').toLowerCase();
-            const id = (input.id || '').toLowerCase();
+            const rawName = input.name || '';
+            const rawId = input.id || '';
+            const name = rawName.toLowerCase();
+            const id = rawId.toLowerCase();
             const placeholder = (input.placeholder || '').toLowerCase();
 
-            // Jangan batasi kode pelacakan surat (contoh: MLS-202611-001), pencarian, atau login identity
-            if (name === 'code' || id === 'code' || name === 'q' || id === 'q' || name === 'identity' || id === 'identity') return false;
+            // Jangan batasi kode pelacakan surat (contoh: MLS-202611-001), pencarian, login identity, atau nama pemohon (termasuk applicant_name_nikah)
+            if (name === 'code' || id === 'code' || name === 'q' || id === 'q' || name === 'identity' || id === 'identity' || name === 'applicant_name' || id.includes('applicant_name') || input.dataset.allowText === 'true') return false;
 
-            const isNik = name.includes('nik') || id.includes('nik') || placeholder.includes('16 digit nik') || placeholder.includes('nik sesuai ktp') || placeholder.includes('digit nik');
+            const nikBoundaryRegex = /(?:^|[^a-zA-Z])nik(?:$|[^a-zA-Z])|(?:^|[a-z])Nik(?:$|[^a-z])/;
+            const isNik = nikBoundaryRegex.test(rawName) || nikBoundaryRegex.test(rawId) || placeholder.includes('16 digit nik') || placeholder.includes('nik sesuai ktp') || placeholder.includes('digit nik');
             const isPhone = name.includes('phone') || name.includes('telepon') || name.includes('telp') || name.includes('no_wa') || name.includes('whatsapp') || id.includes('phone') || id.includes('telepon') || id.includes('no_wa') || placeholder.includes('08');
 
             return isNik ? 'nik' : (isPhone ? 'phone' : false);

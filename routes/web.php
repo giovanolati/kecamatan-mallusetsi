@@ -126,7 +126,6 @@ Route::post('/chatbot/chat', [\App\Http\Controllers\Public\ChatbotController::cl
 Route::prefix('akun')->name('account.')->middleware(['jwt.auth', 'prevent.admin.public'])->group(function () {
     Route::get('/profil', [AccountController::class, 'profile'])->name('profile');
     Route::match(['post', 'put'], '/profil', [AccountController::class, 'updateProfile'])->name('profile.update');
-    Route::get('/identitas', [AccountController::class, 'identity'])->name('identity');
     Route::get('/kata-sandi', [AccountController::class, 'password'])->name('password');
     Route::get('/notifikasi', [AccountController::class, 'notifications'])->name('notifications');
     Route::post('/notifikasi', [AccountController::class, 'saveNotificationPreferences'])->name('notifications.save');

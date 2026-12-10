@@ -47,8 +47,11 @@
     @stack('structured_data')
 
     <!-- Favicon Resmi -->
-    <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
-    <link rel="apple-touch-icon" href="{{ asset('images/logo-barru.png') }}">
+    <link rel="icon" type="image/png" href="{{ asset('favicon/favicon-96x96.png') }}" sizes="96x96">
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon/favicon.svg') }}">
+    <link rel="shortcut icon" href="{{ asset('favicon/favicon.ico') }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('favicon/apple-touch-icon.png') }}">
+    <link rel="manifest" href="{{ asset('favicon/site.webmanifest') }}">
 
     <!-- Google Fonts: Plus Jakarta Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -90,6 +93,8 @@
     <style>
         html {
             overflow-x: clip;
+            overflow-y: scroll;
+            scrollbar-gutter: stable;
             width: 100%;
             max-width: 100%;
         }
@@ -255,7 +260,7 @@
             <div class="flex justify-between h-16 sm:h-20 items-center">
                 
                 <!-- Logo & Brand Resmi -->
-                <a href="{{ route('home') }}" class="flex items-center gap-3 group">
+                <a href="{{ route('home') }}" class="flex items-center gap-3 group shrink-0 whitespace-nowrap">
                     <div
                         x-data="{ showSinggah: false }"
                         x-init="setInterval(() => showSinggah = !showSinggah, 2000)"
@@ -289,32 +294,32 @@
                 </a>
 
                 <!-- Desktop Menu Links -->
-                <div class="hidden md:flex items-center gap-2 lg:gap-3 font-semibold text-sm">
-                    <a href="{{ route('home') }}" class="px-3.5 py-2 rounded-xl transition-all {{ request()->routeIs('home') ? 'bg-blue-600/30 text-sky-300 font-bold border-b-2 border-sky-400 shadow-xs' : 'text-slate-200 hover:text-white hover:bg-white/10' }}">
+                <div class="hidden md:flex items-center gap-2 lg:gap-3 font-semibold text-sm shrink-0">
+                    <a href="{{ route('home') }}" class="px-3.5 py-2 rounded-xl border-b-2 whitespace-nowrap transition-colors {{ request()->routeIs('home') ? 'bg-blue-600/30 text-sky-300 border-sky-400 shadow-xs' : 'border-transparent text-slate-200 hover:text-white hover:bg-white/10' }}">
                         Beranda
                     </a>
-                    <a href="{{ route('profile') }}" class="px-3.5 py-2 rounded-xl transition-all {{ request()->routeIs('profile') ? 'bg-blue-600/30 text-sky-300 font-bold border-b-2 border-sky-400 shadow-xs' : 'text-slate-200 hover:text-white hover:bg-white/10' }}">
+                    <a href="{{ route('profile') }}" class="px-3.5 py-2 rounded-xl border-b-2 whitespace-nowrap transition-colors {{ request()->routeIs('profile') ? 'bg-blue-600/30 text-sky-300 border-sky-400 shadow-xs' : 'border-transparent text-slate-200 hover:text-white hover:bg-white/10' }}">
                         Profil
                     </a>
-                    <a href="{{ route('news.index') }}" class="px-3.5 py-2 rounded-xl transition-all {{ request()->routeIs('news.*') ? 'bg-blue-600/30 text-sky-300 font-bold border-b-2 border-sky-400 shadow-xs' : 'text-slate-200 hover:text-white hover:bg-white/10' }}">
+                    <a href="{{ route('news.index') }}" class="px-3.5 py-2 rounded-xl border-b-2 whitespace-nowrap transition-colors {{ request()->routeIs('news.*') ? 'bg-blue-600/30 text-sky-300 border-sky-400 shadow-xs' : 'border-transparent text-slate-200 hover:text-white hover:bg-white/10' }}">
                         Berita
                     </a>
 
-                    <a href="{{ route('tourism.index') }}" class="px-3.5 py-2 rounded-xl transition-all {{ request()->routeIs('tourism.*') ? 'bg-blue-600/30 text-sky-300 font-bold border-b-2 border-sky-400 shadow-xs' : 'text-slate-200 hover:text-white hover:bg-white/10' }}">
+                    <a href="{{ route('tourism.index') }}" class="px-3.5 py-2 rounded-xl border-b-2 whitespace-nowrap transition-colors {{ request()->routeIs('tourism.*') ? 'bg-blue-600/30 text-sky-300 border-sky-400 shadow-xs' : 'border-transparent text-slate-200 hover:text-white hover:bg-white/10' }}">
                         Pariwisata
                     </a>
 
-                    <a href="{{ route('services.index') }}" class="px-3.5 py-2 rounded-xl transition-all {{ request()->routeIs('services.*') ? 'bg-blue-600/30 text-sky-300 font-bold border-b-2 border-sky-400 shadow-xs' : 'text-slate-200 hover:text-white hover:bg-white/10' }}">
+                    <a href="{{ route('services.index') }}" class="px-3.5 py-2 rounded-xl border-b-2 whitespace-nowrap transition-colors {{ request()->routeIs('services.*') ? 'bg-blue-600/30 text-sky-300 border-sky-400 shadow-xs' : 'border-transparent text-slate-200 hover:text-white hover:bg-white/10' }}">
                         Surat
                     </a>
 
-                    <a href="{{ route('complaints.index') }}" class="px-3.5 py-2 rounded-xl transition-all {{ request()->routeIs('complaints.*') ? 'bg-blue-600/30 text-sky-300 font-bold border-b-2 border-sky-400 shadow-xs' : 'text-slate-200 hover:text-white hover:bg-white/10' }}">
+                    <a href="{{ route('complaints.index') }}" class="px-3.5 py-2 rounded-xl border-b-2 whitespace-nowrap transition-colors {{ request()->routeIs('complaints.*') ? 'bg-blue-600/30 text-sky-300 border-sky-400 shadow-xs' : 'border-transparent text-slate-200 hover:text-white hover:bg-white/10' }}">
                         Pengaduan
                     </a>
 
                     <!-- Dropdown Kelurahan/Desa (Gerbang Portal Website se-Kecamatan) -->
                     <div class="relative" x-data="{ open: false }" @mouseenter="open = true" @mouseleave="open = false">
-                        <button type="button" @click="open = !open" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl transition-all text-slate-200 hover:text-white hover:bg-white/10">
+                        <button type="button" @click="open = !open" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border-b-2 border-transparent whitespace-nowrap transition-colors text-slate-200 hover:text-white hover:bg-white/10">
                             <span>Kelurahan/Desa</span>
                             <i class="fa-solid fa-chevron-down text-[10px] text-slate-400 transition-transform duration-200" :class="open ? 'rotate-180' : ''"></i>
                         </button>
@@ -433,7 +438,7 @@
                 </div>
 
                 <!-- Right Action Buttons -->
-                <div class="hidden md:flex items-center gap-3">
+                <div class="hidden md:flex items-center gap-3 shrink-0 whitespace-nowrap">
                     @auth
                         @if(auth()->user()->isAdmin())
                             <a href="{{ route('admin.dashboard') }}" class="px-3 py-1.5 rounded-xl bg-sky-500/20 text-sky-300 border border-sky-400/30 text-xs font-bold hover:bg-sky-500/30 transition-all flex items-center gap-1.5 shadow-xs" title="Panel Administrator">

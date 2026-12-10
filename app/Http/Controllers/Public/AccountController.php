@@ -3,11 +3,16 @@
 namespace App\Http\Controllers\Public;
 
 use App\Http\Controllers\Controller;
+use App\Models\Complaint;
+use App\Models\LetterRequest;
 use App\Services\JwtAuthService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
@@ -248,6 +253,22 @@ class AccountController extends Controller
         $newToken = $jwtAuthService->generateToken($user);
         $cookie = $jwtAuthService->makeCookie($newToken);
 
+        try {
+            $notes = [];
+            if ($request->hasFile('foto')) {
+                $notes[] = 'foto profil';
+            }
+            if ($request->hasFile('foto_ktp')) {
+                $notes[] = 'foto KTP';
+            }
+            $desc = empty($notes)
+                ? 'Memperbarui informasi profil kependudukan akun warga'
+                : 'Memperbarui profil akun beserta unggahan ' . implode(' & ', $notes);
+            \App\Models\ActivityLog::record('Profil', 'Pembaruan Profil Pribadi', $desc, 'Sukses', $user);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('[ActivityLog] Gagal catat update profil: ' . $e->getMessage());
+        }
+
         if ($request->wantsJson()) {
             return response()->json([
                 'status' => 'success',
@@ -264,13 +285,190 @@ class AccountController extends Controller
     }
 
     /**
-     * Ubah Kata Sandi — Form ganti password.
+     * Ubah Kata Sandi — Form ganti password dengan verifikasi OTP Email & WhatsApp.
      */
     public function password()
     {
         $user = $this->getActiveUserData();
+        $auth = Auth::user();
 
-        return view('public.account.password', compact('user'));
+        $expiresAt = session('pwd_change_otp_expires_at');
+        $hasPendingOtp = !empty(session('pwd_change_otp_hash'))
+            && !empty(session('pwd_change_new_hash'))
+            && $expiresAt
+            && now()->lessThanOrEqualTo($expiresAt);
+
+        if (! $hasPendingOtp && session()->has('pwd_change_otp_hash')) {
+            session()->forget(['pwd_change_otp_hash', 'pwd_change_new_hash', 'pwd_change_otp_expires_at', 'pwd_change_sent_channels']);
+        }
+
+        $sentChannels = session('pwd_change_sent_channels', []);
+        $registeredEmail = $auth?->email ?: ($auth?->alamat_email ?: ($user->email ?: ''));
+        $registeredPhone = $auth?->no_wa ?: ($user->no_wa ?: '');
+
+        return view('public.account.password', compact('user', 'hasPendingOtp', 'sentChannels', 'registeredEmail', 'registeredPhone'));
+    }
+
+    /**
+     * Langkah 1 Ubah Kata Sandi: Verifikasi sandi lama & kirim kode OTP ke Email + WhatsApp terdaftar.
+     */
+    public function sendPasswordChangeOtp(Request $request): RedirectResponse
+    {
+        $authUser = Auth::user();
+        if (! $authUser) {
+            return redirect()->route('login');
+        }
+
+        $validated = $request->validate([
+            'current_password' => ['required', 'string'],
+            'new_password' => ['required', 'string', 'min:8', 'confirmed'],
+        ], [
+            'current_password.required' => 'Kata sandi saat ini wajib diisi.',
+            'new_password.required' => 'Kata sandi baru wajib diisi.',
+            'new_password.min' => 'Kata sandi baru minimal 8 karakter.',
+            'new_password.confirmed' => 'Konfirmasi kata sandi baru tidak cocok.',
+        ]);
+
+        if (! Hash::check((string) $validated['current_password'], (string) $authUser->password)) {
+            return back()
+                ->withErrors(['current_password' => 'Kata sandi saat ini yang Anda masukkan tidak sesuai.'])
+                ->withInput($request->except(['current_password', 'new_password', 'new_password_confirmation']));
+        }
+
+        if (Hash::check((string) $validated['new_password'], (string) $authUser->password)) {
+            return back()
+                ->withErrors(['new_password' => 'Kata sandi baru tidak boleh sama dengan kata sandi saat ini.']);
+        }
+
+        $email = trim((string) ($authUser->email ?: $authUser->alamat_email ?: ''));
+        $phone = trim((string) ($authUser->no_wa ?? ''));
+
+        if ($email === '' && $phone === '') {
+            return back()->with('error', 'Email dan nomor WhatsApp belum terdaftar di profil Anda. Silakan lengkapi profil terlebih dahulu.');
+        }
+
+        $otp = (string) random_int(100000, 999999);
+        $userName = $authUser->nama ?: ($authUser->name ?: 'Warga Kecamatan Mallusetasi');
+        $sentChannels = [];
+
+        // 1. Kirim OTP ke Email terdaftar
+        if ($email !== '') {
+            try {
+                Mail::send(
+                    'emails.otp-reset',
+                    [
+                        'userName' => $userName,
+                        'otp' => $otp,
+                        'verifyUrl' => route('account.password'),
+                        'purposeText' => 'perubahan kata sandi',
+                        'validityMinutes' => 10,
+                    ],
+                    function ($message) use ($email) {
+                        $message->to($email)
+                            ->subject('Kode OTP Perubahan Kata Sandi - Kecamatan Mallusetasi');
+                    }
+                );
+                $sentChannels['email'] = $email;
+            } catch (\Throwable $e) {
+                Log::warning('[Mail OTP] Gagal kirim OTP ubah kata sandi ke email: ' . $e->getMessage());
+            }
+        }
+
+        // 2. Kirim OTP ke WhatsApp terdaftar
+        if ($phone !== '' && $phone !== '-') {
+            try {
+                app(\App\Services\FonnteWhatsappService::class)
+                    ->sendPasswordResetOtp($authUser, $otp, $phone);
+                $sentChannels['whatsapp'] = $phone;
+            } catch (\Throwable $e) {
+                Log::warning('[Fonnte WA] Gagal kirim OTP ubah kata sandi ke WhatsApp: ' . $e->getMessage());
+            }
+        }
+
+        session([
+            'pwd_change_otp_hash' => Hash::make($otp),
+            'pwd_change_new_hash' => Hash::make((string) $validated['new_password']),
+            'pwd_change_otp_expires_at' => now()->addMinutes(10),
+            'pwd_change_sent_channels' => $sentChannels,
+        ]);
+
+        $targets = [];
+        if (!empty($email)) {
+            $targets[] = 'Email';
+        }
+        if (!empty($phone) && $phone !== '-') {
+            $targets[] = 'WhatsApp';
+        }
+        $targetLabel = implode(' & ', $targets);
+
+        return redirect()->route('account.password')
+            ->with('success', "Kode OTP 6 digit telah dikirim ke {$targetLabel} yang terdaftar di profil Anda. Masukkan kode OTP tersebut untuk menyelesaikan perubahan kata sandi.");
+    }
+
+    /**
+     * Langkah 2 Ubah Kata Sandi: Verifikasi kode OTP 6 digit dan simpan kata sandi baru.
+     */
+    public function updatePassword(Request $request): RedirectResponse
+    {
+        $authUser = Auth::user();
+        if (! $authUser) {
+            return redirect()->route('login');
+        }
+
+        $request->validate([
+            'otp' => ['required', 'digits:6'],
+        ], [
+            'otp.required' => 'Kode OTP 6 digit wajib dimasukkan.',
+            'otp.digits' => 'Kode OTP harus berupa 6 digit angka.',
+        ]);
+
+        $otpHash = session('pwd_change_otp_hash');
+        $newPasswordHash = session('pwd_change_new_hash');
+        $expiresAt = session('pwd_change_otp_expires_at');
+
+        if (! $otpHash || ! $newPasswordHash || ! $expiresAt || now()->greaterThan($expiresAt)) {
+            session()->forget(['pwd_change_otp_hash', 'pwd_change_new_hash', 'pwd_change_otp_expires_at', 'pwd_change_sent_channels']);
+
+            return redirect()->route('account.password')
+                ->withErrors(['otp' => 'Sesi kode OTP telah kedaluwarsa. Silakan masukkan ulang kata sandi untuk meminta kode OTP baru.']);
+        }
+
+        if (! Hash::check((string) $request->input('otp'), (string) $otpHash)) {
+            return back()
+                ->withErrors(['otp' => 'Kode OTP tidak valid. Periksa kembali kode 6 digit yang masuk ke Email atau WhatsApp Anda.'])
+                ->withInput();
+        }
+
+        $authUser->password = $newPasswordHash;
+        $authUser->save();
+
+        session()->forget(['pwd_change_otp_hash', 'pwd_change_new_hash', 'pwd_change_otp_expires_at', 'pwd_change_sent_channels']);
+
+        try {
+            \App\Models\ActivityLog::record(
+                'Keamanan',
+                'Ubah Kata Sandi',
+                'Kata sandi akun berhasil diperbarui dengan verifikasi kode OTP (Email & WhatsApp)',
+                'Sukses',
+                $authUser
+            );
+        } catch (\Throwable $e) {
+            Log::warning('[ActivityLog] Gagal catat ubah kata sandi: ' . $e->getMessage());
+        }
+
+        return redirect()->route('account.password')
+            ->with('success', 'Kata sandi akun Anda berhasil diperbarui.');
+    }
+
+    /**
+     * Batalkan sesi OTP ubah kata sandi dan kembali ke langkah 1.
+     */
+    public function cancelPasswordChangeOtp(): RedirectResponse
+    {
+        session()->forget(['pwd_change_otp_hash', 'pwd_change_new_hash', 'pwd_change_otp_expires_at', 'pwd_change_sent_channels']);
+
+        return redirect()->route('account.password')
+            ->with('info', 'Permintaan perubahan kata sandi dibatalkan. Silakan masukkan ulang jika ingin melanjutkan.');
     }
 
     /**
@@ -363,6 +561,19 @@ class AccountController extends Controller
             now()->addYear()
         );
 
+        try {
+            $deviceLabel = $device === 'mobile' ? 'Mobile' : 'Desktop';
+            \App\Models\ActivityLog::record(
+                'Notifikasi',
+                'Ubah Preferensi Notifikasi',
+                "Memperbarui pengaturan notifikasi untuk perangkat {$deviceLabel}",
+                'Sukses',
+                $auth
+            );
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('[ActivityLog] Gagal catat preferensi notifikasi: ' . $e->getMessage());
+        }
+
         return response()->json([
             'success' => true,
             'device' => $device,
@@ -427,6 +638,12 @@ class AccountController extends Controller
 
         session()->forget('two_factor_pending_secret');
 
+        try {
+            \App\Models\ActivityLog::record('Keamanan', 'Aktifkan 2FA', 'Autentikasi Dua Faktor (Authenticator App) berhasil diaktifkan pada akun', 'Sukses', $authUser);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('[ActivityLog] Gagal catat aktivasi 2FA: ' . $e->getMessage());
+        }
+
         return redirect()->route('account.privacy')
             ->with('success', 'Autentikasi aplikasi (2FA) berhasil diaktifkan pada akun Anda.');
     }
@@ -464,6 +681,12 @@ class AccountController extends Controller
         $authUser->two_factor_enabled_at = null;
         $authUser->save();
 
+        try {
+            \App\Models\ActivityLog::record('Keamanan', 'Nonaktifkan 2FA', 'Autentikasi Dua Faktor (Authenticator App) dinonaktifkan dari akun', 'Sukses', $authUser);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('[ActivityLog] Gagal catat nonaktif 2FA: ' . $e->getMessage());
+        }
+
         return redirect()->route('account.privacy')
             ->with('success', 'Autentikasi aplikasi (2FA) telah dinonaktifkan.');
     }
@@ -480,56 +703,175 @@ class AccountController extends Controller
     }
 
     /**
-     * Riwayat Aktivitas — Log aktivitas pengguna.
+     * Riwayat Aktivitas — Log aktivitas pengguna asli dari database dalam format tabel.
      */
-    public function activity()
+    public function activity(Request $request)
     {
         $user = $this->getActiveUserData();
+        $auth = auth()->user();
+        $userId = $auth ? ($auth->id_user ?? $auth->id) : null;
 
-        $activities = [
-            (object) [
-                'aksi' => 'Login ke Portal Layanan',
-                'detail' => 'Berhasil masuk melalui peramban Chrome di Windows (IP: 180.244.120.45)',
-                'waktu' => '2 jam yang lalu',
-                'tanggal' => '31 Okt 2026, 14:20 WITA',
-                'icon' => 'fa-right-to-bracket',
-                'badge_color' => 'blue',
-            ],
-            (object) [
-                'aksi' => 'Pengajuan Surat Rekomendasi Nikah',
-                'detail' => 'Nomor berkas SUR-2026-001 berhasil dikirim dan diverifikasi awal oleh staf kecamatan',
-                'waktu' => '1 hari yang lalu',
-                'tanggal' => '30 Okt 2026, 09:15 WITA',
-                'icon' => 'fa-file-signature',
-                'badge_color' => 'emerald',
-            ],
-            (object) [
-                'aksi' => 'Pembaruan Profil Kependudukan',
-                'detail' => 'Mengubah nomor WhatsApp kontak dan nomor rukun tetangga (RT 003)',
-                'waktu' => '3 hari yang lalu',
-                'tanggal' => '28 Okt 2026, 16:40 WITA',
-                'icon' => 'fa-user-pen',
-                'badge_color' => 'amber',
-            ],
-            (object) [
-                'aksi' => 'Penggantian Kata Sandi Akun',
-                'detail' => 'Kata sandi berhasil diperbarui dengan otentikasi verifikasi kode OTP',
-                'waktu' => '1 minggu yang lalu',
-                'tanggal' => '24 Okt 2026, 11:05 WITA',
-                'icon' => 'fa-key',
-                'badge_color' => 'rose',
-            ],
-            (object) [
-                'aksi' => 'Pengiriman Aspirasi & Pengaduan Warga',
-                'detail' => 'Mengirim laporan perbaikan lampu jalan poros Palanro dengan ID ADU-2026-001',
-                'waktu' => '2 minggu yang lalu',
-                'tanggal' => '17 Okt 2026, 19:30 WITA',
-                'icon' => 'fa-bullhorn',
-                'badge_color' => 'indigo',
-            ],
-        ];
+        $search = trim((string) $request->input('q', ''));
+        $filterModule = trim((string) $request->input('module', 'all'));
 
-        return view('public.account.activity', compact('user', 'activities'));
+        $parseDevice = function (?string $agent): string {
+            $ua = (string) $agent;
+            if ($ua === '') {
+                return 'Perangkat Web';
+            }
+            $browser = 'Browser';
+            if (str_contains($ua, 'Edg')) {
+                $browser = 'Edge';
+            } elseif (str_contains($ua, 'Chrome') && !str_contains($ua, 'Edg')) {
+                $browser = 'Chrome';
+            } elseif (str_contains($ua, 'Firefox')) {
+                $browser = 'Firefox';
+            } elseif (str_contains($ua, 'Safari') && !str_contains($ua, 'Chrome')) {
+                $browser = 'Safari';
+            }
+
+            $os = 'Web';
+            if (str_contains($ua, 'Android')) {
+                $os = 'Android';
+            } elseif (str_contains($ua, 'iPhone') || str_contains($ua, 'iPad')) {
+                $os = 'iOS';
+            } elseif (str_contains($ua, 'Windows')) {
+                $os = 'Windows';
+            } elseif (str_contains($ua, 'Mac OS')) {
+                $os = 'macOS';
+            } elseif (str_contains($ua, 'Linux')) {
+                $os = 'Linux';
+            }
+
+            return "{$browser} • {$os}";
+        };
+
+        $entries = collect();
+        $loggedDescriptions = [];
+
+        if ($userId) {
+            $dbLogs = \App\Models\ActivityLog::where('user_id', $userId)
+                ->latest()
+                ->limit(200)
+                ->get();
+
+            foreach ($dbLogs as $log) {
+                $loggedDescriptions[] = (string) $log->description;
+                $entries->push((object) [
+                    'module' => $log->module ?: 'Umum',
+                    'action' => $log->action ?: 'Aktivitas Akun',
+                    'description' => $log->description ?: '-',
+                    'status' => $log->status ?: 'Sukses',
+                    'ip_address' => $log->ip_address ?: '-',
+                    'device' => $parseDevice($log->user_agent),
+                    'created_at' => $log->created_at,
+                ]);
+            }
+
+            // Sinkronkan riwayat pengajuan surat & pengaduan yang sudah ada sebelum pencatatan log otomatis
+            $existingLetters = LetterRequest::where('user_id', $userId)
+                ->latest()
+                ->limit(50)
+                ->get();
+
+            foreach ($existingLetters as $letter) {
+                $code = (string) $letter->tracking_code;
+                $alreadyLogged = false;
+                foreach ($loggedDescriptions as $desc) {
+                    if ($code !== '' && str_contains($desc, $code)) {
+                        $alreadyLogged = true;
+                        break;
+                    }
+                }
+                if (! $alreadyLogged) {
+                    $serviceLabel = $letter->service_type === 'rekomendasi_nikah'
+                        ? 'Surat Rekomendasi Nikah'
+                        : 'Surat Izin Penggunaan Fasilitas Umum';
+                    $entries->push((object) [
+                        'module' => 'Persuratan',
+                        'action' => 'Pengajuan Surat',
+                        'description' => "Mengajukan {$serviceLabel} (Kode Tracking: {$code})",
+                        'status' => match ($letter->status) {
+                            'completed' => 'Selesai',
+                            'processing' => 'Diproses',
+                            'rejected' => 'Ditolak',
+                            default => 'Menunggu',
+                        },
+                        'ip_address' => '-',
+                        'device' => 'Portal Layanan',
+                        'created_at' => $letter->created_at,
+                    ]);
+                }
+            }
+
+            $existingComplaints = Complaint::where('user_id', $userId)
+                ->latest()
+                ->limit(50)
+                ->get();
+
+            foreach ($existingComplaints as $complaint) {
+                $ticket = (string) $complaint->ticket_number;
+                $alreadyLogged = false;
+                foreach ($loggedDescriptions as $desc) {
+                    if ($ticket !== '' && str_contains($desc, $ticket)) {
+                        $alreadyLogged = true;
+                        break;
+                    }
+                }
+                if (! $alreadyLogged) {
+                    $entries->push((object) [
+                        'module' => 'Pengaduan',
+                        'action' => 'Pengiriman Pengaduan',
+                        'description' => "Mengirim laporan pengaduan kategori " . ($complaint->category ?: 'Umum') . " (Tiket: {$ticket})",
+                        'status' => match ($complaint->status) {
+                            'resolved' => 'Selesai',
+                            'in_progress', 'processed' => 'Diproses',
+                            default => 'Terkirim',
+                        },
+                        'ip_address' => '-',
+                        'device' => 'Portal Layanan',
+                        'created_at' => $complaint->created_at,
+                    ]);
+                }
+            }
+        }
+
+        // Urutkan dari yang terbaru
+        $entries = $entries->sortByDesc(fn ($item) => $item->created_at ? $item->created_at->timestamp : 0)->values();
+
+        // Filter kategori/modul
+        if ($filterModule !== '' && $filterModule !== 'all') {
+            $entries = $entries->filter(fn ($item) => strtolower((string) $item->module) === strtolower($filterModule))->values();
+        }
+
+        // Filter pencarian live
+        if ($search !== '') {
+            $needle = strtolower($search);
+            $entries = $entries->filter(function ($item) use ($needle) {
+                return str_contains(strtolower((string) $item->action), $needle)
+                    || str_contains(strtolower((string) $item->description), $needle)
+                    || str_contains(strtolower((string) $item->module), $needle)
+                    || str_contains(strtolower((string) $item->status), $needle)
+                    || str_contains(strtolower((string) $item->ip_address), $needle);
+            })->values();
+        }
+
+        $perPage = 10;
+        $currentPage = \Illuminate\Pagination\LengthAwarePaginator::resolveCurrentPage();
+        $sliced = $entries->slice(($currentPage - 1) * $perPage, $perPage)->values();
+
+        $activities = new \Illuminate\Pagination\LengthAwarePaginator(
+            $sliced,
+            $entries->count(),
+            $perPage,
+            $currentPage,
+            [
+                'path' => $request->url(),
+                'query' => $request->query(),
+            ]
+        );
+
+        return view('public.account.activity', compact('user', 'activities', 'search', 'filterModule'));
     }
 
     /**

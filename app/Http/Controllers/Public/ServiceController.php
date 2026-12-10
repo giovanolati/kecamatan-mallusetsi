@@ -193,6 +193,21 @@ class ServiceController extends Controller
 
         $letter = LetterRequest::create($validated);
 
+        try {
+            $serviceLabel = $letter->service_type === 'rekomendasi_nikah'
+                ? 'Surat Rekomendasi Nikah'
+                : 'Surat Izin Penggunaan Fasilitas Umum';
+            \App\Models\ActivityLog::record(
+                'Persuratan',
+                'Pengajuan Surat Baru',
+                "Mengajukan {$serviceLabel} (Kode Tracking: {$letter->tracking_code})",
+                'Sukses',
+                $user
+            );
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('[ActivityLog] Gagal catat pengajuan surat: ' . $e->getMessage());
+        }
+
         // Kirim notifikasi WhatsApp via Fonnte
         try {
             app(\App\Services\FonnteWhatsappService::class)->sendLetterSubmitted($letter);
@@ -345,6 +360,18 @@ class ServiceController extends Controller
         }
 
         $letter->update($validated);
+
+        try {
+            \App\Models\ActivityLog::record(
+                'Persuratan',
+                'Perbaikan Pengajuan Surat',
+                "Mengirim ulang perbaikan permohonan surat (Kode Tracking: {$letter->tracking_code})",
+                'Sukses',
+                Auth::user()
+            );
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('[ActivityLog] Gagal catat perbaikan surat: ' . $e->getMessage());
+        }
 
         try {
             app(\App\Services\FonnteWhatsappService::class)->sendLetterStatusUpdated(

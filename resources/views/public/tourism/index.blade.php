@@ -42,24 +42,6 @@
 <script type="application/ld+json">{!! \App\Services\SeoContentService::encodeJsonLd($tourismIndexBreadcrumb) !!}</script>
 @endpush
 
-@push('styles')
-<style>
-    /* Hapus scrolling bar vertikal pada tampilan laman pariwisata (tetap bisa di-scroll normal) */
-    html, body {
-        scrollbar-width: none !important;
-        -ms-overflow-style: none !important;
-    }
-    html::-webkit-scrollbar,
-    body::-webkit-scrollbar,
-    *::-webkit-scrollbar {
-        display: none !important;
-        width: 0px !important;
-        height: 0px !important;
-        background: transparent !important;
-    }
-</style>
-@endpush
-
 @section('content')
 
 @php

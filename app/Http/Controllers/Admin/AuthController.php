@@ -114,6 +114,12 @@ class AuthController extends Controller
             session(['logged_in_with_google' => false]);
         }
 
+        try {
+            \App\Models\ActivityLog::record('Autentikasi', 'Masuk ke Akun', 'Berhasil masuk ke Portal Pelayanan Kecamatan Mallusetasi', 'Sukses', $user);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('[ActivityLog] Gagal catat login: ' . $e->getMessage());
+        }
+
         $jwtService = app(\App\Services\JwtAuthService::class);
         $jwtToken = $jwtService->generateToken($user);
         $jwtCookie = $jwtService->makeCookie($jwtToken);
@@ -273,6 +279,12 @@ class AuthController extends Controller
         Auth::login($user);
         if ($request->hasSession()) {
             $request->session()->regenerate();
+        }
+
+        try {
+            \App\Models\ActivityLog::record('Autentikasi', 'Pendaftaran Akun Baru', 'Berhasil mendaftarkan akun warga baru di Portal Kecamatan Mallusetasi', 'Sukses', $user);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('[ActivityLog] Gagal catat registrasi: ' . $e->getMessage());
         }
 
         $jwtService = app(\App\Services\JwtAuthService::class);
@@ -612,6 +624,12 @@ class AuthController extends Controller
             session(['logged_in_with_google' => false]);
         }
 
+        try {
+            \App\Models\ActivityLog::record('Autentikasi', 'Masuk dengan 2FA', 'Berhasil masuk ke akun melalui verifikasi Autentikasi Dua Faktor (2FA)', 'Sukses', $user);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('[ActivityLog] Gagal catat login 2FA: ' . $e->getMessage());
+        }
+
         $jwtService = app(\App\Services\JwtAuthService::class);
         $jwtToken = $jwtService->generateToken($user);
         $jwtCookie = $jwtService->makeCookie($jwtToken);
@@ -736,6 +754,12 @@ class AuthController extends Controller
         if ($request->hasSession()) {
             $request->session()->regenerate();
             session(['logged_in_with_google' => true]);
+        }
+
+        try {
+            \App\Models\ActivityLog::record('Autentikasi', 'Masuk via Google', 'Berhasil masuk ke akun menggunakan autentikasi Google', 'Sukses', $user);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('[ActivityLog] Gagal catat login Google: ' . $e->getMessage());
         }
 
         $jwtService = app(\App\Services\JwtAuthService::class);

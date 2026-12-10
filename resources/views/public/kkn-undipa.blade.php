@@ -41,18 +41,18 @@
         <!-- Bagan Struktur Organisasi Tim (Formasi 2-3-3) -->
         @php
             $kknRow1 = [
-                ['name' => 'GIOVANO HIZKIA LATI', 'num' => 1, 'front' => null],
-                ['name' => 'EUANGGELION KODO TODINGAN', 'num' => 2, 'front' => null],
+                ['name' => 'GIOVANO HIZKIA LATI', 'num' => 1, 'front' => 'images/kkn/giovano-hizkia-lati.jpg'],
+                ['name' => 'EUANGGELION KODO TODINGAN', 'num' => 2, 'front' => 'images/kkn/euanggelion-kodo-todingan.jpg'],
             ];
             $kknRow2 = [
-                ['name' => 'AHMAD RAIHAN NOOR AZHAR', 'num' => 3, 'front' => null],
-                ['name' => 'JURNALIA ALTIRSA MADETEN', 'num' => 4, 'front' => null],
-                ['name' => 'RAHIL RAHMAT HAMID', 'num' => 5, 'front' => null],
+                ['name' => 'AHMAD RAIHAN NOOR AZHAR', 'num' => 3, 'front' => 'images/kkn/ahmad-raihan-noor-azhar.jpg'],
+                ['name' => 'JURNALIA ALTIRSA MADETEN', 'num' => 4, 'front' => 'images/kkn/jurnalia-altirsa-madeten.jpg'],
+                ['name' => 'RAHIL RAHMAT HAMID', 'num' => 5, 'front' => 'images/kkn/rahil-rahmat-hamid.jpg'],
             ];
             $kknRow3 = [
-                ['name' => 'JESSICA AGNESYA URIA', 'num' => 6, 'front' => null],
-                ['name' => 'ELDA SILAMBA', 'num' => 7, 'front' => null],
-                ['name' => 'FRANSISKA TUMANAN', 'num' => 8, 'front' => null],
+                ['name' => 'JESSICA AGNESYA URIA', 'num' => 6, 'front' => 'images/kkn/jessica-agnesya-uria.jpg'],
+                ['name' => 'ELDA SILAMBA', 'num' => 7, 'front' => 'images/kkn/elda-silamba.jpg'],
+                ['name' => 'FRANSISKA TUMANAN', 'num' => 8, 'front' => 'images/kkn/fransiska-tumanan.jpg'],
             ];
         @endphp
 
@@ -79,7 +79,7 @@
                     <div class="h-[160px] sm:h-[245px] bg-[#0B2247]/95 backdrop-blur-md border border-white/20 hover:border-sky-300/40 rounded-2xl sm:rounded-3xl p-2.5 sm:p-6 shadow-lg flex flex-col items-center justify-center text-center gap-2 sm:gap-4 text-white transition-colors">
                         <div class="w-14 h-20 sm:w-28 sm:h-36 rounded-xl sm:rounded-2xl overflow-hidden border border-white/20 bg-white/10 flex flex-col items-center justify-center text-sky-300 shrink-0 shadow-2xs">
                             @if(!empty($member['front']))
-                                <img src="{{ asset($member['front']) }}" alt="{{ $member['name'] }}" class="w-full h-full object-cover">
+                                <img src="{{ asset($member['front']) }}" alt="{{ $member['name'] }}" class="w-full h-full object-cover object-top">
                             @else
                                 <i class="fa-solid fa-user text-base sm:text-2xl mb-1 sm:mb-1.5 text-sky-300"></i>
                                 <span class="text-[8px] sm:text-[10px] font-bold tracking-wider uppercase">FOTO {{ $member['num'] }}</span>
@@ -95,18 +95,18 @@
             <!-- Garis Penghubung Baris 1 (2 Kartu) -> Baris 2 (3 Kartu) -->
             <div class="pointer-events-none" aria-hidden="true">
                 <div class="grid grid-cols-2 gap-2.5 sm:gap-6 max-w-2xl mx-auto relative">
-                    <div class="flex justify-center"><div class="w-0.5 h-4 sm:h-5 bg-sky-300/40"></div></div>
-                    <div class="flex justify-center"><div class="w-0.5 h-4 sm:h-5 bg-sky-300/40"></div></div>
-                    <div class="absolute bottom-0 left-[25%] right-[25%] h-0.5 bg-sky-300/40"></div>
+                    <div class="flex justify-center"><div class="w-0.5 h-5 sm:h-6 bg-[#3E6B9E]"></div></div>
+                    <div class="flex justify-center"><div class="w-0.5 h-5 sm:h-6 bg-[#3E6B9E]"></div></div>
+                    <div class="absolute bottom-0 left-[calc(25%-3.5px)] right-[calc(25%-3.5px)] sm:left-[calc(25%-7px)] sm:right-[calc(25%-7px)] h-0.5 bg-[#3E6B9E]"></div>
                 </div>
                 <div class="flex justify-center">
-                    <div class="w-0.5 h-4 sm:h-5 bg-sky-300/40"></div>
+                    <div class="w-0.5 h-5 sm:h-6 bg-[#3E6B9E]"></div>
                 </div>
                 <div class="grid grid-cols-3 gap-2 sm:gap-6 relative">
-                    <div class="absolute top-0 left-[16.6667%] right-[16.6667%] h-0.5 bg-sky-300/40"></div>
-                    <div class="flex justify-center"><div class="w-0.5 h-4 sm:h-5 bg-sky-300/40"></div></div>
-                    <div class="flex justify-center"><div class="w-0.5 h-4 sm:h-5 bg-sky-300/40"></div></div>
-                    <div class="flex justify-center"><div class="w-0.5 h-4 sm:h-5 bg-sky-300/40"></div></div>
+                    <div class="absolute top-0 left-[calc(16.6667%-3.67px)] right-[calc(16.6667%-3.67px)] sm:left-[calc(16.6667%-9px)] sm:right-[calc(16.6667%-9px)] h-0.5 bg-[#3E6B9E]"></div>
+                    <div class="flex justify-center"><div class="w-0.5 h-5 sm:h-6 bg-[#3E6B9E]"></div></div>
+                    <div class="flex justify-center"><div class="w-0.5 h-5 sm:h-6 bg-[#3E6B9E]"></div></div>
+                    <div class="flex justify-center"><div class="w-0.5 h-5 sm:h-6 bg-[#3E6B9E]"></div></div>
                 </div>
             </div>
 
@@ -116,7 +116,7 @@
                     <div class="h-[160px] sm:h-[245px] bg-[#0B2247]/95 backdrop-blur-md border border-white/20 hover:border-sky-300/40 rounded-2xl sm:rounded-3xl p-2.5 sm:p-6 shadow-lg flex flex-col items-center justify-center text-center gap-2 sm:gap-4 text-white transition-colors">
                         <div class="w-14 h-20 sm:w-28 sm:h-36 rounded-xl sm:rounded-2xl overflow-hidden border border-white/20 bg-white/10 flex flex-col items-center justify-center text-sky-300 shrink-0 shadow-2xs">
                             @if(!empty($member['front']))
-                                <img src="{{ asset($member['front']) }}" alt="{{ $member['name'] }}" class="w-full h-full object-cover">
+                                <img src="{{ asset($member['front']) }}" alt="{{ $member['name'] }}" class="w-full h-full object-cover object-top">
                             @else
                                 <i class="fa-solid fa-user text-base sm:text-2xl mb-1 sm:mb-1.5 text-sky-300"></i>
                                 <span class="text-[8px] sm:text-[10px] font-bold tracking-wider uppercase">FOTO {{ $member['num'] }}</span>
@@ -132,15 +132,15 @@
             <!-- Garis Penghubung Baris 2 (3 Kartu) -> Baris 3 (3 Kartu) -->
             <div class="pointer-events-none" aria-hidden="true">
                 <div class="grid grid-cols-3 gap-2 sm:gap-6 relative">
-                    <div class="flex justify-center"><div class="w-0.5 h-4 sm:h-5 bg-sky-300/40"></div></div>
-                    <div class="flex justify-center"><div class="w-0.5 h-4 sm:h-5 bg-sky-300/40"></div></div>
-                    <div class="flex justify-center"><div class="w-0.5 h-4 sm:h-5 bg-sky-300/40"></div></div>
-                    <div class="absolute bottom-0 left-[16.6667%] right-[16.6667%] h-0.5 bg-sky-300/40"></div>
+                    <div class="flex justify-center"><div class="w-0.5 h-5 sm:h-6 bg-[#3E6B9E]"></div></div>
+                    <div class="flex justify-center"><div class="w-0.5 h-5 sm:h-6 bg-[#3E6B9E]"></div></div>
+                    <div class="flex justify-center"><div class="w-0.5 h-5 sm:h-6 bg-[#3E6B9E]"></div></div>
+                    <div class="absolute bottom-0 left-[calc(16.6667%-3.67px)] right-[calc(16.6667%-3.67px)] sm:left-[calc(16.6667%-9px)] sm:right-[calc(16.6667%-9px)] h-0.5 bg-[#3E6B9E]"></div>
                 </div>
                 <div class="grid grid-cols-3 gap-2 sm:gap-6">
-                    <div class="flex justify-center"><div class="w-0.5 h-4 sm:h-5 bg-sky-300/40"></div></div>
-                    <div class="flex justify-center"><div class="w-0.5 h-4 sm:h-5 bg-sky-300/40"></div></div>
-                    <div class="flex justify-center"><div class="w-0.5 h-4 sm:h-5 bg-sky-300/40"></div></div>
+                    <div class="flex justify-center"><div class="w-0.5 h-5 sm:h-6 bg-[#3E6B9E]"></div></div>
+                    <div class="flex justify-center"><div class="w-0.5 h-5 sm:h-6 bg-[#3E6B9E]"></div></div>
+                    <div class="flex justify-center"><div class="w-0.5 h-5 sm:h-6 bg-[#3E6B9E]"></div></div>
                 </div>
             </div>
 
@@ -150,7 +150,7 @@
                     <div class="h-[160px] sm:h-[245px] bg-[#0B2247]/95 backdrop-blur-md border border-white/20 hover:border-sky-300/40 rounded-2xl sm:rounded-3xl p-2.5 sm:p-6 shadow-lg flex flex-col items-center justify-center text-center gap-2 sm:gap-4 text-white transition-colors">
                         <div class="w-14 h-20 sm:w-28 sm:h-36 rounded-xl sm:rounded-2xl overflow-hidden border border-white/20 bg-white/10 flex flex-col items-center justify-center text-sky-300 shrink-0 shadow-2xs">
                             @if(!empty($member['front']))
-                                <img src="{{ asset($member['front']) }}" alt="{{ $member['name'] }}" class="w-full h-full object-cover">
+                                <img src="{{ asset($member['front']) }}" alt="{{ $member['name'] }}" class="w-full h-full object-cover object-top">
                             @else
                                 <i class="fa-solid fa-user text-base sm:text-2xl mb-1 sm:mb-1.5 text-sky-300"></i>
                                 <span class="text-[8px] sm:text-[10px] font-bold tracking-wider uppercase">FOTO {{ $member['num'] }}</span>
@@ -174,7 +174,8 @@
                     'label' => 'FOTO GALERI 1',
                     'gradient' => 'from-blue-900/90 via-[#0B2247] to-slate-950',
                     'accent' => 'text-sky-300',
-                    'image' => null,
+                    'image' => 'images/kkn/galeri-1.jpg',
+                    'portrait' => true,
                 ],
                 [
                     'title' => 'Perancangan Sistem Informasi',
@@ -182,7 +183,8 @@
                     'label' => 'FOTO GALERI 2',
                     'gradient' => 'from-cyan-900/85 via-[#071D3E] to-slate-950',
                     'accent' => 'text-cyan-300',
-                    'image' => null,
+                    'image' => 'images/kkn/galeri-2.jpg',
+                    'portrait' => true,
                 ],
                 [
                     'title' => 'Uji Coba Layanan Surat & Tanda Tangan Elektronik (TTE)',
@@ -190,7 +192,8 @@
                     'label' => 'FOTO GALERI 3',
                     'gradient' => 'from-indigo-900/85 via-[#0B2247] to-slate-950',
                     'accent' => 'text-indigo-300',
-                    'image' => null,
+                    'image' => 'images/kkn/galeri-3.jpg',
+                    'portrait' => false,
                 ],
                 [
                     'title' => 'Sosialisasi Layanan Digital',
@@ -198,7 +201,8 @@
                     'label' => 'FOTO GALERI 4',
                     'gradient' => 'from-amber-700/85 via-orange-900/80 to-slate-950',
                     'accent' => 'text-amber-300',
-                    'image' => null,
+                    'image' => 'images/kkn/galeri-4.jpg',
+                    'portrait' => false,
                 ],
                 [
                     'title' => 'Dokumentasi Tim KKNT',
@@ -206,7 +210,17 @@
                     'label' => 'FOTO GALERI 5',
                     'gradient' => 'from-rose-900/80 via-[#1E1030] to-slate-950',
                     'accent' => 'text-rose-300',
-                    'image' => null,
+                    'image' => 'images/kkn/galeri-5.jpg',
+                    'portrait' => false,
+                ],
+                [
+                    'title' => 'Foto Bersama Tim KKNT & Pendamping',
+                    'desc' => 'KKNT UNDIPA Makassar 2026 — Kecamatan Mallusetasi',
+                    'label' => 'FOTO GALERI 6',
+                    'gradient' => 'from-emerald-900/85 via-[#071D3E] to-slate-950',
+                    'accent' => 'text-emerald-300',
+                    'image' => 'images/kkn/galeri-6.jpg',
+                    'portrait' => false,
                 ],
             ];
         @endphp
@@ -310,7 +324,7 @@
 
             <!-- 3D Carousel Stage -->
             <div
-                class="relative h-[260px] sm:h-[340px] md:h-[380px] flex items-center justify-center overflow-hidden select-none"
+                class="relative h-[300px] sm:h-[400px] md:h-[460px] flex items-center justify-center overflow-hidden select-none"
                 style="perspective: 1400px;"
                 @touchstart.passive="onTouchStart($event)"
                 @touchend.passive="onTouchEnd($event)"
@@ -320,14 +334,30 @@
                         @click="if (getOffset({{ $gIdx }}) !== 0) goTo({{ $gIdx }})"
                         :style="getSlideStyle({{ $gIdx }})"
                         :class="getOffset({{ $gIdx }}) === 0 ? 'shadow-2xl ring-1 ring-white/25' : 'cursor-pointer hover:opacity-95 shadow-xl ring-1 ring-white/15'"
-                        class="group absolute w-[84%] sm:w-[68%] md:w-[58%] h-[230px] sm:h-[300px] md:h-[335px] rounded-2xl sm:rounded-3xl overflow-hidden transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] bg-gradient-to-br {{ $slide['gradient'] }}"
+                        class="group absolute w-[86%] sm:w-[72%] md:w-[62%] max-w-[680px] aspect-[3/2] rounded-2xl sm:rounded-3xl overflow-hidden transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] bg-gradient-to-br {{ $slide['gradient'] }}"
                     >
                         @if(!empty($slide['image']))
-                            <img
-                                src="{{ asset($slide['image']) }}"
-                                alt="{{ $slide['title'] }}"
-                                class="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
-                            >
+                            @if(!empty($slide['portrait']))
+                                <!-- Latar belakang blur di sisi kiri/kanan khusus foto potret -->
+                                <img
+                                    src="{{ asset($slide['image']) }}"
+                                    alt=""
+                                    aria-hidden="true"
+                                    class="absolute inset-0 w-full h-full object-cover scale-110 blur-xl opacity-45 pointer-events-none"
+                                >
+                                <img
+                                    src="{{ asset($slide['image']) }}"
+                                    alt="{{ $slide['title'] }}"
+                                    class="relative z-10 w-full h-full object-contain transition-transform duration-500 ease-out group-hover:scale-[1.02]"
+                                >
+                            @else
+                                <!-- Foto lanskap 3:2 tampil penuh pas di bingkai tanpa celah atas/bawah -->
+                                <img
+                                    src="{{ asset($slide['image']) }}"
+                                    alt="{{ $slide['title'] }}"
+                                    class="w-full h-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.02]"
+                                >
+                            @endif
                         @else
                             <div class="w-full h-full flex flex-col items-center justify-center p-6 text-center transition-transform duration-500 ease-out group-hover:scale-105">
                                 <div class="w-14 h-14 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center text-2xl {{ $slide['accent'] }} mb-3 backdrop-blur-sm">
@@ -338,15 +368,15 @@
                         @endif
 
                         <!-- Gradient Overlay -->
-                        <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/20 to-transparent pointer-events-none"></div>
+                        <div class="absolute inset-0 z-20 bg-gradient-to-t from-slate-950/90 via-slate-950/15 to-transparent pointer-events-none"></div>
 
                         <!-- Counter Badge -->
-                        <div class="absolute top-3.5 left-3.5 sm:top-4 sm:left-4 px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-[10px] font-mono font-bold text-white pointer-events-none">
+                        <div class="absolute top-3.5 left-3.5 sm:top-4 sm:left-4 z-20 px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-[10px] font-mono font-bold text-white pointer-events-none">
                             {{ sprintf('%02d', $gIdx + 1) }} / {{ sprintf('%02d', count($kknGallery)) }}
                         </div>
 
                         <!-- Caption Bottom Left -->
-                        <div class="absolute bottom-4 left-4 right-4 sm:bottom-6 sm:left-6 sm:right-6 text-left pointer-events-none space-y-0.5">
+                        <div class="absolute bottom-4 left-4 right-4 sm:bottom-6 sm:left-6 sm:right-6 z-20 text-left pointer-events-none space-y-0.5">
                             <h3 class="text-sm sm:text-lg font-extrabold text-white tracking-tight line-clamp-1">
                                 {{ $slide['title'] }}
                             </h3>
@@ -381,4 +411,52 @@
         </div>
     </div>
 </section>
+
+<!-- Audio Latar KKNT UNDIPA Makassar 2026 (Autoplay + Loop) -->
+<audio id="kknBgmAudio" preload="auto" autoplay loop playsinline class="hidden">
+    <source src="{{ asset('audio/kkn-undipa-2026.mp3') }}" type="audio/mpeg">
+</audio>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const audio = document.getElementById('kknBgmAudio');
+    if (!audio) return;
+
+    audio.loop = true;
+    audio.volume = 0.7;
+
+    const removeUnlockListeners = () => {
+        ['click', 'touchstart', 'pointerdown', 'keydown'].forEach((evt) => {
+            window.removeEventListener(evt, unlockHandler);
+        });
+    };
+
+    const tryAutoplay = () => {
+        const playPromise = audio.play();
+        if (playPromise !== undefined) {
+            playPromise.then(() => {
+                removeUnlockListeners();
+            }).catch(() => {});
+        }
+    };
+
+    const unlockHandler = () => {
+        if (audio.paused) {
+            tryAutoplay();
+        }
+    };
+
+    ['click', 'touchstart', 'pointerdown', 'keydown'].forEach((evt) => {
+        window.addEventListener(evt, unlockHandler, { passive: true });
+    });
+
+    // Fallback loop apabila browser tidak memicu loop otomatis
+    audio.addEventListener('ended', function () {
+        audio.currentTime = 0;
+        audio.play().catch(() => {});
+    });
+
+    tryAutoplay();
+});
+</script>
 @endsection

@@ -127,6 +127,9 @@ Route::prefix('akun')->name('account.')->middleware(['jwt.auth', 'prevent.admin.
     Route::get('/profil', [AccountController::class, 'profile'])->name('profile');
     Route::match(['post', 'put'], '/profil', [AccountController::class, 'updateProfile'])->name('profile.update');
     Route::get('/kata-sandi', [AccountController::class, 'password'])->name('password');
+    Route::post('/kata-sandi/kirim-otp', [AccountController::class, 'sendPasswordChangeOtp'])->middleware('throttle:10,1')->name('password.send-otp');
+    Route::post('/kata-sandi/perbarui', [AccountController::class, 'updatePassword'])->middleware('throttle:10,1')->name('password.update');
+    Route::post('/kata-sandi/batal', [AccountController::class, 'cancelPasswordChangeOtp'])->name('password.cancel');
     Route::get('/notifikasi', [AccountController::class, 'notifications'])->name('notifications');
     Route::post('/notifikasi', [AccountController::class, 'saveNotificationPreferences'])->name('notifications.save');
     Route::get('/notifikasi/status-check', [AccountController::class, 'checkNotificationStatuses'])->name('notifications.status-check');

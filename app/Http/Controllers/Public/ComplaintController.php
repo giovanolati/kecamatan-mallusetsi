@@ -98,6 +98,20 @@ class ComplaintController extends Controller
             'status' => 'unread',
         ]);
 
+        if ($user) {
+            try {
+                \App\Models\ActivityLog::record(
+                    'Pengaduan',
+                    'Pengiriman Pengaduan',
+                    "Mengirim laporan pengaduan kategori {$complaint->category} (Tiket: {$complaint->ticket_number})",
+                    'Sukses',
+                    $user
+                );
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('[ActivityLog] Gagal catat pengaduan: ' . $e->getMessage());
+            }
+        }
+
         // Kirim notifikasi WhatsApp via Fonnte
         try {
             app(\App\Services\FonnteWhatsappService::class)->sendComplaintSubmitted($complaint);

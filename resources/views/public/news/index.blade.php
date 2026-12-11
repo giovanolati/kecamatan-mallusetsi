@@ -139,17 +139,17 @@
                     <div class="absolute inset-0 bg-gradient-to-t from-[#030D1B]/85 via-[#030D1B]/25 to-transparent pointer-events-none"></div>
 
                     <!-- Judul & Deskripsi Asli Berita di Kiri Bawah -->
-                    <div class="absolute bottom-3 left-3.5 right-14 sm:bottom-8 sm:left-8 sm:right-24 sm:max-w-2xl z-10 space-y-0.5 sm:space-y-1.5">
+                    <div class="absolute bottom-3.5 left-4 right-16 sm:bottom-8 sm:left-8 sm:right-24 sm:max-w-2xl z-10 space-y-1 sm:space-y-1.5">
                         @if(!empty($slide['date']))
-                            <div class="inline-flex items-center gap-1 sm:gap-2 px-2 py-0.5 sm:px-3.5 sm:py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-[9px] sm:text-xs font-bold text-sky-200 shadow-sm">
-                                <i class="fa-regular fa-calendar text-[9px] sm:text-xs" aria-hidden="true"></i>
+                            <div class="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-[10px] sm:text-xs font-bold text-sky-200 shadow-sm">
+                                <i class="fa-regular fa-calendar text-[10px] sm:text-xs" aria-hidden="true"></i>
                                 <span>{{ $slide['date'] }}</span>
                             </div>
                         @endif
-                        <h1 class="text-sm sm:text-2xl lg:text-3xl font-extrabold text-white/95 tracking-tight leading-tight sm:leading-snug line-clamp-1 sm:line-clamp-2 drop-shadow-md">
+                        <h1 class="text-base sm:text-2xl lg:text-3xl font-extrabold text-white/95 tracking-tight leading-snug line-clamp-1 sm:line-clamp-2 drop-shadow-md">
                             {{ $slide['title'] }}
                         </h1>
-                        <p class="text-[10px] sm:text-sm text-white/80 leading-snug sm:leading-relaxed line-clamp-1 sm:line-clamp-2 drop-shadow-sm">
+                        <p class="text-xs sm:text-sm text-white/85 leading-snug sm:leading-relaxed line-clamp-1 sm:line-clamp-2 drop-shadow-sm">
                             {{ $slide['excerpt'] }}
                         </p>
                     </div>

@@ -250,7 +250,7 @@
                     </div>
                 </div>
                 <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                    <span class="truncate font-medium">Telah diterbitkan & memiliki Tanda Tangan Elektronik Tanda Tangan Elektronik (Tanda Tangan Elektronik (TTE))</span>
+                    <span class="truncate font-medium">Telah diterbitkan & memiliki Tanda Tangan Elektronik (TTE)</span>
                     <i class="fa-solid fa-arrow-right text-[11px] text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-1 transition-all duration-200"></i>
                 </div>
             </div>

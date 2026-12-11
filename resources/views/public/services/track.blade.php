@@ -12,7 +12,7 @@
         '@type' => 'WebPage',
         'url' => route('services.track'),
         'name' => 'Lacak Status Permohonan Surat - Kecamatan Mallusetasi',
-        'description' => 'Pelacakan status pengajuan surat dan pengunduhan dokumen resmi dengan Tanda Tangan Elektronik Tanda Tangan Elektronik (Tanda Tangan Elektronik (TTE)) Kecamatan Mallusetasi.',
+        'description' => 'Pelacakan status pengajuan surat dan pengunduhan dokumen resmi dengan Tanda Tangan Elektronik (TTE) Kecamatan Mallusetasi.',
         'inLanguage' => 'id-ID',
         'isPartOf' => ['@id' => url('/#website')],
     ];
@@ -84,7 +84,7 @@
 
                 <!-- Deskripsi Subjudul -->
                 <p class="text-slate-200 text-sm sm:text-base leading-relaxed max-w-2xl font-normal drop-shadow-sm">
-                    Pantau proses verifikasi permohonan surat Anda secara transparan dan unduh salinan dokumen resmi dengan Tanda Tangan Elektronik Tanda Tangan Elektronik (Tanda Tangan Elektronik (TTE)) setelah disetujui Camat.
+                    Pantau proses verifikasi permohonan surat Anda secara transparan dan unduh salinan dokumen resmi dengan Tanda Tangan Elektronik (TTE) setelah disetujui Camat.
                 </p>
 
                 <!-- Badges Informasi (Glassmorphism Pills Sesuai Profil & Berita) -->

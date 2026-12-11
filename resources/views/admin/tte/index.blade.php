@@ -53,7 +53,7 @@
         @include('admin.partials.stat-card', [
             'title' => 'Total Dokumen Tanda Tangan Elektronik (TTE)',
             'value' => number_format($counts['total']),
-            'subtitle' => 'Seluruh dokumen dengan Tanda Tangan Elektronik Tanda Tangan Elektronik (Tanda Tangan Elektronik (TTE))',
+            'subtitle' => 'Seluruh dokumen dengan Tanda Tangan Elektronik (TTE)',
             'icon' => 'fa-solid fa-file-shield',
             'color' => 'blue',
         ])
@@ -1040,7 +1040,7 @@ function closeRevokeModal() {
                 Halaman <strong class="text-white">Tanda Tangan Elektronik (TTE)</strong> dilindungi otorisasi keamanan Camat Mallusetasi.
             </p>
             <p class="text-[11px] text-emerald-300/80">
-                Silakan masukkan <strong class="text-emerald-200">6 digit PIN sandi otorisasi</strong> untuk membuka manajemen dokumen dengan Tanda Tangan Elektronik Tanda Tangan Elektronik (Tanda Tangan Elektronik (TTE)).
+                Silakan masukkan <strong class="text-emerald-200">6 digit PIN sandi otorisasi</strong> untuk membuka manajemen dokumen dengan Tanda Tangan Elektronik (TTE).
             </p>
         </div>
 

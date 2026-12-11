@@ -1,7 +1,7 @@
 @extends('layouts.public')
 
 @section('title', 'Verifikasi Keabsahan Tanda Tangan Elektronik - Kecamatan Mallusetasi')
-@section('meta_description', 'Portal verifikasi keabsahan dan integritas dokumen surat resmi yang menggunakan Tanda Tangan Elektronik Tanda Tangan Elektronik (Tanda Tangan Elektronik (TTE)) oleh Camat Mallusetasi, Kabupaten Barru.')
+@section('meta_description', 'Portal verifikasi keabsahan dan integritas dokumen surat resmi yang menggunakan Tanda Tangan Elektronik (TTE) oleh Camat Mallusetasi, Kabupaten Barru.')
 @section('meta_keywords', 'Verifikasi Tanda Tangan Elektronik (TTE), Tanda Tangan Elektronik Kecamatan Mallusetasi, Validasi Dokumen Resmi Barru, Cek Keaslian Surat QR')
 @section('meta_robots', 'noindex, nofollow')
 @section('no_nav_footer', true)

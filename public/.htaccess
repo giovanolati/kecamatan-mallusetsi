@@ -5,6 +5,15 @@
 
     RewriteEngine On
 
+    # Canonical host (hanya domain produksi): www -> non-www (HTTPS) dan HTTP -> HTTPS
+    RewriteCond %{HTTP_HOST} ^www\.kecamatan-mallusetasi\.web\.id$ [NC]
+    RewriteRule ^ https://kecamatan-mallusetasi.web.id%{REQUEST_URI} [L,R=301]
+
+    RewriteCond %{HTTP_HOST} ^kecamatan-mallusetasi\.web\.id$ [NC]
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP:X-Forwarded-Proto} !https [NC]
+    RewriteRule ^ https://kecamatan-mallusetasi.web.id%{REQUEST_URI} [L,R=301]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

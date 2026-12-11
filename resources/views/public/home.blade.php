@@ -1,7 +1,7 @@
 @extends('layouts.public')
 
-@section('title', 'Kecamatan Mallusetasi - Membangun Mallusetasi yang Maju, Melayani, dan Menginspirasi')
-@section('meta_description', 'Portal resmi Pemerintah Kecamatan Mallusetasi, Kabupaten Barru, Sulawesi Selatan. Akses pelayanan surat online dengan Tanda Tangan Elektronik Tanda Tangan Elektronik (Tanda Tangan Elektronik (TTE)), pelacakan status permohonan, pengaduan warga, berita terkini, dan destinasi wisata.')
+@section('title', 'Kecamatan Mallusetasi, Kabupaten Barru | Informasi dan Layanan')
+@section('meta_description', 'Situs informasi Kecamatan Mallusetasi, Kabupaten Barru, Sulawesi Selatan. Temukan profil wilayah, informasi pemerintahan, berita, pengumuman, dan layanan publik bagi masyarakat.')
 @section('meta_keywords', 'Kecamatan Mallusetasi, Kabupaten Barru, Portal Pelayanan Publik, Surat Online Tanda Tangan Elektronik (TTE), Pemerintah Kecamatan Mallusetasi, Palanro, Sulawesi Selatan')
 @section('markdown_url', route('seo.md.home'))
 
@@ -12,7 +12,7 @@
         '@type' => 'WebPage',
         'url' => route('home'),
         'name' => 'Portal Resmi Kecamatan Mallusetasi - Kabupaten Barru',
-        'description' => 'Portal pelayanan publik digital, persuratan online dengan Tanda Tangan Elektronik Tanda Tangan Elektronik (Tanda Tangan Elektronik (TTE)), pengaduan masyarakat, berita resmi, dan informasi pariwisata Kecamatan Mallusetasi, Kabupaten Barru.',
+        'description' => 'Portal pelayanan publik digital, persuratan online dengan Tanda Tangan Elektronik (TTE), pengaduan masyarakat, berita resmi, dan informasi pariwisata Kecamatan Mallusetasi, Kabupaten Barru.',
         'inLanguage' => 'id-ID',
         'isPartOf' => ['@id' => url('/#website')],
         'about' => ['@id' => url('/#organization')],

@@ -277,7 +277,7 @@
                         </div>
                     </div>
                     <p class="text-xs text-emerald-50/90 leading-relaxed">
-                        Dokumen resmi persuratan telah menggunakan Tanda Tangan Elektronik Tanda Tangan Elektronik (Tanda Tangan Elektronik (TTE)) dan siap diunduh atau dicetak kapan saja.
+                        Dokumen resmi persuratan telah menggunakan Tanda Tangan Elektronik (TTE) dan siap diunduh atau dicetak kapan saja.
                     </p>
                     <div class="pt-1 flex flex-col sm:flex-row gap-2">
                         <a href="{{ route('admin.letters.download-pdf', $letter->id) }}" class="flex-1 py-3 px-4 rounded-xl bg-white text-emerald-800 hover:bg-emerald-50 font-extrabold text-xs shadow-md flex items-center justify-center gap-2 transition-all">

@@ -321,7 +321,7 @@
                             rows="4" 
                             required
                             class="w-full px-4 py-3 rounded-2xl bg-[#F8FAFD] border border-slate-200/80 text-xs text-slate-800 font-mono outline-none focus:border-blue-600 leading-relaxed"
-                        >{{ old('whatsapp_template', $settings['whatsapp_template'] ?? 'Halo {nama_pemohon}, permohonan surat {jenis_surat} dengan nomor referensi {nomor_surat} telah selesai diverifikasi dan disahkan oleh Camat Mallusetasi. Dokumen digital dengan Tanda Tangan Elektronik Tanda Tangan Elektronik (Tanda Tangan Elektronik (TTE)) resmi dapat diunduh pada tautan berikut: {link_unduh}. Terima kasih.') }}</textarea>
+                        >{{ old('whatsapp_template', $settings['whatsapp_template'] ?? 'Halo {nama_pemohon}, permohonan surat {jenis_surat} dengan nomor referensi {nomor_surat} telah selesai diverifikasi dan disahkan oleh Camat Mallusetasi. Dokumen digital dengan Tanda Tangan Elektronik (TTE) resmi dapat diunduh pada tautan berikut: {link_unduh}. Terima kasih.') }}</textarea>
                     </div>
                 </div>
 

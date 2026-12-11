@@ -225,7 +225,7 @@
     @stack('styles')
     @yield('styles')
 </head>
-<body class="bg-[#F8FAFC] text-slate-800 antialiased min-h-screen flex flex-col relative" :class="{ 'overflow-hidden': mobileMenuOpen }" x-data="{ mobileMenuOpen: false }">
+<body class="bg-[#F8FAFC] text-slate-800 antialiased min-h-screen flex flex-col relative" :class="{ 'overflow-hidden': mobileMenuOpen }" x-data="{ mobileMenuOpen: false }" x-effect="document.documentElement.style.overflow = mobileMenuOpen ? 'hidden' : ''; document.body.style.overflow = mobileMenuOpen ? 'hidden' : '';">
 
     @unless(View::hasSection('no_nav_footer'))
     <!-- ========================================== -->
@@ -596,7 +596,8 @@
         x-transition:leave="transition-opacity ease-in duration-200"
         x-transition:leave-start="opacity-100"
         x-transition:leave-end="opacity-0"
-        class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 md:hidden"
+        style="min-height: 100lvh;"
+        class="fixed inset-0 w-full h-[100lvh] bg-black/75 backdrop-blur-sm z-50 md:hidden overscroll-contain touch-none"
         @click="mobileMenuOpen = false"
         aria-hidden="true"
     ></div>
@@ -612,7 +613,7 @@
         x-transition:leave-start="translate-x-0"
         x-transition:leave-end="-translate-x-full"
         @keydown.escape.window="mobileMenuOpen = false"
-        class="fixed inset-y-0 left-0 z-50 w-[85%] max-w-[340px] bg-[#051124] border-r border-white/15 shadow-2xl flex flex-col justify-between overflow-y-auto md:hidden text-white"
+        class="fixed top-0 bottom-0 left-0 z-50 w-[85%] max-w-[340px] h-[100dvh] min-h-[100dvh] bg-[#051124] border-r border-white/15 shadow-2xl flex flex-col justify-between overflow-y-auto overscroll-contain md:hidden text-white"
         x-data="{ villageMobileOpen: false }"
     >
         <!-- Top Area: Header Drawer & Navigation Links -->

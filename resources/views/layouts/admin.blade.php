@@ -173,10 +173,10 @@
         }
     </style>
 </head>
-<body class="bg-[#F8FAFC] text-slate-800 antialiased min-h-screen flex" x-data="{ sidebarOpen: false, sidebarCollapsed: false, profileDropdown: false }">
+<body class="bg-[#F8FAFC] text-slate-800 antialiased min-h-screen flex" x-data="{ sidebarOpen: false, sidebarCollapsed: false, profileDropdown: false }" x-effect="document.documentElement.style.overflow = sidebarOpen ? 'hidden' : ''; document.body.style.overflow = sidebarOpen ? 'hidden' : '';">
 
     <!-- Mobile Sidebar Backdrop -->
-    <div x-show="sidebarOpen" x-cloak @click="sidebarOpen = false" class="fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-xs lg:hidden"></div>
+    <div x-show="sidebarOpen" x-cloak @click="sidebarOpen = false" style="min-height: 100lvh;" class="fixed inset-0 w-full h-[100lvh] z-40 bg-slate-900/60 backdrop-blur-xs lg:hidden overscroll-contain touch-none"></div>
 
     <!-- ========================================== -->
     <!-- SIDEBAR: DARK NAVY SESUAI SCREENSHOT MOCKUP-->
@@ -186,7 +186,7 @@
             sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
             sidebarCollapsed ? 'lg:w-20' : 'lg:w-64 xl:w-72'
         ]" 
-        class="fixed top-0 inset-y-0 left-0 z-50 h-[100dvh] max-h-[100dvh] bg-[#0B1727] text-white flex flex-col transition-all duration-300 ease-in-out border-r border-[#152744] shadow-2xl shrink-0"
+        class="fixed top-0 bottom-0 left-0 z-50 h-[100dvh] min-h-[100dvh] bg-[#0B1727] text-white flex flex-col transition-all duration-300 ease-in-out border-r border-[#152744] shadow-2xl shrink-0 overscroll-contain"
     >
         <!-- Logo & Brand Header -->
         <div class="h-20 sm:h-24 shrink-0 flex items-center gap-3 px-5 border-b border-[#152744]/70">
@@ -202,7 +202,7 @@
         </div>
 
         <!-- Navigation Menus -->
-        <div class="flex-1 min-h-0 overflow-y-auto py-4 sm:py-6 px-4 space-y-5 sm:space-y-6 text-xs font-semibold sidebar-scroll">
+        <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain py-4 sm:py-6 px-4 space-y-5 sm:space-y-6 text-xs font-semibold sidebar-scroll">
             
             <!-- Group 1: UTAMA -->
             <div>

@@ -364,17 +364,17 @@
                     </div>
 
                     <!-- Tombol Aksi Utama -->
-                    <div class="flex flex-wrap items-center gap-3 pt-1">
+                    <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2 sm:gap-3 pt-1 w-full">
                         <a
                             href="{{ $heroSlides[0]['btnPrimaryUrl'] ?? route('services.index') }}"
                             :href="slides[currentSlide]?.btnPrimaryUrl"
-                            class="inline-flex min-h-11 items-center justify-center rounded-xl bg-blue-600 hover:bg-blue-700 px-5 py-2.5 text-center text-sm font-extrabold text-white shadow-md shadow-blue-600/30 transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 active:scale-95 cursor-pointer"
+                            class="inline-flex w-full sm:w-auto min-h-11 items-center justify-center rounded-xl bg-blue-600 hover:bg-blue-700 px-2.5 sm:px-5 py-2.5 text-center text-xs sm:text-sm font-extrabold leading-tight text-white shadow-md shadow-blue-600/30 transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 active:scale-95 cursor-pointer"
                             x-text="slides[currentSlide]?.btnPrimaryText"
                         >{{ $heroSlides[0]['btnPrimaryText'] ?? 'Layanan Warga' }}</a>
                         <a
                             href="{{ $heroSlides[0]['btnSecondaryUrl'] ?? route('profile') }}"
                             :href="slides[currentSlide]?.btnSecondaryUrl"
-                            class="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/25 bg-white/10 hover:bg-white/20 px-4 py-2.5 text-center text-sm font-bold text-white transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 active:scale-95 cursor-pointer"
+                            class="inline-flex w-full sm:w-auto min-h-11 items-center justify-center rounded-xl border border-white/25 bg-white/10 hover:bg-white/20 px-2.5 sm:px-4 py-2.5 text-center text-xs sm:text-sm font-bold leading-tight text-white transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 active:scale-95 cursor-pointer"
                             x-text="slides[currentSlide]?.btnSecondaryText"
                         >{{ $heroSlides[0]['btnSecondaryText'] ?? 'Profil Kecamatan' }}</a>
                     </div>

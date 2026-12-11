@@ -1010,12 +1010,23 @@
                 </div>
             </div>
 
-            <!-- Copyright Line -->
-            <div class="pt-6 flex flex-col sm:flex-row justify-between items-center gap-3 text-[11px] text-slate-400 text-center sm:text-left">
+            <!-- Copyright Line & Tombol Kembali ke Atas -->
+            <div class="pt-6 flex flex-col sm:flex-row justify-between items-center gap-4 text-[11px] text-slate-400 text-center sm:text-left">
                 <div>&copy; {{ date('Y') }} {{ $sharedProfile->nama_kantor ?? 'Kecamatan Mallusetasi' }}. Seluruh Hak Dilindungi.</div>
-                <div class="inline-flex items-center gap-1.5 text-slate-400">
-                    <span>Powered by</span>
-                    <a href="{{ route('kkn.undipa') }}" class="font-semibold text-slate-200 hover:text-white hover:underline transition-colors">KKN TEMATIK UNIVERSITAS DIPA MAKASSAR 2026</a>
+                <div class="flex items-center gap-4">
+                    <div class="inline-flex items-center gap-1.5 text-slate-400">
+                        <span>Powered by</span>
+                        <a href="{{ route('kkn.undipa') }}" class="font-semibold text-slate-200 hover:text-white hover:underline transition-colors">KKN TEMATIK UNIVERSITAS DIPA MAKASSAR 2026</a>
+                    </div>
+                    <button
+                        type="button"
+                        onclick="window.scrollTo({ top: 0, behavior: 'smooth' });"
+                        title="Kembali ke paling atas"
+                        aria-label="Kembali ke paling atas"
+                        class="w-10 h-10 rounded-full bg-white/10 hover:bg-sky-500 border border-white/20 hover:border-sky-400 text-sky-300 hover:text-white flex items-center justify-center shadow-lg transition-all duration-200 hover:-translate-y-0.5 cursor-pointer shrink-0"
+                    >
+                        <i class="fa-solid fa-arrow-up text-sm"></i>
+                    </button>
                 </div>
             </div>
         </div>

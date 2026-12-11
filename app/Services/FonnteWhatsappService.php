@@ -554,6 +554,30 @@ class FonnteWhatsappService
     }
 
     /**
+     * Kirim kode OTP khusus perubahan kata sandi (Pengaturan Akun -> Ubah Kata Sandi)
+     */
+    public function sendPasswordChangeOtp(User $user, string $otp, ?string $targetPhone = null): bool
+    {
+        $phone = $targetPhone ?: $user->no_wa;
+        if (empty($phone)) {
+            return false;
+        }
+
+        $name = $user->nama ?: ($user->name ?: 'Pengguna');
+        $message = "🏛️ *PORTAL PELAYANAN DIGITAL KECAMATAN MALLUSETASI*\n"
+            . "━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
+            . "Halo *{$name}*,\n\n"
+            . "Kami menerima permintaan *perubahan kata sandi* dari halaman Pengaturan Akun Anda.\n\n"
+            . "🔐 *Kode OTP Ubah Kata Sandi:* *{$otp}*\n\n"
+            . "Kode ini berlaku selama *10 menit* dan hanya digunakan pada menu Ubah Kata Sandi.\n"
+            . "Jangan bagikan kode OTP ini kepada siapa pun demi keamanan akun Anda.\n\n"
+            . "_Pemerintah Kecamatan Mallusetasi_";
+
+        $res = $this->send($phone, $message);
+        return $res['status'] ?? false;
+    }
+
+    /**
      * Normalisasi nomor HP untuk standar format Fonnte
      */
     protected function normalizePhone(?string $phone): string

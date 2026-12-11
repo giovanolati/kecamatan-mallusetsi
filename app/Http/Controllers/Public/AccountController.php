@@ -351,21 +351,18 @@ class AccountController extends Controller
         $userName = $authUser->nama ?: ($authUser->name ?: 'Warga Kecamatan Mallusetasi');
         $sentChannels = [];
 
-        // 1. Kirim OTP ke Email terdaftar
+        // 1. Kirim OTP khusus Ubah Kata Sandi ke Email terdaftar
         if ($email !== '') {
             try {
                 Mail::send(
-                    'emails.otp-reset',
+                    'emails.otp-password-change',
                     [
                         'userName' => $userName,
                         'otp' => $otp,
-                        'verifyUrl' => route('account.password'),
-                        'purposeText' => 'perubahan kata sandi',
-                        'validityMinutes' => 10,
                     ],
                     function ($message) use ($email) {
                         $message->to($email)
-                            ->subject('Kode OTP Perubahan Kata Sandi - Kecamatan Mallusetasi');
+                            ->subject('Kode OTP Ubah Kata Sandi Akun - Kecamatan Mallusetasi');
                     }
                 );
                 $sentChannels['email'] = $email;
@@ -374,11 +371,11 @@ class AccountController extends Controller
             }
         }
 
-        // 2. Kirim OTP ke WhatsApp terdaftar
+        // 2. Kirim OTP khusus Ubah Kata Sandi ke WhatsApp terdaftar
         if ($phone !== '' && $phone !== '-') {
             try {
                 app(\App\Services\FonnteWhatsappService::class)
-                    ->sendPasswordResetOtp($authUser, $otp, $phone);
+                    ->sendPasswordChangeOtp($authUser, $otp, $phone);
                 $sentChannels['whatsapp'] = $phone;
             } catch (\Throwable $e) {
                 Log::warning('[Fonnte WA] Gagal kirim OTP ubah kata sandi ke WhatsApp: ' . $e->getMessage());
@@ -386,7 +383,7 @@ class AccountController extends Controller
         }
 
         session([
-            'pwd_change_otp_hash' => Hash::make($otp),
+            'pwd_change_otp_hash' => Hash::make('pwd_change:' . $otp),
             'pwd_change_new_hash' => Hash::make((string) $validated['new_password']),
             'pwd_change_otp_expires_at' => now()->addMinutes(10),
             'pwd_change_sent_channels' => $sentChannels,
@@ -433,7 +430,7 @@ class AccountController extends Controller
                 ->withErrors(['otp' => 'Sesi kode OTP telah kedaluwarsa. Silakan masukkan ulang kata sandi untuk meminta kode OTP baru.']);
         }
 
-        if (! Hash::check((string) $request->input('otp'), (string) $otpHash)) {
+        if (! Hash::check('pwd_change:' . (string) $request->input('otp'), (string) $otpHash)) {
             return back()
                 ->withErrors(['otp' => 'Kode OTP tidak valid. Periksa kembali kode 6 digit yang masuk ke Email atau WhatsApp Anda.'])
                 ->withInput();
@@ -630,6 +627,10 @@ class AccountController extends Controller
             return back()->withErrors([
                 'code' => 'Kode autentikasi tidak valid atau sudah kedaluwarsa. Pastikan jam perangkat Anda sinkron.',
             ]);
+        }
+
+        if (! \Illuminate\Support\Facades\Schema::hasColumns('users', ['two_factor_secret', 'two_factor_enabled_at'])) {
+            return back()->with('error', 'Fitur Autentikasi Dua Faktor (2FA) belum aktif di database server. Silakan jalankan migrasi database (php artisan migrate --force) di hosting.');
         }
 
         $authUser->two_factor_secret = \Illuminate\Support\Facades\Crypt::encryptString($pendingSecret);

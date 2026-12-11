@@ -27,6 +27,7 @@
         formMethod: 'POST',
         confirmText: 'Ya, Lanjutkan',
         confirmType: 'danger', // danger, warning, success, primary
+        badgeText: '',
         icon: 'fa-triangle-exclamation',
         onConfirm: null,
         isSubmitting: false,
@@ -40,9 +41,15 @@
             this.confirmText = detail.confirmText || 'Ya, Lanjutkan';
             this.confirmType = detail.confirmType || 'danger';
             this.icon = detail.icon || (this.confirmType === 'danger' ? 'fa-trash-can' : (this.confirmType === 'success' ? 'fa-circle-check' : 'fa-triangle-exclamation'));
+            const isLogout = this.formAction.toLowerCase().includes('logout')
+                || this.title.toLowerCase().includes('keluar')
+                || this.icon === 'fa-arrow-right-from-bracket';
+            this.badgeText = detail.badgeText || (isLogout ? 'KONFIRMASI KELUAR' : (this.confirmType === 'danger' ? 'KONFIRMASI HAPUS' : (this.confirmType === 'warning' ? 'PERINGATAN' : 'KONFIRMASI')));
             this.onConfirm = typeof detail.onConfirm === 'function' ? detail.onConfirm : (window.__confirmModalCallback || null);
             this.isSubmitting = false;
             this.open = true;
+            document.documentElement.style.overflow = 'hidden';
+            document.body.style.overflow = 'hidden';
         },
 
         closeModal() {
@@ -50,6 +57,8 @@
                 this.open = false;
                 this.onConfirm = null;
                 window.__confirmModalCallback = null;
+                document.documentElement.style.overflow = '';
+                document.body.style.overflow = '';
             }
         },
 
@@ -80,7 +89,8 @@
         x-transition:leave-start="opacity-100"
         x-transition:leave-end="opacity-0"
         @click="closeModal()"
-        class="fixed inset-0 z-50 bg-[#07101E]/75 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 select-none"
+        style="min-height: 100lvh;"
+        class="fixed inset-0 w-full h-[100dvh] z-[999] bg-[#07101E]/75 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 select-none overscroll-contain"
     >
         <!-- Modal Dialog Box -->
         <div 
@@ -108,7 +118,7 @@
             <div class="flex items-start gap-4 sm:gap-5 relative z-10">
                 <!-- 3D Glowing Icon Pod -->
                 <div 
-                    class="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center text-xl sm:text-2xl shrink-0 font-bold shadow-lg transition-colors duration-300"
+                    class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center text-xl sm:text-2xl shrink-0 font-bold shadow-lg transition-colors duration-300"
                     :class="{
                         'bg-gradient-to-tr from-rose-600 to-red-500 text-white shadow-rose-500/30': confirmType === 'danger',
                         'bg-gradient-to-tr from-amber-600 to-orange-500 text-white shadow-amber-500/30': confirmType === 'warning',
@@ -130,7 +140,7 @@
                                 'bg-emerald-500/10 text-emerald-700 border-emerald-500/20': confirmType === 'success',
                                 'bg-blue-500/10 text-blue-700 border-blue-500/20': confirmType === 'primary'
                             }"
-                            x-text="confirmType === 'danger' ? 'KONFIRMASI HAPUS' : (confirmType === 'warning' ? 'PERINGATAN' : 'KONFIRMASI')"
+                            x-text="badgeText"
                         ></span>
                     </div>
 

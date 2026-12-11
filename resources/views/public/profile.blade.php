@@ -1045,7 +1045,8 @@
         @endphp
 
         <div 
-            class="space-y-4 relative pt-2" 
+            id="peta-wilayah"
+            class="space-y-4 relative pt-2 scroll-mt-24" 
             data-aos="fade-up" 
             data-aos-duration="700"
             x-data="{
@@ -1600,7 +1601,8 @@
         @endphp
 
         <div 
-            class="space-y-4 relative pt-2" 
+            id="peta-wilayah"
+            class="space-y-4 relative pt-2 scroll-mt-24" 
             data-aos="fade-up" 
             data-aos-duration="700"
             x-data="{

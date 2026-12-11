@@ -471,7 +471,7 @@ class Profile extends Model
                     'title' => 'Harmoni Kemajuan 8 Desa dan Kelurahan Pesisir Mallusetasi.',
                     'desc' => 'Mewujudkan tata kelola wilayah yang inklusif untuk kesejahteraan warga Palanro, Mallawa, Bojo, Bojo Baru, Cilellang, Nepo, Kupa, dan Manuba.',
                     'btnPrimaryText' => 'Kenali 8 Wilayah →',
-                    'btnPrimaryUrl' => route('profile'),
+                    'btnPrimaryUrl' => route('profile') . '#peta-wilayah',
                     'btnSecondaryText' => 'Kirim Pengaduan',
                     'btnSecondaryUrl' => route('complaints.index'),
                 ],
@@ -499,6 +499,13 @@ class Profile extends Model
         foreach ($slides as &$slide) {
             $slide['btnPrimaryUrl'] = $normalizeHostUrl($slide['btnPrimaryUrl'] ?? null, route('services.index'));
             $slide['btnSecondaryUrl'] = $normalizeHostUrl($slide['btnSecondaryUrl'] ?? null, route('profile'));
+
+            if (str_contains(strtolower((string) ($slide['btnPrimaryText'] ?? '')), 'kenali 8 wilayah')) {
+                $primaryPath = parse_url($slide['btnPrimaryUrl'], PHP_URL_PATH) ?: '';
+                if (rtrim($primaryPath, '/') === '/profil' && !str_contains($slide['btnPrimaryUrl'], '#')) {
+                    $slide['btnPrimaryUrl'] = route('profile') . '#peta-wilayah';
+                }
+            }
 
             $img = $slide['image'] ?? 'images/hero/kantor-camat.jpg';
             if (preg_match('#^https?://(127\.0\.0\.1|localhost)(:\d+)?(/.*)?$#i', $img, $m)) {

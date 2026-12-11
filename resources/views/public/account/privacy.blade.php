@@ -171,9 +171,9 @@
                                     Kelola akses dan penggunaan informasi identitas akun.
                                 </p>
                             </div>
-                            <button type="button" class="text-xs font-semibold text-blue-600 hover:text-blue-700 hover:underline shrink-0">
+                            <a href="{{ route('account.profile') }}" class="text-xs font-semibold text-blue-600 hover:text-blue-700 hover:underline shrink-0">
                                 Kelola
-                            </button>
+                            </a>
                         </div>
                     </div>
 

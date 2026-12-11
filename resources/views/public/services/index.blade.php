@@ -99,14 +99,17 @@
 
                 <!-- Badges Informasi (Glassmorphism Pills Sesuai Profil & Berita) -->
                 <div class="pt-2 flex flex-wrap items-center gap-2.5">
-                    <span class="inline-flex items-center px-4 py-2 rounded-xl bg-blue-600/85 hover:bg-blue-600 text-white font-bold text-xs shadow-md shadow-blue-900/30 backdrop-blur-md border border-white/20 transition-all cursor-default">
+                    <span class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600/85 hover:bg-blue-600 text-white font-bold text-xs shadow-md shadow-blue-900/30 backdrop-blur-md border border-white/20 transition-all cursor-default">
+                        <i class="fa-solid fa-landmark text-sky-200 text-xs" aria-hidden="true"></i>
                         <span>Pelayanan Administrasi Terpadu</span>
                     </span>
-                    <span class="inline-flex items-center px-3 py-1.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/15 text-xs font-semibold text-slate-100 shadow-xs">
-                        <span>Tanda Tangan Elektronik (TTE) Sah Kedinasan</span>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/15 text-xs font-semibold text-slate-100 shadow-xs">
+                        <i class="fa-solid fa-file-signature text-emerald-300 text-xs" aria-hidden="true"></i>
+                        <span>Tanda Tangan Elektronik (TTE) Sah</span>
                     </span>
-                    <span class="inline-flex items-center px-3 py-1.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/15 text-xs font-semibold text-slate-100 shadow-xs">
-                        <span>Cepat & Mandiri</span>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/15 text-xs font-semibold text-slate-100 shadow-xs">
+                        <i class="fa-solid fa-bolt text-amber-300 text-xs" aria-hidden="true"></i>
+                        <span>Cepat &amp; Mandiri</span>
                     </span>
                 </div>
             </div>
@@ -442,7 +445,7 @@
                             <label for="address_nikah" class="block text-xs font-semibold text-slate-700">
                                 Alamat <span class="text-rose-500">*</span>
                             </label>
-                            <textarea name="address" id="address_nikah" rows="2" :required="selectedType === 'rekomendasi_nikah'" :disabled="selectedType !== 'rekomendasi_nikah'" placeholder="Nama jalan, RT/RW, Dusun/Lingkungan tempat tinggal saat ini..." class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs sm:text-sm text-slate-900 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 transition-all">{{ old('address', $user?->alamat) }}</textarea>
+                            <input type="text" name="address" id="address_nikah" :required="selectedType === 'rekomendasi_nikah'" :disabled="selectedType !== 'rekomendasi_nikah'" value="{{ old('address', $user?->alamat) }}" placeholder="Nama jalan, RT/RW, Dusun/Lingkungan tempat tinggal saat ini..." class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs sm:text-sm text-slate-900 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 transition-all">
                         </div>
 
                         <!-- Tempat Lokasi Pernikahan -->

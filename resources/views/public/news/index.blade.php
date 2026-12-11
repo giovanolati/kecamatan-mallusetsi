@@ -111,8 +111,9 @@
                 }
             }
         }"
-        @mouseenter="isPaused = true"
+        @mouseenter="if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) isPaused = true"
         @mouseleave="isPaused = false"
+        @touchend.passive="isPaused = false"
         class="relative w-full {{ $newsRatioClass }} max-h-[540px] rounded-2xl sm:rounded-3xl overflow-hidden shadow-lg group bg-slate-900"
         data-aos="fade-down"
         data-aos-duration="700"
@@ -138,17 +139,17 @@
                     <div class="absolute inset-0 bg-gradient-to-t from-[#030D1B]/85 via-[#030D1B]/25 to-transparent pointer-events-none"></div>
 
                     <!-- Judul & Deskripsi Asli Berita di Kiri Bawah -->
-                    <div class="absolute bottom-6 left-5 right-5 sm:bottom-8 sm:left-8 sm:right-24 sm:max-w-2xl z-10 space-y-1.5">
+                    <div class="absolute bottom-3 left-3.5 right-14 sm:bottom-8 sm:left-8 sm:right-24 sm:max-w-2xl z-10 space-y-0.5 sm:space-y-1.5">
                         @if(!empty($slide['date']))
-                            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-xs sm:text-sm font-bold text-sky-200 shadow-sm">
-                                <i class="fa-regular fa-calendar text-xs sm:text-sm" aria-hidden="true"></i>
+                            <div class="inline-flex items-center gap-1 sm:gap-2 px-2 py-0.5 sm:px-3.5 sm:py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-[9px] sm:text-xs font-bold text-sky-200 shadow-sm">
+                                <i class="fa-regular fa-calendar text-[9px] sm:text-xs" aria-hidden="true"></i>
                                 <span>{{ $slide['date'] }}</span>
                             </div>
                         @endif
-                        <h1 class="text-lg sm:text-2xl lg:text-3xl font-extrabold text-white/95 tracking-tight leading-snug line-clamp-2 drop-shadow-md">
+                        <h1 class="text-sm sm:text-2xl lg:text-3xl font-extrabold text-white/95 tracking-tight leading-tight sm:leading-snug line-clamp-1 sm:line-clamp-2 drop-shadow-md">
                             {{ $slide['title'] }}
                         </h1>
-                        <p class="text-xs sm:text-sm text-white/80 leading-relaxed line-clamp-2 drop-shadow-sm">
+                        <p class="text-[10px] sm:text-sm text-white/80 leading-snug sm:leading-relaxed line-clamp-1 sm:line-clamp-2 drop-shadow-sm">
                             {{ $slide['excerpt'] }}
                         </p>
                     </div>
@@ -164,27 +165,27 @@
             <!-- Tombol Navigasi Kiri & Kanan -->
             <button
                 type="button"
-                @click.prevent.stop="prev(); startAuto();"
-                class="absolute left-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-black/45 hover:bg-black/75 text-white flex items-center justify-center backdrop-blur-md transition-all opacity-80 sm:opacity-0 group-hover:opacity-100 cursor-pointer shadow-md"
+                @click.prevent.stop="isPaused = false; prev(); startAuto();"
+                class="absolute left-2 sm:left-3 top-[38%] sm:top-1/2 -translate-y-1/2 z-20 w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-black/45 hover:bg-black/75 text-white flex items-center justify-center backdrop-blur-md transition-all opacity-80 sm:opacity-0 group-hover:opacity-100 cursor-pointer shadow-md"
                 aria-label="Berita Sebelumnya"
             >
-                <i class="fa-solid fa-chevron-left text-xs"></i>
+                <i class="fa-solid fa-chevron-left text-[10px] sm:text-xs"></i>
             </button>
             <button
                 type="button"
-                @click.prevent.stop="next(); startAuto();"
-                class="absolute right-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-black/45 hover:bg-black/75 text-white flex items-center justify-center backdrop-blur-md transition-all opacity-80 sm:opacity-0 group-hover:opacity-100 cursor-pointer shadow-md"
+                @click.prevent.stop="isPaused = false; next(); startAuto();"
+                class="absolute right-2 sm:right-3 top-[38%] sm:top-1/2 -translate-y-1/2 z-20 w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-black/45 hover:bg-black/75 text-white flex items-center justify-center backdrop-blur-md transition-all opacity-80 sm:opacity-0 group-hover:opacity-100 cursor-pointer shadow-md"
                 aria-label="Berita Berikutnya"
             >
-                <i class="fa-solid fa-chevron-right text-xs"></i>
+                <i class="fa-solid fa-chevron-right text-[10px] sm:text-xs"></i>
             </button>
 
             <!-- Indikator Dots -->
-            <div class="absolute bottom-4 right-5 sm:bottom-7 sm:right-8 z-20 flex items-center gap-1.5">
+            <div class="absolute bottom-3 right-3.5 sm:bottom-7 sm:right-8 z-20 flex items-center gap-1 sm:gap-1.5">
                 @foreach($heroSlides as $sIdx => $slide)
                     <button
                         type="button"
-                        @click.prevent.stop="goTo({{ $sIdx }})"
+                        @click.prevent.stop="isPaused = false; goTo({{ $sIdx }})"
                         class="h-1.5 rounded-full transition-all cursor-pointer"
                         :class="current === {{ $sIdx }} ? 'w-6 bg-sky-400' : 'w-1.5 bg-white/50 hover:bg-white/80'"
                         aria-label="Berita {{ $sIdx + 1 }}"

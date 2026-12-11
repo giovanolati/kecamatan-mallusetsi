@@ -54,7 +54,7 @@
                                 Halo <strong>{{ $userName }}</strong>,
                             </p>
                             <p style="margin:0 0 22px 0;font-size:14px;line-height:1.65;color:#475569;">
-                                Kami menerima permintaan {{ $purposeText ?? 'pengaturan ulang kata sandi' }} untuk akun Anda. Gunakan kode verifikasi (OTP) di bawah ini untuk melanjutkan proses:
+                                Kami menerima permintaan pengaturan ulang kata sandi untuk akun Anda. Gunakan kode verifikasi (OTP) di bawah ini untuk melanjutkan proses:
                             </p>
 
                             <!-- Kotak Kode OTP (Sekali ketuk pilih semua untuk disalin) -->
@@ -78,7 +78,7 @@
                             <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:0 0 22px 0;">
                                 <tr>
                                     <td align="center">
-                                        <a href="{{ $verifyUrl ?? route('password.otp') }}#code={{ $otp }}" target="_blank" rel="noopener noreferrer" style="display:inline-block;background-color:#2563EB;color:#FFFFFF;font-size:13px;font-weight:700;text-decoration:none;padding:12px 24px;border-radius:12px;box-shadow:0 4px 12px rgba(37,99,235,0.25);">
+                                        <a href="{{ route('password.otp') }}#code={{ $otp }}" target="_blank" rel="noopener noreferrer" style="display:inline-block;background-color:#2563EB;color:#FFFFFF;font-size:13px;font-weight:700;text-decoration:none;padding:12px 24px;border-radius:12px;box-shadow:0 4px 12px rgba(37,99,235,0.25);">
                                             Salin &amp; Masukkan Kode OTP &rarr;
                                         </a>
                                     </td>
@@ -89,7 +89,7 @@
                             <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:0 0 14px 0;">
                                 <tr>
                                     <td style="background-color:#FFFBEB;border:1px solid #FDE68A;border-radius:12px;padding:12px 14px;font-size:12px;line-height:1.6;color:#92400E;">
-                                        Kode ini berlaku selama <strong>{{ $validityMinutes ?? 15 }} menit</strong>. Demi keamanan akun Anda, jangan bagikan kode OTP ini kepada siapa pun.
+                                        Kode ini berlaku selama <strong>15 menit</strong>. Demi keamanan akun Anda, jangan bagikan kode OTP ini kepada siapa pun.
                                     </td>
                                 </tr>
                             </table>

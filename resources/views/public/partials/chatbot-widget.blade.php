@@ -37,6 +37,7 @@
         <!-- Tombol Utama Floating CS (Executive Government Navy) -->
         <button 
             type="button"
+            id="simalluBotFab"
             @click="toggleChat()"
             class="group relative w-14 h-14 sm:w-15 sm:h-15 rounded-full bg-[#0B2247] hover:bg-[#081833] text-white shadow-xl shadow-[#0B2247]/30 flex items-center justify-center hover:scale-105 active:scale-95 transition-all duration-300 focus:outline-none cursor-pointer border-2 border-white/20"
             :class="{ 'ring-4 ring-[#0B2247]/20': isOpen }"

@@ -1,8 +1,8 @@
 {{-- First-Time User Onboarding Modal with Reading Checklist --}}
 <div
     id="firstTimeOnboardingModal"
-    style="min-height: 100lvh;"
-    class="hidden fixed inset-0 w-full h-[100dvh] z-[998] bg-[#030D1B]/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overscroll-contain"
+    style="min-height: 100lvh; z-index: 100030;"
+    class="hidden fixed inset-0 w-full h-[100dvh] z-[100030] bg-[#030D1B]/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overscroll-contain"
     role="dialog"
     aria-modal="true"
     aria-labelledby="onboardingModalTitle"

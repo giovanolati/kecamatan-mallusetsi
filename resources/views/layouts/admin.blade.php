@@ -6,8 +6,12 @@
     <title>@yield('title', 'Dashboard') - Portal Pelayanan Kecamatan Mallusetasi</title>
     
     <!-- Favicon Resmi -->
-    <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
-    <link rel="apple-touch-icon" href="{{ asset('images/logo-barru.png') }}">
+    @php $favVer = @filemtime(public_path('favicon/favicon.ico')) ?: '20261212'; @endphp
+    <link rel="icon" type="image/png" href="{{ asset('favicon/favicon-96x96.png') }}?v={{ $favVer }}" sizes="96x96">
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon/favicon.svg') }}?v={{ $favVer }}">
+    <link rel="shortcut icon" href="{{ asset('favicon/favicon.ico') }}?v={{ $favVer }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('favicon/apple-touch-icon.png') }}?v={{ $favVer }}">
+    <link rel="manifest" href="{{ asset('favicon/site.webmanifest') }}?v={{ $favVer }}">
 
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">

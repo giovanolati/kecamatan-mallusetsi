@@ -186,10 +186,10 @@
             sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
             sidebarCollapsed ? 'lg:w-20' : 'lg:w-64 xl:w-72'
         ]" 
-        class="fixed top-0 inset-y-0 left-0 z-50 h-screen max-h-screen bg-[#0B1727] text-white flex flex-col transition-all duration-300 ease-in-out border-r border-[#152744] shadow-2xl shrink-0"
+        class="fixed top-0 inset-y-0 left-0 z-50 h-[100dvh] max-h-[100dvh] bg-[#0B1727] text-white flex flex-col transition-all duration-300 ease-in-out border-r border-[#152744] shadow-2xl shrink-0"
     >
         <!-- Logo & Brand Header -->
-        <div class="h-24 flex items-center gap-3 px-5 border-b border-[#152744]/70">
+        <div class="h-20 sm:h-24 shrink-0 flex items-center gap-3 px-5 border-b border-[#152744]/70">
             <img 
                 src="{{ asset('images/logo-barru.png') }}" 
                 alt="Logo Kabupaten Barru" 
@@ -202,7 +202,7 @@
         </div>
 
         <!-- Navigation Menus -->
-        <div class="flex-1 overflow-y-auto py-6 px-4 space-y-6 text-xs font-semibold sidebar-scroll">
+        <div class="flex-1 min-h-0 overflow-y-auto py-4 sm:py-6 px-4 space-y-5 sm:space-y-6 text-xs font-semibold sidebar-scroll">
             
             <!-- Group 1: UTAMA -->
             <div>
@@ -408,7 +408,7 @@
             $adminDisplayName = $activeAdminUser?->nama ?: ($activeAdminUser?->name ?: 'Administrator');
             $adminDisplayEmail = $activeAdminUser?->email ?: ($activeAdminUser?->alamat_email ?: 'admin@mallusetasi.go.id');
         @endphp
-        <div class="lg:hidden px-4 pt-3 pb-3 border-t border-[#152744]/70 relative" x-data="{ userMenu: false }">
+        <div class="lg:hidden shrink-0 px-4 pt-2.5 pb-3 border-t border-[#152744]/70 bg-[#0B1727] relative" x-data="{ userMenu: false }">
             <div class="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest px-1 mb-2">
                 AKUN
             </div>
@@ -1205,5 +1205,8 @@
     </script>
     {{-- Global Restriction: Input Angka Saja untuk NIK & Nomor Telepon --}}
     @include('partials.numeric-input-filter')
+
+    {{-- Per-Menu Welcome Tour --}}
+    @include('partials.menu-welcome-tour')
 </body>
 </html>

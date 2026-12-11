@@ -151,7 +151,7 @@
                                             @enderror
                                         </div>
                                         <button type="submit" class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm transition-all inline-flex items-center gap-2 cursor-pointer">
-                                            <i class="fa-solid fa-shield-check"></i>
+                                            <i class="fa-solid fa-shield-halved"></i>
                                             <span>Aktifkan Autentikasi App</span>
                                         </button>
                                     </form>

@@ -128,7 +128,12 @@
                 </form>
 
                 {{-- Tabel Riwayat Aktivitas --}}
-                <div id="activity-table-container" class="transition-opacity duration-200" :class="loading ? 'opacity-60' : 'opacity-100'">
+                <div
+                    id="activity-table-container"
+                    @click="const a = $event.target.closest('nav a[href]'); if (a) { $event.preventDefault(); liveFetch(a.href); }"
+                    class="transition-opacity duration-200"
+                    :class="loading ? 'opacity-60' : 'opacity-100'"
+                >
                     @if ($activities->count() > 0)
                         <div class="overflow-x-auto rounded-2xl border border-slate-200/80">
                             <table class="w-full text-left border-collapse min-w-[680px]">

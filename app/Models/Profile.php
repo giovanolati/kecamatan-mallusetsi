@@ -145,6 +145,8 @@ class Profile extends Model
             'news_image_ratio' => '16:9',
             'session_lifetime' => '60',
             'max_login_attempts' => '5',
+            'citizen_idle_logout_enabled' => true,
+            'citizen_idle_timeout_minutes' => 15,
             'hero_rotation_speed' => 6,
             'village_urls' => [
                 'palanro' => 'https://palanro.barrukab.go.id',

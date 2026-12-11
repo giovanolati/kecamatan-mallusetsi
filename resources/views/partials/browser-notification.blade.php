@@ -37,12 +37,18 @@
         return typeof window !== 'undefined' && isSecureContextSupported() && 'Notification' in window;
     }
 
-    function ensureServiceWorker() {
+    function ensureServiceWorker(forceRefresh = false) {
         if (typeof navigator === 'undefined' || !('serviceWorker' in navigator) || !isSecureContextSupported()) {
             return Promise.resolve(null);
         }
-        if (!swRegPromise) {
-            swRegPromise = navigator.serviceWorker.register('/sw-notif.js', { scope: '/' })
+        if (!swRegPromise || forceRefresh) {
+            swRegPromise = navigator.serviceWorker.getRegistration('/')
+                .then(function (existingReg) {
+                    if (existingReg) {
+                        return existingReg;
+                    }
+                    return navigator.serviceWorker.register('/sw-notif.js', { scope: '/' });
+                })
                 .then(function (reg) {
                     return navigator.serviceWorker.ready
                         .then(function (readyReg) { return readyReg || reg; })
@@ -221,7 +227,14 @@
 
         return ensureServiceWorker().then(function (reg) {
             if (reg && typeof reg.showNotification === 'function') {
-                return reg.showNotification(notifTitle, options);
+                return reg.showNotification(notifTitle, options).catch(function () {
+                    return ensureServiceWorker(true).then(function (freshReg) {
+                        if (freshReg && typeof freshReg.showNotification === 'function') {
+                            return freshReg.showNotification(notifTitle, options);
+                        }
+                        return null;
+                    });
+                });
             }
             if (typeof navigator !== 'undefined' && navigator.serviceWorker && navigator.serviceWorker.controller) {
                 navigator.serviceWorker.controller.postMessage({
@@ -232,7 +245,12 @@
             }
             return null;
         }).catch(function () {
-            return null;
+            return ensureServiceWorker(true).then(function (freshReg) {
+                if (freshReg && typeof freshReg.showNotification === 'function') {
+                    return freshReg.showNotification(notifTitle, options);
+                }
+                return null;
+            }).catch(function () { return null; });
         });
     }
 
@@ -374,7 +392,11 @@
             const res = await fetch(CHECK_URL, {
                 method: 'GET',
                 credentials: 'same-origin',
-                headers: { 'Accept': 'application/json' }
+                cache: 'no-store',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-Idle-Poll': '1',
+                }
             });
             if (!res.ok) return;
             const data = await res.json();
@@ -508,8 +530,17 @@
 
     document.addEventListener('visibilitychange', function () {
         if (document.visibilityState === 'visible') {
-            checkDatabaseStatusChanges();
+            if (window.mallusetasiBrowserNotif && window.mallusetasiBrowserNotif.isSupported()) {
+                // Segarkan cek saat layar HP dinyalakan kembali
+                setTimeout(checkDatabaseStatusChanges, 350);
+            }
         }
+    });
+
+    ['focus', 'pageshow', 'online'].forEach(function (evtName) {
+        window.addEventListener(evtName, function () {
+            setTimeout(checkDatabaseStatusChanges, 350);
+        });
     });
 
     window.addEventListener('mallusetasi-notif-updated', function () {
@@ -527,6 +558,10 @@
         isMobile: false,
         toast: null,
         toastTimer: null,
+        expanded: false,
+        touchStartY: 0,
+        dragOffsetY: 0,
+        isDragging: false,
         syncPrompt() {
             if (!window.mallusetasiBrowserNotif) return;
             this.isMobile = window.mallusetasiBrowserNotif.isMobileDevice();
@@ -559,8 +594,49 @@
         showToast(detail) {
             if (!this.isMobile) return;
             this.toast = detail;
+            this.expanded = false;
+            this.dragOffsetY = 0;
+            this.isDragging = false;
             if (this.toastTimer) clearTimeout(this.toastTimer);
-            this.toastTimer = setTimeout(() => { this.toast = null; }, 6500);
+            this.toastTimer = setTimeout(() => {
+                if (!this.expanded) {
+                    this.toast = null;
+                }
+            }, 6500);
+        },
+        closeToast() {
+            if (this.toastTimer) clearTimeout(this.toastTimer);
+            this.toast = null;
+            this.expanded = false;
+            this.dragOffsetY = 0;
+            this.isDragging = false;
+        },
+        toggleExpand() {
+            this.expanded = !this.expanded;
+            if (this.expanded && this.toastTimer) {
+                clearTimeout(this.toastTimer);
+            }
+        },
+        onToastTouchStart(e) {
+            if (!e.touches || !e.touches[0]) return;
+            this.touchStartY = e.touches[0].clientY;
+            this.dragOffsetY = 0;
+            this.isDragging = true;
+        },
+        onToastTouchMove(e) {
+            if (!this.isDragging || !e.touches || !e.touches[0]) return;
+            const deltaY = e.touches[0].clientY - this.touchStartY;
+            // Hanya izinkan geser ke atas
+            this.dragOffsetY = deltaY < 0 ? deltaY : 0;
+        },
+        onToastTouchEnd() {
+            if (!this.isDragging) return;
+            this.isDragging = false;
+            if (this.dragOffsetY < -35) {
+                this.closeToast();
+            } else {
+                this.dragOffsetY = 0;
+            }
         }
     }"
     x-init="
@@ -617,28 +693,70 @@
         x-transition:leave="transition ease-in duration-150"
         x-transition:leave-start="opacity-100 translate-y-0 scale-100"
         x-transition:leave-end="opacity-0 -translate-y-4 scale-95"
-        class="fixed top-3 left-3 right-3 z-50 md:hidden"
+        @touchstart.passive="onToastTouchStart($event)"
+        @touchmove.passive="onToastTouchMove($event)"
+        @touchend.passive="onToastTouchEnd()"
+        :style="dragOffsetY < 0 ? `transform: translateY(${dragOffsetY}px); opacity: ${Math.max(0.2, 1 + dragOffsetY / 120)};` : ''"
+        class="fixed top-3 left-3 right-3 z-[996] md:hidden touch-pan-x"
     >
-        <div class="bg-[#1b1f27]/95 backdrop-blur-xl border border-white/10 rounded-[22px] px-3.5 py-3 shadow-[0_18px_40px_rgba(0,0,0,0.45)] flex items-center gap-3 text-white">
-            <div class="relative shrink-0">
-                <img src="{{ asset('images/logo-barru-notif.png') }}" alt="Portal Mallusetasi" class="w-10 h-10 rounded-full object-contain bg-[#0B2247] p-1 border border-white/15">
-                <span class="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-emerald-500 border-2 border-[#1b1f27] flex items-center justify-center">
-                    <i class="fa-solid fa-bell text-[7px] text-white"></i>
-                </span>
+        <div
+            @click="toggleExpand()"
+            class="bg-[#1b1f27]/95 backdrop-blur-xl border border-white/15 rounded-[22px] px-3.5 py-3 shadow-[0_18px_40px_rgba(0,0,0,0.45)] text-white cursor-pointer transition-all"
+        >
+            <div class="flex items-start gap-3">
+                <div class="relative shrink-0 mt-0.5">
+                    <img src="{{ asset('images/logo-barru-notif.png') }}" alt="Portal Mallusetasi" class="w-10 h-10 rounded-full object-contain bg-[#0B2247] p-1 border border-white/15">
+                    <span class="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-emerald-500 border-2 border-[#1b1f27] flex items-center justify-center">
+                        <i class="fa-solid fa-bell text-[7px] text-white"></i>
+                    </span>
+                </div>
+                <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-1.5 text-[12.5px] font-bold text-white leading-tight">
+                        <span :class="expanded ? 'whitespace-normal' : 'truncate'" x-text="toast?.title"></span>
+                        <span class="text-slate-400 font-normal shrink-0">• sekarang</span>
+                    </div>
+                    <div class="text-[11.5px] text-slate-300 leading-snug mt-0.5 flex items-start gap-1.5">
+                        <i class="fa-solid fa-landmark text-sky-400 text-[10px] shrink-0 mt-1"></i>
+                        <span :class="expanded ? 'whitespace-normal leading-relaxed' : 'truncate'" x-text="toast?.body"></span>
+                    </div>
+                    <div x-show="!expanded" class="text-[10px] text-sky-300/80 mt-1 font-medium">
+                        Ketuk untuk info lengkap • Geser ke atas untuk tutup
+                    </div>
+                </div>
+                <button
+                    type="button"
+                    @click.stop="closeToast()"
+                    class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-slate-300 flex items-center justify-center shrink-0 cursor-pointer"
+                    aria-label="Tutup Notifikasi"
+                >
+                    <i class="fa-solid fa-chevron-up text-[10px]"></i>
+                </button>
             </div>
-            <a :href="toast?.url || '#'" @click="if(!toast?.url) $event.preventDefault(); toast = null;" class="min-w-0 flex-1">
-                <div class="flex items-center gap-1.5 text-[12.5px] font-bold text-white leading-tight">
-                    <span class="truncate" x-text="toast?.title"></span>
-                    <span class="text-slate-400 font-normal shrink-0">• sekarang</span>
+
+            <!-- Panel Info Lengkap Saat Diklik -->
+            <div x-show="expanded" x-cloak class="mt-3 pt-2.5 border-t border-white/10 flex items-center justify-between gap-2 text-[11px]">
+                <span class="text-slate-400">
+                    <i class="fa-solid fa-shield-halved text-emerald-400 mr-1"></i>Portal Kecamatan Mallusetasi
+                </span>
+                <div class="flex items-center gap-2 shrink-0">
+                    <template x-if="toast?.url">
+                        <a
+                            :href="toast.url"
+                            @click.stop="closeToast()"
+                            class="px-3 py-1 rounded-full bg-blue-600 hover:bg-blue-500 text-white font-bold transition-colors"
+                        >
+                            Buka Detail &rarr;
+                        </a>
+                    </template>
+                    <button
+                        type="button"
+                        @click.stop="closeToast()"
+                        class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 font-semibold cursor-pointer"
+                    >
+                        Tutup
+                    </button>
                 </div>
-                <div class="text-[11.5px] text-slate-300 leading-snug mt-0.5 line-clamp-2 flex items-center gap-1.5">
-                    <i class="fa-solid fa-landmark text-sky-400 text-[10px] shrink-0"></i>
-                    <span class="truncate" x-text="toast?.body"></span>
-                </div>
-            </a>
-            <button type="button" @click="toast = null" class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-slate-300 flex items-center justify-center shrink-0 cursor-pointer" aria-label="Tutup">
-                <i class="fa-solid fa-chevron-up text-[10px]"></i>
-            </button>
+            </div>
         </div>
     </div>
 </div>

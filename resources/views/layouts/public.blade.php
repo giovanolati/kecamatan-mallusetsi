@@ -850,7 +850,7 @@
     <!-- ========================================== -->
     <!-- 5. FOOTER (DEEP NAVY 3D DEPTH)             -->
     <!-- ========================================== -->
-    <footer class="relative overflow-hidden bg-gradient-to-b from-[#071D3E] via-[#0B2247] to-[#030D1B] text-white pt-16 pb-8 border-t border-white/15 {{ request()->routeIs('kkn.undipa') ? 'mt-0' : 'mt-20' }} w-full max-w-full overflow-x-hidden">
+    <footer class="relative overflow-hidden bg-gradient-to-b from-[#071D3E] via-[#0B2247] to-[#030D1B] text-white pt-16 pb-20 sm:pb-8 border-t border-white/15 {{ request()->routeIs('kkn.undipa') ? 'mt-0' : 'mt-20' }} w-full max-w-full overflow-x-hidden">
         <div class="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-sky-400/40 to-transparent pointer-events-none"></div>
         <div class="absolute -bottom-24 -left-24 w-72 h-72 bg-blue-600/15 rounded-full blur-3xl pointer-events-none"></div>
         <div class="absolute -top-24 -right-24 w-72 h-72 bg-sky-400/10 rounded-full blur-3xl pointer-events-none"></div>
@@ -1012,21 +1012,21 @@
 
             <!-- Copyright Line & Tombol Kembali ke Atas -->
             <div class="pt-6 flex flex-col sm:flex-row justify-between items-center gap-4 text-[11px] text-slate-400 text-center sm:text-left">
-                <div>&copy; {{ date('Y') }} {{ $sharedProfile->nama_kantor ?? 'Kecamatan Mallusetasi' }}. Seluruh Hak Dilindungi.</div>
-                <div class="flex items-center gap-4">
-                    <div class="inline-flex items-center gap-1.5 text-slate-400">
-                        <span>Powered by</span>
-                        <a href="{{ route('kkn.undipa') }}" class="font-semibold text-slate-200 hover:text-white hover:underline transition-colors">KKN TEMATIK UNIVERSITAS DIPA MAKASSAR 2026</a>
-                    </div>
+                <div class="order-2 sm:order-1">&copy; {{ date('Y') }} {{ $sharedProfile->nama_kantor ?? 'Kecamatan Mallusetasi' }}. Seluruh Hak Dilindungi.</div>
+                <div class="order-1 sm:order-2 flex flex-col sm:flex-row items-center gap-3 sm:gap-4 w-full sm:w-auto">
                     <button
                         type="button"
                         onclick="window.scrollTo({ top: 0, behavior: 'smooth' });"
                         title="Kembali ke paling atas"
                         aria-label="Kembali ke paling atas"
-                        class="w-10 h-10 rounded-full bg-white/10 hover:bg-sky-500 border border-white/20 hover:border-sky-400 text-sky-300 hover:text-white flex items-center justify-center shadow-lg transition-all duration-200 hover:-translate-y-0.5 cursor-pointer shrink-0"
+                        class="sm:order-2 w-10 h-10 rounded-full bg-white/10 hover:bg-sky-500 border border-white/20 hover:border-sky-400 text-sky-300 hover:text-white flex items-center justify-center shadow-lg transition-all duration-200 hover:-translate-y-0.5 cursor-pointer shrink-0"
                     >
                         <i class="fa-solid fa-arrow-up text-sm"></i>
                     </button>
+                    <div class="sm:order-1 inline-flex flex-wrap justify-center items-center gap-1.5 text-slate-400">
+                        <span>Powered by</span>
+                        <a href="{{ route('kkn.undipa') }}" class="font-semibold text-slate-200 hover:text-white hover:underline transition-colors">KKN TEMATIK UNIVERSITAS DIPA MAKASSAR 2026</a>
+                    </div>
                 </div>
             </div>
         </div>
@@ -1062,6 +1062,12 @@
     @include('admin.partials.modal-confirm')
 
     @unless(View::hasSection('no_nav_footer'))
+    {{-- First-Time User Onboarding Modal with Reading Checklist --}}
+    @include('public.partials.onboarding-modal')
+
+    {{-- Per-Menu Welcome Tour --}}
+    @include('partials.menu-welcome-tour')
+
     {{-- Floating CS Chatbot SiMallu Bot --}}
     @unless(request()->routeIs('kkn.undipa'))
         @include('public.partials.chatbot-widget')
@@ -1074,6 +1080,69 @@
     @include('partials.numeric-input-filter')
     {{-- Native Browser Notification (Tanpa API & Service Worker) --}}
     @include('partials.browser-notification')
+    @if(auth()->check() && !auth()->user()->isAdmin())
+        @php
+            $idleEnabled = filter_var($sharedProfile?->settings['citizen_idle_logout_enabled'] ?? true, FILTER_VALIDATE_BOOLEAN);
+            $idleMinutes = max(1, (int) ($sharedProfile?->settings['citizen_idle_timeout_minutes'] ?? 15));
+        @endphp
+        @if($idleEnabled)
+            <form id="citizenIdleLogoutForm" action="{{ route('logout') }}" method="POST" class="hidden">
+                @csrf
+                <input type="hidden" name="idle_logout" value="1">
+                <input type="hidden" name="idle_minutes" value="{{ $idleMinutes }}">
+            </form>
+            <script>
+            (function () {
+                const IDLE_TIMEOUT_MS = {{ $idleMinutes }} * 60 * 1000;
+                const USER_ID = @json((string) (auth()->user()->id_user ?? auth()->id()));
+                const ACTIVITY_KEY = 'mallusetasi_citizen_last_active_' + USER_ID;
+                let lastSync = Date.now();
+                let loggedOut = false;
+
+                try {
+                    localStorage.setItem(ACTIVITY_KEY, String(lastSync));
+                } catch (e) {}
+
+                const markActive = () => {
+                    if (loggedOut) return;
+                    const now = Date.now();
+                    if (now - lastSync < 3000) return;
+                    lastSync = now;
+                    try {
+                        localStorage.setItem(ACTIVITY_KEY, String(now));
+                    } catch (e) {}
+                };
+
+                ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'click', 'input', 'change'].forEach((evt) => {
+                    window.addEventListener(evt, markActive, { passive: true });
+                });
+
+                const timer = setInterval(() => {
+                    if (loggedOut) return;
+                    let lastActive = lastSync;
+                    try {
+                        const stored = parseInt(localStorage.getItem(ACTIVITY_KEY) || '0', 10);
+                        if (stored > lastActive) lastActive = stored;
+                    } catch (e) {}
+
+                    if (Date.now() - lastActive >= IDLE_TIMEOUT_MS) {
+                        loggedOut = true;
+                        clearInterval(timer);
+                        try {
+                            localStorage.removeItem(ACTIVITY_KEY);
+                        } catch (e) {}
+                        const form = document.getElementById('citizenIdleLogoutForm');
+                        if (form) {
+                            form.submit();
+                        } else {
+                            window.location.href = @json(route('login'));
+                        }
+                    }
+                }, 5000);
+            })();
+            </script>
+        @endif
+    @endif
     @if(session('success') || session('status'))
         <script>
             document.addEventListener('DOMContentLoaded', function () {

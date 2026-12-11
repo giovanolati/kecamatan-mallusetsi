@@ -203,20 +203,20 @@
             @click="const a = $event.target.closest('nav a[href]'); if (a) { $event.preventDefault(); liveFetch(a.href); }"
         >
         <!-- Table -->
-        <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs text-slate-600">
-                <thead class="bg-slate-50/80 text-slate-400 uppercase text-[10px] font-extrabold tracking-wider border-b border-slate-100">
+        <div class="overflow-x-auto pt-2">
+            <table class="w-full text-left text-xs text-slate-700">
+                <thead class="bg-[#0B1727] text-white uppercase tracking-wider font-bold text-[10px]">
                     <tr>
-                        <th class="py-3.5 px-6 text-center">
+                        <th class="py-4 px-6 text-center rounded-l-2xl">
                             <span class="inline-block lg:mr-20">Nomor &amp; Perihal Surat</span>
                         </th>
-                        <th class="py-3.5 px-6 text-center">
+                        <th class="py-4 px-6 text-center">
                             <span class="inline-block lg:mr-20">Waktu Penandatanganan</span>
                         </th>
-                        <th class="py-3.5 px-6 text-center">
+                        <th class="py-4 px-6 text-center">
                             <span class="inline-block lg:mr-20">Status Keabsahan</span>
                         </th>
-                        <th class="py-3.5 px-6 text-center">Aksi</th>
+                        <th class="py-4 px-6 text-center rounded-r-2xl">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 font-medium">

@@ -8,7 +8,7 @@
 <div 
     class="space-y-8" 
     x-data="{ 
-        currentTab: {{ $errors->hasAny(['current_tte_pin', 'tte_pin', 'tte_pin_confirmation', 'session_lifetime', 'max_login_attempts']) ? "'security'" : "(new URLSearchParams(window.location.search).get('tab') || window.location.hash.replace('#', '') || 'general')" }} 
+        currentTab: {{ $errors->hasAny(['current_tte_pin', 'tte_pin', 'tte_pin_confirmation', 'session_lifetime', 'max_login_attempts', 'citizen_idle_timeout_minutes']) ? "'security'" : "(new URLSearchParams(window.location.search).get('tab') || window.location.hash.replace('#', '') || 'general')" }} 
     }"
     x-init="
         $watch('currentTab', (val) => { 
@@ -446,6 +446,42 @@
                             required
                             class="w-full px-4 py-3 rounded-2xl bg-[#F8FAFD] border border-slate-200/80 text-xs font-semibold text-slate-800 outline-none focus:border-blue-600"
                         >
+                    </div>
+                </div>
+
+                <!-- Auto-Logout Warga Saat Tidak Ada Aktivitas (Live Idle Timeout) -->
+                <div class="p-6 rounded-2xl bg-[#F8FAFD] border border-slate-200/80 space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <div class="text-xs font-extrabold text-slate-900">Auto-Logout Otomatis Warga (Idle Timeout)</div>
+                            <div class="text-[11px] text-slate-500 mt-0.5">Jika diaktifkan, akun warga yang sedang login di website publik akan otomatis ter-logout sendiri apabila tidak ada aktivitas selama batas waktu yang ditentukan.</div>
+                        </div>
+                        <div class="flex items-center gap-3 shrink-0">
+                            <label class="inline-flex items-center gap-2 cursor-pointer">
+                                <input
+                                    type="checkbox"
+                                    name="citizen_idle_logout_enabled"
+                                    value="1"
+                                    {{ filter_var($settings['citizen_idle_logout_enabled'] ?? true, FILTER_VALIDATE_BOOLEAN) ? 'checked' : '' }}
+                                    class="w-5 h-5 rounded text-blue-600 focus:ring-blue-500"
+                                >
+                                <span class="text-xs font-bold text-slate-700">Aktifkan Auto-Logout</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-200/70">
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1.5">Batas Waktu Tidak Ada Aktivitas Warga (Menit)</label>
+                        <input
+                            type="number"
+                            name="citizen_idle_timeout_minutes"
+                            value="{{ old('citizen_idle_timeout_minutes', $settings['citizen_idle_timeout_minutes'] ?? 15) }}"
+                            min="1"
+                            max="1440"
+                            required
+                            class="w-full sm:w-64 px-4 py-2.5 rounded-xl bg-white border border-slate-200/80 text-xs font-semibold text-slate-800 outline-none focus:border-blue-600"
+                        >
+                        <p class="text-[11px] text-slate-400 mt-1">Default: 15 menit (rentang 1 – 1440 menit).</p>
                     </div>
                 </div>
 

@@ -666,6 +666,13 @@ class AuthController extends Controller
             ])->withCookie($jwtCookie);
         }
 
+        if ($request->boolean('idle_logout')) {
+            $minutes = max(1, (int) ($request->input('idle_minutes', 15)));
+            return redirect()->route('login')
+                ->withCookie($jwtCookie)
+                ->with('warning', "Sesi Anda berakhir otomatis karena tidak ada aktivitas selama {$minutes} menit.");
+        }
+
         return redirect()->route('home')
             ->withCookie($jwtCookie)
             ->with('success', 'Anda telah berhasil keluar.');

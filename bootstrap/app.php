@@ -16,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectGuestsTo(fn () => route('admin.login'));
         $middleware->web(append: [
             \App\Http\Middleware\AuthenticateJwtIfPresent::class,
+            \App\Http\Middleware\CitizenIdleTimeout::class,
             \App\Http\Middleware\CheckMaintenanceMode::class,
         ]);
         $middleware->alias([

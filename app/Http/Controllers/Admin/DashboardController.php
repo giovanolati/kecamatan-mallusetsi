@@ -1229,6 +1229,8 @@ class DashboardController extends Controller
             'smtp_app_password' => ['nullable', 'string', 'max:100'],
             'session_lifetime' => ['required', 'integer', 'min:5', 'max:1440'],
             'max_login_attempts' => ['required', 'integer', 'min:1', 'max:20'],
+            'citizen_idle_logout_enabled' => ['nullable'],
+            'citizen_idle_timeout_minutes' => ['nullable', 'integer', 'min:1', 'max:1440'],
             'village_urls' => ['nullable', 'array'],
             'village_urls.*' => ['nullable', 'url', 'max:255'],
             'social_urls' => ['nullable', 'array'],
@@ -1239,6 +1241,8 @@ class DashboardController extends Controller
             'tte_pin.confirmed' => 'Konfirmasi PIN TTE baru tidak cocok.',
         ]);
 
+        $validated['citizen_idle_logout_enabled'] = $request->boolean('citizen_idle_logout_enabled');
+        $validated['citizen_idle_timeout_minutes'] = max(1, (int) ($validated['citizen_idle_timeout_minutes'] ?? ($existing['citizen_idle_timeout_minutes'] ?? 15)));
         $validated['maintenance_mode'] = $request->boolean('maintenance_mode');
         if ($validated['maintenance_mode']) {
             $validated['maintenance_start_at'] = !empty($validated['maintenance_start_at'])

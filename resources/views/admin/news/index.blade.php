@@ -31,22 +31,6 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-3 shrink-0">
-            <!-- Pengaturan Rasio Gambar Berita -->
-            <form method="POST" action="{{ route('admin.news.image-ratio') }}" class="flex items-center gap-2 bg-white border border-slate-200 rounded-2xl px-3.5 py-2 shadow-2xs">
-                @csrf
-                <label for="news_image_ratio" class="text-[11px] font-bold text-slate-600 whitespace-nowrap flex items-center gap-1.5">
-                    <i class="fa-solid fa-crop-simple text-blue-600"></i>
-                    <span>Rasio Gambar:</span>
-                </label>
-                <select name="news_image_ratio" id="news_image_ratio" onchange="this.form.submit()" class="text-xs font-bold text-slate-800 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 outline-none focus:border-blue-600 cursor-pointer">
-                    <option value="16:9" {{ ($newsImageRatio ?? '16:9') === '16:9' ? 'selected' : '' }}>16:9 (Default)</option>
-                    <option value="4:3" {{ ($newsImageRatio ?? '16:9') === '4:3' ? 'selected' : '' }}>4:3 (Klasik)</option>
-                    <option value="3:2" {{ ($newsImageRatio ?? '16:9') === '3:2' ? 'selected' : '' }}>3:2 (Foto)</option>
-                    <option value="1:1" {{ ($newsImageRatio ?? '16:9') === '1:1' ? 'selected' : '' }}>1:1 (Persegi)</option>
-                    <option value="21:9" {{ ($newsImageRatio ?? '16:9') === '21:9' ? 'selected' : '' }}>21:9 (Lebar)</option>
-                </select>
-            </form>
-
             <!-- Tombol Tulis Berita Baru Sesuai Mockup -->
             <a 
                 href="{{ route('admin.news.create') }}" 

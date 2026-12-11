@@ -622,31 +622,38 @@ class AccountController extends Controller
             return redirect()->route('login');
         }
 
-        $pendingSecret = (string) session('two_factor_pending_secret', '');
-        if ($pendingSecret === '' || ! $totp->verifyCode($pendingSecret, (string) $request->input('code'))) {
-            return back()->withErrors([
-                'code' => 'Kode autentikasi tidak valid atau sudah kedaluwarsa. Pastikan jam perangkat Anda sinkron.',
-            ]);
-        }
-
-        if (! \Illuminate\Support\Facades\Schema::hasColumns('users', ['two_factor_secret', 'two_factor_enabled_at'])) {
-            return back()->with('error', 'Fitur Autentikasi Dua Faktor (2FA) belum aktif di database server. Silakan jalankan migrasi database (php artisan migrate --force) di hosting.');
-        }
-
-        $authUser->two_factor_secret = \Illuminate\Support\Facades\Crypt::encryptString($pendingSecret);
-        $authUser->two_factor_enabled_at = now();
-        $authUser->save();
-
-        session()->forget('two_factor_pending_secret');
-
         try {
-            \App\Models\ActivityLog::record('Keamanan', 'Aktifkan 2FA', 'Autentikasi Dua Faktor (Authenticator App) berhasil diaktifkan pada akun', 'Sukses', $authUser);
-        } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('[ActivityLog] Gagal catat aktivasi 2FA: ' . $e->getMessage());
-        }
+            $pendingSecret = (string) session('two_factor_pending_secret', '');
+            if ($pendingSecret === '' || ! $totp->verifyCode($pendingSecret, (string) $request->input('code'))) {
+                return redirect()->route('account.privacy')->withErrors([
+                    'code' => 'Kode autentikasi tidak valid atau sudah kedaluwarsa. Pastikan jam perangkat Anda sinkron.',
+                ]);
+            }
 
-        return redirect()->route('account.privacy')
-            ->with('success', 'Autentikasi aplikasi (2FA) berhasil diaktifkan pada akun Anda.');
+            if (! \Illuminate\Support\Facades\Schema::hasColumns('users', ['two_factor_secret', 'two_factor_enabled_at'])) {
+                return redirect()->route('account.privacy')->with('error', 'Fitur Autentikasi Dua Faktor (2FA) belum aktif di database server. Silakan jalankan migrasi database (php artisan migrate --force) di hosting.');
+            }
+
+            $authUser->two_factor_secret = \Illuminate\Support\Facades\Crypt::encryptString($pendingSecret);
+            $authUser->two_factor_enabled_at = now();
+            $authUser->save();
+
+            session()->forget('two_factor_pending_secret');
+
+            try {
+                \App\Models\ActivityLog::record('Keamanan', 'Aktifkan 2FA', 'Autentikasi Dua Faktor (Authenticator App) berhasil diaktifkan pada akun', 'Sukses', $authUser);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('[ActivityLog] Gagal catat aktivasi 2FA: ' . $e->getMessage());
+            }
+
+            return redirect()->route('account.privacy')
+                ->with('success', 'Autentikasi aplikasi (2FA) berhasil diaktifkan pada akun Anda.');
+        } catch (\Throwable $e) {
+            Log::error('[2FA Enable Error] ' . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
+
+            return redirect()->route('account.privacy')
+                ->withErrors(['code' => 'Gagal memverifikasi kode autentikasi. Silakan muat ulang halaman dan coba lagi.']);
+        }
     }
 
     /**
@@ -857,7 +864,7 @@ class AccountController extends Controller
             })->values();
         }
 
-        $perPage = 10;
+        $perPage = 12;
         $currentPage = \Illuminate\Pagination\LengthAwarePaginator::resolveCurrentPage();
         $sliced = $entries->slice(($currentPage - 1) * $perPage, $perPage)->values();
 

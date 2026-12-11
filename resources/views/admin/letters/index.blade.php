@@ -36,22 +36,22 @@
                     <span>{{ now()->translatedFormat('d F Y') }}</span>
                 </div>
 
-                <div class="flex items-center gap-2.5">
+                <div class="grid grid-cols-2 sm:flex items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
                     <button 
                         type="button" 
                         @click="exportModal = true"
-                        class="px-5 py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md shadow-blue-500/20 flex items-center gap-2 transition-all"
+                        class="w-full sm:w-auto min-h-[48px] px-3 sm:px-5 py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md shadow-blue-500/20 flex items-center justify-center gap-2 text-center leading-tight transition-all cursor-pointer"
                     >
-                        <i class="fa-solid fa-cloud-arrow-down"></i>
+                        <i class="fa-solid fa-cloud-arrow-down shrink-0"></i>
                         <span>Ekspor</span>
                     </button>
 
                     <a 
                         href="{{ route('admin.letters.create') }}" 
-                        class="px-5 py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md shadow-blue-500/20 flex items-center gap-2 transition-all"
+                        class="w-full sm:w-auto min-h-[48px] px-3 sm:px-5 py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md shadow-blue-500/20 flex items-center justify-center gap-2 text-center leading-tight transition-all"
                         title="Pendaftaran permohonan surat melalui loket pelayanan tatap muka kantor kecamatan"
                     >
-                        <i class="fa-solid fa-plus"></i>
+                        <i class="fa-solid fa-plus shrink-0"></i>
                         <span>Daftarkan Surat di Loket</span>
                     </a>
                 </div>

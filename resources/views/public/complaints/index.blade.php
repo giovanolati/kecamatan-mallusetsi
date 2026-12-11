@@ -331,7 +331,7 @@
                 @endif
 
                 <!-- ================= 1. IDENTITAS PELAPOR ================= -->
-                <div class="space-y-4">
+                <div id="complaint_identity_section" class="space-y-4">
                     <div>
                         <h2 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Identitas Pelapor</h2>
                         <p class="text-xs sm:text-sm text-slate-500 mt-1">Informasi kontak digunakan untuk komunikasi terkait laporan.</p>
@@ -381,7 +381,7 @@
                 </div>
 
                 <!-- ================= 2. RINCIAN PENGADUAN ================= -->
-                <div class="space-y-4">
+                <div id="complaint_details_section" class="space-y-4">
                     <h2 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Rincian Pengaduan</h2>
 
                     <!-- Kategori Pengaduan -->
@@ -428,7 +428,7 @@
                 </div>
 
                 <!-- ================= 3. LAMPIRAN BUKTI PENDUKUNG ================= -->
-                <div class="space-y-3">
+                <div id="complaint_evidence_section" class="space-y-3">
                     <div>
                         <h2 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight flex items-center gap-2">
                             <span>Lampiran Bukti Pendukung</span>
@@ -511,7 +511,7 @@
                 @include('partials.turnstile')
 
                 <!-- Tombol Kirim Pengaduan Solid Blue -->
-                <div class="pt-1">
+                <div id="complaint_submit_section" class="pt-1">
                     <button type="submit" :disabled="isSubmitting" class="w-full py-3 px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm shadow-md shadow-blue-500/20 transition-all flex items-center justify-center gap-2 cursor-pointer">
                         <span x-show="!isSubmitting">Kirim Pengaduan</span>
                         <span x-show="isSubmitting" x-cloak class="flex items-center gap-2">

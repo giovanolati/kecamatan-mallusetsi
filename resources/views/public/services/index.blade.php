@@ -228,7 +228,7 @@
             {{-- STATUS AUTENTIKASI & KELENGKAPAN PROFIL PEMOHON SURAT                    --}}
             {{-- ========================================================================= --}}
             @guest
-                <div class="p-5 sm:p-6 rounded-2xl bg-amber-500/10 border-2 border-amber-500/30 text-amber-950 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div id="service_auth_status_banner" class="p-5 sm:p-6 rounded-2xl bg-amber-500/10 border-2 border-amber-500/30 text-amber-950 flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div class="flex items-start gap-3.5">
                         <div class="w-11 h-11 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-md shadow-amber-500/20 text-lg">
                             <i class="fa-solid fa-user-lock"></i>
@@ -256,7 +256,7 @@
                 </div>
             @else
                 @if(!$isProfileComplete)
-                    <div class="p-5 sm:p-6 rounded-2xl bg-rose-500/10 border-2 border-rose-500/30 text-rose-950 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div id="service_auth_status_banner" class="p-5 sm:p-6 rounded-2xl bg-rose-500/10 border-2 border-rose-500/30 text-rose-950 flex flex-col md:flex-row md:items-center justify-between gap-4">
                         <div class="flex items-start gap-3.5">
                             <div class="w-11 h-11 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-rose-500/20 text-lg">
                                 <i class="fa-solid fa-id-card"></i>
@@ -280,7 +280,7 @@
                     </div>
                 @elseif(!($isVerified ?? false))
                     @if(($user->masyarakat?->status_verifikasi ?? '') === 'perlu_perbaikan')
-                        <div class="p-5 sm:p-6 rounded-2xl bg-rose-500/10 border-2 border-rose-500/30 text-rose-950 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div id="service_auth_status_banner" class="p-5 sm:p-6 rounded-2xl bg-rose-500/10 border-2 border-rose-500/30 text-rose-950 flex flex-col md:flex-row md:items-center justify-between gap-4">
                             <div class="flex items-start gap-4">
                                 <div class="w-11 h-11 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 shadow-sm text-lg">
                                     <i class="fa-solid fa-triangle-exclamation"></i>
@@ -302,7 +302,7 @@
                             </a>
                         </div>
                     @else
-                        <div class="p-5 sm:p-6 rounded-2xl bg-amber-500/10 border-2 border-amber-500/30 text-amber-950 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div id="service_auth_status_banner" class="p-5 sm:p-6 rounded-2xl bg-amber-500/10 border-2 border-amber-500/30 text-amber-950 flex flex-col md:flex-row md:items-center justify-between gap-4">
                             <div class="flex items-start gap-4">
                                 <div class="w-11 h-11 rounded-xl bg-amber-600 text-white flex items-center justify-center shrink-0 shadow-sm text-lg">
                                     <i class="fa-solid fa-hourglass-half"></i>
@@ -321,7 +321,7 @@
                         </div>
                     @endif
                 @else
-                    <div class="p-4 sm:p-5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-950 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div id="service_auth_status_banner" class="p-4 sm:p-5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-950 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div class="flex items-center gap-3.5">
                             <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm text-base">
                                 <i class="fa-solid fa-circle-check"></i>
@@ -345,7 +345,7 @@
                 @csrf
 
                 <!-- ================= 1. PILIH JENIS LAYANAN SURAT (DROPDOWN) ================= -->
-                <div class="space-y-2">
+                <div id="service_type_section" class="space-y-2">
                     <label for="service_type" class="block text-xs font-bold text-slate-800 uppercase tracking-wider">
                         1. Pilih Jenis Layanan Surat <span class="text-rose-500">*</span>
                     </label>
@@ -356,7 +356,7 @@
                 </div>
 
                 <!-- ================= 2. FORM ISIAN: REKOMENDASI NIKAH ================= -->
-                <div x-show="selectedType === 'rekomendasi_nikah'" class="space-y-4 pt-2">
+                <div id="service_fields_nikah" x-show="selectedType === 'rekomendasi_nikah'" class="space-y-4 pt-2">
                     <div class="border-b border-slate-100 pb-2">
                         <h3 class="text-sm font-extrabold text-blue-700 uppercase tracking-wider">
                             Isian Formulir Rekomendasi Nikah
@@ -459,7 +459,7 @@
                 </div>
 
                 <!-- ================= 3. FORM ISIAN: IZIN FASILITAS UMUM ================= -->
-                <div x-show="selectedType === 'izin_fasilitas_umum'" x-cloak class="space-y-4 pt-2">
+                <div id="service_fields_fasilitas" x-show="selectedType === 'izin_fasilitas_umum'" x-cloak class="space-y-4 pt-2">
                     <div class="border-b border-slate-100 pb-2">
                         <h3 class="text-sm font-extrabold text-blue-700 uppercase tracking-wider">
                             Isian Formulir Izin Penggunaan Fasilitas Umum
@@ -563,7 +563,7 @@
                 <div class="space-y-4 pt-4 border-t border-slate-100">
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <!-- Nomor WhatsApp -->
-                        <div class="sm:col-span-2 space-y-1">
+                        <div id="service_phone_section" class="sm:col-span-2 space-y-1">
                             <label for="phone_number" class="block text-xs font-semibold text-slate-700">
                                 Nomor WhatsApp Aktif <span class="text-rose-500">*</span>
                             </label>
@@ -576,7 +576,7 @@
                     </div>
 
                     <!-- Upload Berkas Lampiran -->
-                    <div class="space-y-2 pt-2" x-data="{
+                    <div id="service_attachment_section" class="space-y-2 pt-2" x-data="{
                         fileName: '',
                         fileSize: '',
                         isImage: false,
@@ -655,7 +655,7 @@
                 </div>
 
                 <!-- Tombol Submit / Tombol Aksi Autentikasi -->
-                <div class="pt-4 border-t border-slate-100">
+                <div id="service_submit_section" class="pt-4 border-t border-slate-100">
                     @guest
                         <a href="{{ route('login', ['redirect' => route('services.index')]) }}" class="w-full px-8 py-3.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm shadow-md shadow-amber-500/20 transition-all flex items-center justify-center gap-2">
                             <i class="fa-solid fa-lock text-xs"></i>

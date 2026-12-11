@@ -3,6 +3,9 @@
     $tourRoute = request()->route()?->getName() ?: trim((string) request()->path(), '/');
     $isAdminArea = request()->is('admin') || request()->is('admin/*');
     $isCreateOrEditRoute = str_ends_with($tourRoute, '.create') || str_ends_with($tourRoute, '.edit');
+    $isLoggedInCitizen = auth()->check() && ! $isAdminArea;
+    $citizenVerifyStatus = $isLoggedInCitizen ? (string) (auth()->user()?->masyarakat?->status_verifikasi ?? '') : '';
+    $isCitizenVerified = $citizenVerifyStatus === 'terverifikasi';
     $decodedPageTitle = html_entity_decode(
         trim((string) View::yieldContent('page_title', View::yieldContent('title', 'Halaman Portal'))),
         ENT_QUOTES,
@@ -93,22 +96,103 @@
                 ['target' => '@getcard, @search', 'icon' => 'fa-magnifying-glass', 'title' => 'Pelacakan Kode Tracking Surat', 'desc' => 'Masukkan Kode Tracking surat Anda (contoh: MLS-YYYYMMDD-XXXX) pada kartu ini lalu klik Lacak untuk memantau progres verifikasi atau mengunduh PDF TTE.'],
             ],
         ],
-        str_starts_with($tourRoute, 'services.') => [
-            'key' => 'public_services',
+        $tourRoute === 'services.edit' => [
+            'key' => 'public_services_edit',
             'area' => 'Website Publik',
-            'menu' => 'Pelayanan Surat Mandiri',
+            'menu' => 'Perbaikan Berkas Surat',
             'steps' => [
-                ['target' => '@formcard', 'icon' => 'fa-file-signature', 'title' => 'Kartu Formulir Pengajuan Surat', 'desc' => 'Pilih jenis layanan surat, lengkapi data pemohon & nomor WhatsApp aktif, unggah berkas persyaratan (otomatis wajib jika nama/WA berbeda dari profil), lalu kirim permohonan pada satu kartu formulir ini.'],
-                ['target' => '@cardof:main a[href*="/lacak"]', 'icon' => 'fa-magnifying-glass', 'title' => 'Lacak Status & Unduh Surat TTE', 'desc' => 'Sudah mengajukan surat? Buka halaman Lacak Surat dari kartu ini untuk memantau progres verifikasi dan mengunduh dokumen ber-TTE yang telah disetujui.'],
+                ['target' => '@formcard', 'icon' => 'fa-pen-to-square', 'title' => 'Perbaiki Data & Berkas Permohonan', 'desc' => 'Sesuaikan data atau unggah ulang lampiran berkas sesuai catatan perbaikan dari petugas kecamatan, lalu kirim kembali untuk diverifikasi ulang.'],
             ],
         ],
-        str_starts_with($tourRoute, 'complaints.') => [
-            'key' => 'public_complaints',
-            'area' => 'Website Publik',
+        str_starts_with($tourRoute, 'services.') && ! $isLoggedInCitizen => [
+            'key' => 'public_services_guest_v2',
+            'area' => 'Mode Tamu',
+            'menu' => 'Pelayanan Surat Mandiri',
+            'steps' => [
+                ['target' => '#service_auth_status_banner', 'icon' => 'fa-user-lock', 'title' => 'Wajib Masuk atau Daftar Akun Warga', 'desc' => 'Pengajuan surat resmi ber-TTE Camat wajib menggunakan akun warga terverifikasi. Klik Masuk Akun jika sudah memiliki akun, atau Daftar Akun lalu lengkapi NIK & foto KTP di Profil Pribadi terlebih dahulu.'],
+                ['target' => '#service_type_section', 'icon' => 'fa-list-check', 'title' => 'Input: Pilih Jenis Layanan Surat', 'desc' => 'Pilih jenis surat yang akan diajukan: Rekomendasi Nikah (pengantar KUA) atau Izin Penggunaan Fasilitas Umum (lapangan, aula, dll.). Kolom input di bawah akan berubah otomatis sesuai pilihan.'],
+                ['target' => '@field:#applicant_name_nikah, @field:#applicant_name_fasilitas', 'icon' => 'fa-user', 'title' => 'Input: Nama Lengkap Pemohon', 'desc' => 'Diisi nama lengkap sesuai KTP (huruf). Setelah Anda login, kolom ini otomatis terisi dari profil warga dan tetap dapat diedit bila dibutuhkan.'],
+                ['target' => '@field:#birth_place', 'icon' => 'fa-location-dot', 'title' => 'Input: Tempat Lahir', 'desc' => 'Diisi nama kota atau kabupaten tempat lahir pemohon sesuai KTP (contoh: Palanro / Barru). Otomatis terisi dari profil setelah login.'],
+                ['target' => '@field:#birth_date', 'icon' => 'fa-calendar-days', 'title' => 'Input: Tanggal Lahir', 'desc' => 'Pilih tanggal, bulan, dan tahun lahir pemohon sesuai KTP. Data ini otomatis sinkron dengan profil akun warga setelah Anda masuk.'],
+                ['target' => '@field:#religion', 'icon' => 'fa-book-open', 'title' => 'Input: Agama', 'desc' => 'Pilih agama pemohon sesuai data kependudukan (Islam, Kristen Protestan, Katolik, Hindu, Buddha, atau Khonghucu).'],
+                ['target' => '@field:#job', 'icon' => 'fa-briefcase', 'title' => 'Input: Pekerjaan', 'desc' => 'Tuliskan pekerjaan pemohon saat ini sesuai KTP (contoh: Wiraswasta, PNS, Petani, Pelajar/Mahasiswa, atau Ibu Rumah Tangga).'],
+                ['target' => '@field:#village_id_nikah, @field:#village_id_fasilitas', 'icon' => 'fa-map-pin', 'title' => 'Input: Asal Kelurahan / Desa', 'desc' => 'Pilih asal domisili pemohon dari 3 Kelurahan (Palanro, Mallawa, Bojo Baru) atau 5 Desa (Cilellang, Nepo, Bojo, Kupa, Manuba) di Kecamatan Mallusetasi.'],
+                ['target' => '@field:#address_nikah', 'icon' => 'fa-house', 'title' => 'Input: Alamat Lengkap', 'desc' => 'Ketik alamat tempat tinggal saat ini secara singkat dan jelas (nama jalan, RT/RW, dusun atau lingkungan).'],
+                ['target' => '@field:#marriage_location', 'icon' => 'fa-heart', 'title' => 'Input: Tempat Lokasi Pernikahan', 'desc' => 'Isikan rencana lokasi pelaksanaan akad nikah (contoh: KUA Mallusetasi atau kediaman mempelai di Kelurahan Palanro).'],
+                ['target' => '@field:#facility_type', 'icon' => 'fa-building', 'title' => 'Input: Jenis Fasilitas Diminta', 'desc' => 'Tuliskan nama fasilitas umum yang ingin digunakan (contoh: Lapangan Sepak Bola Palanro atau Aula Kantor Camat).'],
+                ['target' => '@field:#usage_date', 'icon' => 'fa-calendar-days', 'title' => 'Input: Tanggal Penggunaan', 'desc' => 'Pilih tanggal pelaksanaan kegiatan penggunaan fasilitas umum.'],
+                ['target' => '@field:#usage_time', 'icon' => 'fa-clock', 'title' => 'Input: Waktu Penggunaan', 'desc' => 'Tentukan jam mulai kegiatan penggunaan fasilitas umum.'],
+                ['target' => '@field:#facility_location', 'icon' => 'fa-location-dot', 'title' => 'Input: Tempat Fasilitas', 'desc' => 'Tuliskan lokasi lengkap fasilitas umum yang dimohonkan.'],
+                ['target' => '@field:#purpose_description', 'icon' => 'fa-align-left', 'title' => 'Input: Uraian Keperluan Penggunaan', 'desc' => 'Jelaskan maksud kegiatan, penyelenggara, serta perkiraan jumlah peserta.'],
+                ['target' => '#service_phone_section', 'icon' => 'fa-brands fa-whatsapp', 'title' => 'Input: Nomor WhatsApp Aktif', 'desc' => 'Masukkan nomor WhatsApp aktif (angka saja, contoh: 0812xxxxxxxx) untuk menerima notifikasi progres surat dan tautan unduh PDF selesai.'],
+                ['target' => '#service_attachment_section', 'icon' => 'fa-cloud-arrow-up', 'title' => 'Input: Unggah Berkas Persyaratan', 'desc' => 'Siapkan file JPG, PNG, atau PDF (maks. 5 MB) seperti foto KTP atau surat pengantar. Setelah login, unggah berkas otomatis wajib jika Nama Lengkap atau Nomor WhatsApp diubah dari profil.'],
+                ['target' => '#service_submit_section', 'icon' => 'fa-right-to-bracket', 'title' => 'Tombol Masuk untuk Mengajukan', 'desc' => 'Karena Anda belum login, tombol di bagian bawah ini akan membawa Anda ke halaman Masuk Akun terlebih dahulu sebelum dapat mengirim permohonan.'],
+                ['target' => '@cardof:main a[href*="/lacak"]', 'icon' => 'fa-magnifying-glass', 'title' => 'Lacak Surat Tanpa Perlu Login', 'desc' => 'Jika sudah memiliki Kode Tracking dari pengajuan sebelumnya, Anda tetap dapat mengecek status surat langsung dari kartu ini.'],
+            ],
+        ],
+        str_starts_with($tourRoute, 'services.') && $isLoggedInCitizen => [
+            'key' => 'public_services_auth_v2',
+            'area' => 'Akun Warga',
+            'menu' => 'Pelayanan Surat Mandiri',
+            'steps' => [
+                [
+                    'target' => '#service_auth_status_banner',
+                    'icon' => $isCitizenVerified ? 'fa-circle-check' : 'fa-id-card',
+                    'title' => $isCitizenVerified ? 'Status Akun Terverifikasi (Siap Ajukan)' : 'Periksa Status Verifikasi Akun Anda',
+                    'desc' => $isCitizenVerified
+                        ? 'Akun dan NIK Anda telah divalidasi admin! Data identitas, domisili, dan WhatsApp dari profil sudah terisi otomatis pada input formulir di bawah.'
+                        : 'Pastikan data Profil Pribadi & foto KTP sudah lengkap dan tervalidasi admin. Jika belum lengkap atau perlu perbaikan, klik tombol menuju Profil Pribadi pada kotak ini terlebih dahulu.',
+                ],
+                ['target' => '#service_type_section', 'icon' => 'fa-file-signature', 'title' => 'Input: Pilih Jenis Layanan Surat', 'desc' => 'Pilih Rekomendasi Nikah (pengantar KUA) atau Izin Penggunaan Fasilitas Umum. Input formulir di bawah akan menyesuaikan jenis layanan yang Anda pilih.'],
+                ['target' => '@field:#applicant_name_nikah, @field:#applicant_name_fasilitas', 'icon' => 'fa-user', 'title' => 'Input: Nama Lengkap Pemohon', 'desc' => 'Sudah terisi otomatis dari profil akun Anda. Kolom ini tetap dapat diedit bila mengurus atas nama orang lain — namun bila diubah, unggah berkas persyaratan otomatis menjadi wajib.'],
+                ['target' => '@field:#birth_place', 'icon' => 'fa-location-dot', 'title' => 'Input: Tempat Lahir', 'desc' => 'Periksa atau isi tempat lahir pemohon sesuai KTP (contoh: Palanro / Barru).'],
+                ['target' => '@field:#birth_date', 'icon' => 'fa-calendar-days', 'title' => 'Input: Tanggal Lahir', 'desc' => 'Periksa atau pilih tanggal lahir pemohon sesuai KTP melalui pemilih tanggal ini.'],
+                ['target' => '@field:#religion', 'icon' => 'fa-book-open', 'title' => 'Input: Agama', 'desc' => 'Pilih agama pemohon yang sesuai dengan data identitas KTP.'],
+                ['target' => '@field:#job', 'icon' => 'fa-briefcase', 'title' => 'Input: Pekerjaan', 'desc' => 'Isi atau perbarui pekerjaan pemohon sesuai KTP (contoh: Wiraswasta, PNS, Petani, Mahasiswa).'],
+                ['target' => '@field:#village_id_nikah, @field:#village_id_fasilitas', 'icon' => 'fa-map-pin', 'title' => 'Input: Asal Kelurahan / Desa', 'desc' => 'Sudah terisi sesuai domisili profil Anda (3 Kelurahan / 5 Desa di Kecamatan Mallusetasi). Pastikan kelurahan/desa sudah benar.'],
+                ['target' => '@field:#address_nikah', 'icon' => 'fa-house', 'title' => 'Input: Alamat Lengkap', 'desc' => 'Periksa atau lengkapi alamat domisili saat ini (nama jalan, RT/RW, dusun/lingkungan).'],
+                ['target' => '@field:#marriage_location', 'icon' => 'fa-heart', 'title' => 'Input: Tempat Lokasi Pernikahan', 'desc' => 'Wajib diisi dengan tempat pelaksanaan pernikahan yang dituju (contoh: KUA Mallusetasi / Kediaman Mempelai di Kelurahan Palanro).'],
+                ['target' => '@field:#facility_type', 'icon' => 'fa-building', 'title' => 'Input: Jenis Fasilitas Diminta', 'desc' => 'Tuliskan fasilitas umum yang akan dipakai (contoh: Lapangan Sepak Bola Palanro / Aula Kantor Camat).'],
+                ['target' => '@field:#usage_date', 'icon' => 'fa-calendar-days', 'title' => 'Input: Hari / Tanggal Penggunaan', 'desc' => 'Pilih tanggal pelaksanaan kegiatan penggunaan fasilitas umum.'],
+                ['target' => '@field:#usage_time', 'icon' => 'fa-clock', 'title' => 'Input: Waktu Penggunaan', 'desc' => 'Isikan jam pelaksanaan penggunaan fasilitas umum.'],
+                ['target' => '@field:#facility_location', 'icon' => 'fa-location-dot', 'title' => 'Input: Tempat Fasilitas', 'desc' => 'Isikan alamat atau nama tempat fasilitas yang dimohonkan.'],
+                ['target' => '@field:#purpose_description', 'icon' => 'fa-align-left', 'title' => 'Input: Uraian Keperluan Penggunaan', 'desc' => 'Jelaskan maksud, tujuan kegiatan, serta perkiraan jumlah peserta.'],
+                ['target' => '#service_phone_section', 'icon' => 'fa-brands fa-whatsapp', 'title' => 'Input: Nomor WhatsApp Aktif', 'desc' => 'Otomatis terisi dari profil Anda. Jika diganti ke nomor lain, notifikasi status & tautan PDF wajib dikirim ke nomor ini (mengabaikan pengaturan WA profil) dan unggah berkas menjadi wajib.'],
+                ['target' => '#service_attachment_section', 'icon' => 'fa-cloud-arrow-up', 'title' => 'Input: Unggah Berkas Persyaratan', 'desc' => 'Pilih atau tarik file JPG, PNG, atau PDF (maks. 5 MB) seperti foto KTP / surat pengantar. Bersifat opsional bila memakai Nama & WhatsApp profil, namun otomatis WAJIB bila Nama atau WhatsApp diubah.'],
+                ['target' => '#service_submit_section', 'icon' => 'fa-paper-plane', 'title' => 'Tombol Kirim Permohonan Surat', 'desc' => 'Periksa kembali semua input lalu tekan tombol ini untuk mengirim permohonan. Anda akan memperoleh Kode Tracking dan riwayatnya otomatis tersimpan di akun Anda.'],
+                ['target' => '@cardof:main a[href*="/lacak"]', 'icon' => 'fa-magnifying-glass', 'title' => 'Lacak Status & Unduh PDF TTE', 'desc' => 'Buka halaman Lacak Surat dari kartu ini atau melalui menu Akun → Riwayat untuk memantau verifikasi dan mengunduh PDF ber-TTE Camat.'],
+            ],
+        ],
+        str_starts_with($tourRoute, 'complaints.') && ! $isLoggedInCitizen => [
+            'key' => 'public_complaints_guest_v2',
+            'area' => 'Mode Tamu',
             'menu' => 'Pengaduan Masyarakat',
             'steps' => [
-                ['target' => '@getcard', 'icon' => 'fa-magnifying-glass', 'title' => 'Cek Tanggapan Nomor Tiket', 'desc' => 'Masukkan Nomor Tiket pengaduan yang Anda terima pada kartu ini untuk memantau status dan jawaban resmi petugas kecamatan.'],
-                ['target' => '@formcard', 'icon' => 'fa-bullhorn', 'title' => 'Kartu Formulir Pengaduan Warga', 'desc' => 'Lengkapi identitas pelapor, pilih kategori aduan, tuliskan uraian laporan, unggah foto bukti lapangan, lalu kirim pengaduan Anda pada kartu formulir ini.'],
+                ['target' => '@field:#sender_name', 'icon' => 'fa-user', 'title' => 'Input: Nama Lengkap Pelapor (Mode Tamu)', 'desc' => 'Karena Anda belum login, ketikkan Nama Lengkap Anda sesuai identitas secara manual. (Tips: jika masuk akun warga, kolom ini terisi otomatis dan riwayat tersimpan di akun.)'],
+                ['target' => '@field:#phone', 'icon' => 'fa-brands fa-whatsapp', 'title' => 'Input: Nomor WhatsApp Pelapor', 'desc' => 'Masukkan nomor WhatsApp aktif Anda (hanya angka, contoh: 0812xxxxxxxx) agar petugas kecamatan dapat mengirimkan perkembangan dan tanggapan laporan.'],
+                ['target' => '@field:#village_id', 'icon' => 'fa-map-pin', 'title' => 'Input: Desa / Kelurahan', 'desc' => 'Pilih asal atau wilayah lokasi laporan dari 3 Kelurahan (Palanro, Mallawa, Bojo Baru) atau 5 Desa (Cilellang, Nepo, Bojo, Kupa, Manuba).'],
+                ['target' => '@field:#category', 'icon' => 'fa-tags', 'title' => 'Input: Kategori Pengaduan', 'desc' => 'Pilih kategori laporan yang paling sesuai (Infrastruktur, PJU, Kebersihan, Ketertiban, Pelayanan Publik, Bantuan Sosial, atau Lainnya). Kategori tertentu mewajibkan unggah foto bukti.'],
+                ['target' => '@field:#location', 'icon' => 'fa-location-dot', 'title' => 'Input: Lokasi Kejadian', 'desc' => 'Tuliskan alamat atau patokan lokasi kejadian secara rinci (nama jalan, dusun, RT/RW, atau titik patokan sekitar) agar petugas mudah melakukan peninjauan lapangan.'],
+                ['target' => '@field:#review_content', 'icon' => 'fa-align-left', 'title' => 'Input: Uraian Pengaduan', 'desc' => 'Jelaskan kronologi kejadian, waktu, kondisi lapangan, serta dampak yang dialami warga secara jelas dan objektif.'],
+                ['target' => '#complaint_evidence_section', 'icon' => 'fa-cloud-arrow-up', 'title' => 'Input: Unggah Lampiran Bukti Pendukung', 'desc' => 'Klik atau tarik file foto/dokumen bukti (JPG, PNG, WEBP, atau PDF maks. 5 MB). WAJIB diisi untuk kategori Infrastruktur & Fasilitas Umum, PJU, Kebersihan & Lingkungan Hidup, serta Ketertiban & Keamanan Umum.'],
+                ['target' => '#complaint_submit_section', 'icon' => 'fa-paper-plane', 'title' => 'Tombol Kirim Pengaduan', 'desc' => 'Pastikan seluruh kolom sudah lengkap lalu tekan Kirim Pengaduan. Catat Nomor Tiket (contoh: ADU-2026-001) yang muncul setelah berhasil terkirim.'],
+                ['target' => '@getcard', 'icon' => 'fa-magnifying-glass', 'title' => 'Penting untuk Tamu: Cek Tanggapan via Nomor Tiket', 'desc' => 'Karena Anda melapor tanpa login, masukkan Nomor Tiket pada kartu ini kapan saja untuk mengecek status penanganan dan membaca jawaban resmi petugas kecamatan.'],
+            ],
+        ],
+        str_starts_with($tourRoute, 'complaints.') && $isLoggedInCitizen => [
+            'key' => 'public_complaints_auth_v2',
+            'area' => 'Akun Warga',
+            'menu' => 'Pengaduan Masyarakat',
+            'steps' => [
+                ['target' => '@field:#sender_name', 'icon' => 'fa-user-check', 'title' => 'Input: Nama Lengkap (Otomatis dari Akun)', 'desc' => 'Karena Anda sudah login, Nama Lengkap sudah terisi otomatis dari profil akun warga Anda. Periksa kembali kesesuaiannya sebelum melanjutkan.'],
+                ['target' => '@field:#phone', 'icon' => 'fa-brands fa-whatsapp', 'title' => 'Input: Nomor WhatsApp (Otomatis dari Akun)', 'desc' => 'Nomor WhatsApp sudah terisi otomatis dari profil Anda untuk menerima notifikasi balasan petugas. Anda tetap dapat menyesuaikannya jika diperlukan.'],
+                ['target' => '@field:#village_id', 'icon' => 'fa-map-pin', 'title' => 'Input: Desa / Kelurahan', 'desc' => 'Sudah terpilih otomatis sesuai domisili akun Anda. Anda dapat menggantinya apabila lokasi aduan berada di kelurahan atau desa lain di Kecamatan Mallusetasi.'],
+                ['target' => '@field:#category', 'icon' => 'fa-tags', 'title' => 'Input: Kategori Pengaduan', 'desc' => 'Pilih kategori pengaduan yang sesuai (Infrastruktur, PJU, Kebersihan, Ketertiban, Pelayanan Publik, Bantuan Sosial, atau Lainnya).'],
+                ['target' => '@field:#location', 'icon' => 'fa-location-dot', 'title' => 'Input: Lokasi Kejadian', 'desc' => 'Tuliskan alamat detail atau patokan titik kejadian (nama jalan, RT/RW, dusun/lingkungan) untuk mempermudah peninjauan lapangan.'],
+                ['target' => '@field:#review_content', 'icon' => 'fa-align-left', 'title' => 'Input: Uraian Pengaduan', 'desc' => 'Uraikan kronologi, waktu kejadian, serta dampak yang dialami warga secara lengkap dan jelas.'],
+                ['target' => '#complaint_evidence_section', 'icon' => 'fa-cloud-arrow-up', 'title' => 'Input: Unggah Lampiran Bukti Pendukung', 'desc' => 'Pilih atau tarik foto/berkas bukti (JPG, PNG, WEBP, atau PDF maks. 5 MB). Khusus kategori Infrastruktur & Fasilitas Umum, PJU, Kebersihan & Lingkungan, serta Ketertiban & Keamanan, unggah bukti bersifat WAJIB.'],
+                ['target' => '#complaint_submit_section', 'icon' => 'fa-paper-plane', 'title' => 'Tombol Kirim Pengaduan', 'desc' => 'Klik Kirim Pengaduan untuk mengirim laporan ke petugas kecamatan. Aduan otomatis tercatat di menu Akun → Riwayat dan notifikasi tindak lanjut akan dikirim ke perangkat & WhatsApp Anda.'],
+                ['target' => '@getcard', 'icon' => 'fa-magnifying-glass', 'title' => 'Pantau Cepat via Nomor Tiket', 'desc' => 'Selain lewat menu Akun → Riwayat, Anda juga dapat langsung mengecek status dan tanggapan resmi petugas dengan memasukkan Nomor Tiket di kartu ini.'],
             ],
         ],
 
@@ -395,33 +479,35 @@ body.spotlight-tour-in-main header.sticky {
 .spotlight-ancestor-elevated {
     z-index: 60 !important;
 }
-.spotlight-mask-panel {
+#spotlightOverlay {
     position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100lvh;
+    min-height: 100vh;
     z-index: 100010 !important;
-    background: rgba(3, 13, 27, 0.72);
-    backdrop-filter: blur(3px);
-    -webkit-backdrop-filter: blur(3px);
+    background: rgba(3, 13, 27, 0.74);
+    backdrop-filter: blur(3.5px);
+    -webkit-backdrop-filter: blur(3.5px);
     pointer-events: auto;
 }
-.spotlight-mask-panel.is-smooth {
-    transition: top 220ms cubic-bezier(0.22, 1, 0.36, 1),
-                left 220ms cubic-bezier(0.22, 1, 0.36, 1),
-                width 220ms cubic-bezier(0.22, 1, 0.36, 1),
-                height 220ms cubic-bezier(0.22, 1, 0.36, 1);
+#spotlightFallbackSvg {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100lvh;
+    min-height: 100vh;
+    z-index: 100010 !important;
+    pointer-events: auto;
 }
 #spotlightHighlightRing {
     position: fixed;
     z-index: 100015 !important;
     pointer-events: none;
+    box-sizing: border-box;
     border-radius: 16px;
     border: 2px solid #38bdf8;
     animation: spotlightRingPulse 2.2s ease-in-out infinite;
-}
-#spotlightHighlightRing.is-smooth {
-    transition: top 220ms cubic-bezier(0.22, 1, 0.36, 1),
-                left 220ms cubic-bezier(0.22, 1, 0.36, 1),
-                width 220ms cubic-bezier(0.22, 1, 0.36, 1),
-                height 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 #spotlightTooltipCard {
     position: fixed;
@@ -443,13 +529,13 @@ body.spotlight-tour-in-main header.sticky {
 </style>
 
 {{-- ===================================================================== --}}
-{{-- 1. OVERLAY 4-PANEL SPOTLIGHT (GELAP + BLUR, ELEMEN FOKUS TETAP TERANG) --}}
+{{-- 1. OVERLAY SPOTLIGHT SUDUT MELENGKUNG PRESISI (TANPA BOCOR SUDUT)     --}}
 {{-- ===================================================================== --}}
 <div id="spotlightTourRoot" class="hidden" aria-live="polite">
-    <div id="spotlightMaskTop" class="spotlight-mask-panel" aria-hidden="true"></div>
-    <div id="spotlightMaskBottom" class="spotlight-mask-panel" aria-hidden="true"></div>
-    <div id="spotlightMaskLeft" class="spotlight-mask-panel" aria-hidden="true"></div>
-    <div id="spotlightMaskRight" class="spotlight-mask-panel" aria-hidden="true"></div>
+    <div id="spotlightOverlay" aria-hidden="true"></div>
+    <svg id="spotlightFallbackSvg" class="hidden" aria-hidden="true">
+        <path id="spotlightFallbackPath" fill="rgba(3, 13, 27, 0.76)" fill-rule="evenodd" d=""></path>
+    </svg>
     <div id="spotlightHighlightRing" class="hidden" aria-hidden="true"></div>
 
     {{-- ================================================================= --}}
@@ -569,13 +655,19 @@ document.addEventListener('DOMContentLoaded', function () {
     const curatedSteps = @json($tourConfig['steps']);
 
     const root = document.getElementById('spotlightTourRoot');
-    const maskTop = document.getElementById('spotlightMaskTop');
-    const maskBottom = document.getElementById('spotlightMaskBottom');
-    const maskLeft = document.getElementById('spotlightMaskLeft');
-    const maskRight = document.getElementById('spotlightMaskRight');
+    const overlayEl = document.getElementById('spotlightOverlay');
+    const fallbackSvg = document.getElementById('spotlightFallbackSvg');
+    const fallbackPath = document.getElementById('spotlightFallbackPath');
     const ringEl = document.getElementById('spotlightHighlightRing');
     const tooltipEl = document.getElementById('spotlightTooltipCard');
     const arrowEl = document.getElementById('spotlightArrow');
+
+    const supportsEvenOddPath = typeof CSS !== 'undefined'
+        && typeof CSS.supports === 'function'
+        && (
+            CSS.supports('clip-path', 'path(evenodd, "M 0 0 H 10 V 10 H 0 Z")')
+            || CSS.supports('-webkit-clip-path', 'path(evenodd, "M 0 0 H 10 V 10 H 0 Z")')
+        );
 
     const iconEl = document.getElementById('spotlightIcon');
     const counterEl = document.getElementById('spotlightCounter');
@@ -602,7 +694,10 @@ document.addEventListener('DOMContentLoaded', function () {
         document.body.appendChild(root);
     }
 
-    const allMasks = [maskTop, maskBottom, maskLeft, maskRight];
+    if (!supportsEvenOddPath && overlayEl && fallbackSvg) {
+        overlayEl.classList.add('hidden');
+        fallbackSvg.classList.remove('hidden');
+    }
 
     // ---- Penyimpanan status selesai (localStorage + cookie fallback) ----
     const isTourDone = () => {
@@ -684,6 +779,21 @@ document.addEventListener('DOMContentLoaded', function () {
     };
 
     const resolveSmartToken = (token) => {
+        if (token.startsWith('@field:')) {
+            const innerSelector = token.slice(7).trim();
+            try {
+                const inp = document.querySelector(innerSelector);
+                if (inp && isElementVisible(inp)) {
+                    const wrap = inp.parentElement;
+                    if (wrap && isElementVisible(wrap) && wrap.getBoundingClientRect().height < 260) {
+                        return wrap;
+                    }
+                    return inp;
+                }
+            } catch (e) {}
+            return null;
+        }
+
         if (token.startsWith('@cardof:')) {
             const innerSelector = token.slice(8).trim();
             try {
@@ -930,25 +1040,90 @@ document.addEventListener('DOMContentLoaded', function () {
         return isAdminArea ? 104 : 100;
     };
 
-    const setSmoothMode = (enabled) => {
-        allMasks.forEach((m) => m && m.classList.toggle('is-smooth', enabled));
-        if (ringEl) ringEl.classList.toggle('is-smooth', enabled);
+    let morphRafId = null;
+    let lastBox = null;
+
+    const cancelMorph = () => {
+        if (morphRafId) {
+            cancelAnimationFrame(morphRafId);
+            morphRafId = null;
+        }
+    };
+
+    // Buat path SVG evenodd dengan 4 sudut melengkung presisi (atas-kiri, atas-kanan, bawah-kanan, bawah-kiri)
+    const buildRoundedHolePath = (vw, vh, x, y, w, h, radius) => {
+        const r = Math.max(0, Math.min(radius, w / 2, h / 2));
+        if (r < 0.5) {
+            return `M 0 0 H ${vw} V ${vh} H 0 Z M ${x} ${y} H ${x + w} V ${y + h} H ${x} Z`;
+        }
+        const x1 = x + r;
+        const x2 = x + w - r;
+        const y1 = y + r;
+        const y2 = y + h - r;
+
+        return [
+            `M 0 0 H ${vw} V ${vh} H 0 Z`,
+            `M ${x1} ${y}`,
+            `H ${x2}`,
+            `A ${r} ${r} 0 0 1 ${x + w} ${y1}`,
+            `V ${y2}`,
+            `A ${r} ${r} 0 0 1 ${x2} ${y + h}`,
+            `H ${x1}`,
+            `A ${r} ${r} 0 0 1 ${x} ${y2}`,
+            `V ${y1}`,
+            `A ${r} ${r} 0 0 1 ${x1} ${y}`,
+            'Z',
+        ].join(' ');
+    };
+
+    // Terapkan lubang overlay + ring biru secara atomik di frame yang sama agar 4 sudut selalu 100% rapat
+    const paintSpotlightBox = (vw, fullH, box, isNavbar) => {
+        const cutLeft = Math.round(box.x);
+        const cutTop = Math.round(box.y);
+        const cutW = Math.max(2, Math.round(box.w));
+        const cutH = Math.max(2, Math.round(box.h));
+        const cutRadius = Math.max(0, Math.round(Math.min(box.r, cutW / 2, cutH / 2)));
+
+        const holeInset = isNavbar ? 0 : 1;
+        const holeX = cutLeft + holeInset;
+        const holeY = cutTop + holeInset;
+        const holeW = Math.max(2, cutW - holeInset * 2);
+        const holeH = Math.max(2, cutH - holeInset * 2);
+        const holeR = Math.max(0, cutRadius - holeInset);
+        const pathD = buildRoundedHolePath(vw, fullH, holeX, holeY, holeW, holeH, holeR);
+
+        if (supportsEvenOddPath && overlayEl) {
+            const clipVal = `path(evenodd, "${pathD}")`;
+            overlayEl.style.clipPath = clipVal;
+            overlayEl.style.webkitClipPath = clipVal;
+        } else if (fallbackSvg && fallbackPath) {
+            fallbackSvg.setAttribute('viewBox', `0 0 ${vw} ${fullH}`);
+            fallbackPath.setAttribute('d', pathD);
+        }
+
+        ringEl.classList.remove('hidden');
+        ringEl.style.borderRadius = cutRadius + 'px';
+        ringEl.style.top = cutTop + 'px';
+        ringEl.style.left = cutLeft + 'px';
+        ringEl.style.width = cutW + 'px';
+        ringEl.style.height = cutH + 'px';
+
+        lastBox = { x: cutLeft, y: cutTop, w: cutW, h: cutH, r: cutRadius };
     };
 
     const setFullDimOverlay = () => {
-        const vw = window.innerWidth;
-        const vh = window.innerHeight;
-        maskTop.style.top = '0px';
-        maskTop.style.left = '0px';
-        maskTop.style.width = vw + 'px';
-        maskTop.style.height = vh + 'px';
+        cancelMorph();
+        lastBox = null;
+        const vw = Math.max(window.innerWidth, document.documentElement.clientWidth || 0);
+        const vh = Math.max(window.innerHeight, document.documentElement.clientHeight || 0);
 
-        [maskBottom, maskLeft, maskRight].forEach((m) => {
-            m.style.top = '0px';
-            m.style.left = '0px';
-            m.style.width = '0px';
-            m.style.height = '0px';
-        });
+        if (supportsEvenOddPath && overlayEl) {
+            overlayEl.style.clipPath = 'none';
+            overlayEl.style.webkitClipPath = 'none';
+        } else if (fallbackSvg && fallbackPath) {
+            fallbackSvg.setAttribute('viewBox', `0 0 ${vw} ${vh}`);
+            fallbackPath.setAttribute('d', `M 0 0 H ${vw} V ${vh} H 0 Z`);
+        }
 
         ringEl.classList.add('hidden');
         arrowEl.classList.add('hidden');
@@ -965,7 +1140,33 @@ document.addEventListener('DOMContentLoaded', function () {
         arrowEl.classList.add('hidden');
     };
 
-    const updateSpotlightGeometry = () => {
+    const computeConformalRadius = (el, rect, cutW, cutH, padAvg) => {
+        const st = window.getComputedStyle(el);
+        const rawRadius = parseFloat(st.borderTopLeftRadius || '0') || 0;
+
+        // 1. Tombol melingkar penuh (mis. SiMallu Bot, tombol lonceng bulat)
+        if (Math.abs(rect.width - rect.height) < 6 && rawRadius >= Math.min(rect.width, rect.height) * 0.45) {
+            return Math.round(Math.min(cutW, cutH) / 2);
+        }
+
+        // 2. Elemen yang sudah punya border-radius (card rounded-3xl, input rounded-xl, tombol rounded-2xl)
+        if (rawRadius >= 6) {
+            return Math.round(Math.min(rawRadius + Math.round(padAvg * 0.45), 34, cutW / 2, cutH / 2));
+        }
+
+        // 3. Container wrapper tanpa border-radius (mis. grid 4 kartu ringkasan atau @field label+input)
+        const firstChild = el.firstElementChild;
+        if (firstChild) {
+            const childRadius = parseFloat(window.getComputedStyle(firstChild).borderTopLeftRadius || '0') || 0;
+            if (childRadius >= 18) {
+                return Math.round(Math.min(childRadius + 4, 30, cutW / 2, cutH / 2));
+            }
+        }
+
+        return Math.round(Math.min(16, cutW / 2, cutH / 2));
+    };
+
+    const updateSpotlightGeometry = (animateMorph = false) => {
         if (!isTourOpen) return;
 
         if (isShowingDone) {
@@ -987,13 +1188,23 @@ document.addEventListener('DOMContentLoaded', function () {
 
         const vw = window.innerWidth;
         const vh = window.innerHeight;
+        const fullH = Math.max(vh, document.documentElement.clientHeight || vh);
         const rect = el.getBoundingClientRect();
-        const pad = vw < 640 ? 6 : 8;
 
-        const cutLeft = Math.max(4, Math.floor(rect.left - pad));
-        const cutTop = Math.max(4, Math.floor(rect.top - pad));
-        const cutRight = Math.min(vw - 4, Math.ceil(rect.right + pad));
-        const cutBottom = Math.min(vh - 4, Math.ceil(rect.bottom + pad));
+        const st = window.getComputedStyle(el);
+        const elRawRadius = parseFloat(st.borderTopLeftRadius || '0') || 0;
+        const isCircle = Math.abs(rect.width - rect.height) < 6 && elRawRadius >= Math.min(rect.width, rect.height) * 0.45;
+        const isNavbar = el.tagName === 'NAV' || el.tagName === 'ASIDE';
+
+        // Padding rapi dan seimbang di semua 4 sisi agar sudut tidak menempel pada teks/border elemen
+        const padX = isNavbar ? 0 : (isCircle ? 6 : (vw < 640 ? 10 : 12));
+        const padY = isNavbar ? 0 : (isCircle ? 6 : (vw < 640 ? 8 : 10));
+        const edgeMargin = isNavbar ? 0 : 6;
+
+        const cutLeft = Math.max(edgeMargin, Math.floor(rect.left - padX));
+        const cutTop = Math.max(edgeMargin, Math.floor(rect.top - padY));
+        const cutRight = Math.min(vw - edgeMargin, Math.ceil(rect.right + padX));
+        const cutBottom = Math.min(vh - edgeMargin, Math.ceil(rect.bottom + padY));
         const cutW = Math.max(0, cutRight - cutLeft);
         const cutH = Math.max(0, cutBottom - cutTop);
 
@@ -1003,43 +1214,42 @@ document.addEventListener('DOMContentLoaded', function () {
             return;
         }
 
-        // Update 4 panel masker mengelilingi elemen / card fokus
-        maskTop.style.top = '0px';
-        maskTop.style.left = '0px';
-        maskTop.style.width = vw + 'px';
-        maskTop.style.height = cutTop + 'px';
+        const cutRadius = isNavbar ? 0 : computeConformalRadius(el, rect, cutW, cutH, (padX + padY) / 2);
+        const targetBox = { x: cutLeft, y: cutTop, w: cutW, h: cutH, r: cutRadius };
 
-        maskBottom.style.top = cutBottom + 'px';
-        maskBottom.style.left = '0px';
-        maskBottom.style.width = vw + 'px';
-        maskBottom.style.height = Math.max(0, vh - cutBottom) + 'px';
-
-        maskLeft.style.top = cutTop + 'px';
-        maskLeft.style.left = '0px';
-        maskLeft.style.width = cutLeft + 'px';
-        maskLeft.style.height = cutH + 'px';
-
-        maskRight.style.top = cutTop + 'px';
-        maskRight.style.left = cutRight + 'px';
-        maskRight.style.width = Math.max(0, vw - cutRight) + 'px';
-        maskRight.style.height = cutH + 'px';
-
-        // Update cincin cahaya spotlight (otomatis bulat untuk tombol melingkar seperti SiMallu Bot)
-        const elRadius = parseFloat(window.getComputedStyle(el).borderTopLeftRadius || '0');
-        const isCircle = Math.abs(rect.width - rect.height) < 6 && elRadius >= Math.min(rect.width, rect.height) * 0.45;
-        ringEl.classList.remove('hidden');
-        ringEl.style.borderRadius = isCircle ? '9999px' : '16px';
-        ringEl.style.top = cutTop + 'px';
-        ringEl.style.left = cutLeft + 'px';
-        ringEl.style.width = cutW + 'px';
-        ringEl.style.height = cutH + 'px';
+        cancelMorph();
+        if (animateMorph && lastBox) {
+            const fromBox = { ...lastBox };
+            const startTime = performance.now();
+            const duration = 220;
+            const stepMorph = (now) => {
+                if (!isTourOpen || isShowingDone) return;
+                const t = Math.min(1, (now - startTime) / duration);
+                const ease = 1 - Math.pow(1 - t, 3);
+                paintSpotlightBox(vw, fullH, {
+                    x: fromBox.x + (targetBox.x - fromBox.x) * ease,
+                    y: fromBox.y + (targetBox.y - fromBox.y) * ease,
+                    w: fromBox.w + (targetBox.w - fromBox.w) * ease,
+                    h: fromBox.h + (targetBox.h - fromBox.h) * ease,
+                    r: fromBox.r + (targetBox.r - fromBox.r) * ease,
+                }, isNavbar);
+                if (t < 1) {
+                    morphRafId = requestAnimationFrame(stepMorph);
+                } else {
+                    morphRafId = null;
+                }
+            };
+            morphRafId = requestAnimationFrame(stepMorph);
+        } else {
+            paintSpotlightBox(vw, fullH, targetBox, isNavbar);
+        }
 
         // Hitung posisi tooltip adaptif (bawah -> atas -> kanan -> kiri -> dock bawah)
         const tipRect = tooltipEl.getBoundingClientRect();
         const tipW = tipRect.width || Math.min(390, vw - 24);
         const tipH = tipRect.height || 230;
         const margin = 12;
-        const gap = 14;
+        const gap = 16;
 
         const spaceBelow = vh - cutBottom - margin;
         const spaceAbove = cutTop - margin;
@@ -1110,16 +1320,15 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const startSettleTracking = (durationMs = 520) => {
         if (settleRafId) cancelAnimationFrame(settleRafId);
-        setSmoothMode(false);
+        cancelMorph();
         settleEndTime = performance.now() + durationMs;
         const tick = (now) => {
             if (!isTourOpen) return;
-            updateSpotlightGeometry();
+            updateSpotlightGeometry(false);
             if (now < settleEndTime) {
                 settleRafId = requestAnimationFrame(tick);
             } else {
                 settleRafId = null;
-                setSmoothMode(true);
             }
         };
         settleRafId = requestAnimationFrame(tick);
@@ -1129,8 +1338,7 @@ document.addEventListener('DOMContentLoaded', function () {
         elevateActiveTarget(el);
 
         if (!el || isFixedOrSticky(el)) {
-            setSmoothMode(true);
-            requestAnimationFrame(updateSpotlightGeometry);
+            requestAnimationFrame(() => updateSpotlightGeometry(true));
             return;
         }
 
@@ -1150,8 +1358,7 @@ document.addEventListener('DOMContentLoaded', function () {
             window.scrollTo({ top: Math.round(desiredTop), behavior: 'smooth' });
             startSettleTracking(550);
         } else {
-            setSmoothMode(true);
-            requestAnimationFrame(updateSpotlightGeometry);
+            requestAnimationFrame(() => updateSpotlightGeometry(true));
         }
     };
 
@@ -1201,7 +1408,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (counterEl) counterEl.textContent = 'Selesai';
         if (progressEl) progressEl.style.width = '100%';
 
-        setSmoothMode(true);
+        cancelMorph();
         requestAnimationFrame(() => {
             setFullDimOverlay();
             centerTooltip();
@@ -1210,6 +1417,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const closeTour = (markCompleted = true) => {
         if (markCompleted) saveTourDone();
+        cancelMorph();
+        lastBox = null;
         clearElevatedTarget();
         document.body.classList.remove('spotlight-tour-active');
         isTourOpen = false;
@@ -1262,8 +1471,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const onViewportChange = () => {
         if (!isTourOpen) return;
-        setSmoothMode(false);
-        updateSpotlightGeometry();
+        cancelMorph();
+        updateSpotlightGeometry(false);
     };
     window.addEventListener('scroll', onViewportChange, { passive: true });
     window.addEventListener('resize', onViewportChange, { passive: true });

@@ -324,7 +324,7 @@
 
             <!-- 3D Carousel Stage -->
             <div
-                class="relative h-[300px] sm:h-[400px] md:h-[460px] flex items-center justify-center overflow-hidden select-none"
+                class="relative h-[240px] sm:h-[380px] md:h-[460px] flex items-center justify-center overflow-hidden select-none"
                 style="perspective: 1400px;"
                 @touchstart.passive="onTouchStart($event)"
                 @touchend.passive="onTouchEnd($event)"
@@ -332,9 +332,9 @@
                 @foreach($kknGallery as $gIdx => $slide)
                     <div
                         @click="if (getOffset({{ $gIdx }}) !== 0) goTo({{ $gIdx }})"
-                        :style="getSlideStyle({{ $gIdx }})"
+                        :style="'aspect-ratio: 3 / 2; ' + getSlideStyle({{ $gIdx }})"
                         :class="getOffset({{ $gIdx }}) === 0 ? 'shadow-2xl ring-1 ring-white/25' : 'cursor-pointer hover:opacity-95 shadow-xl ring-1 ring-white/15'"
-                        class="group absolute w-[86%] sm:w-[72%] md:w-[62%] max-w-[680px] aspect-[3/2] rounded-2xl sm:rounded-3xl overflow-hidden transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] bg-gradient-to-br {{ $slide['gradient'] }}"
+                        class="group absolute w-[92%] sm:w-[72%] md:w-[62%] max-w-[680px] rounded-2xl sm:rounded-3xl overflow-hidden transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] bg-gradient-to-br {{ $slide['gradient'] }}"
                     >
                         @if(!empty($slide['image']))
                             @if(!empty($slide['portrait']))
@@ -371,12 +371,12 @@
                         <div class="absolute inset-0 z-20 bg-gradient-to-t from-slate-950/90 via-slate-950/15 to-transparent pointer-events-none"></div>
 
                         <!-- Counter Badge -->
-                        <div class="absolute top-3.5 left-3.5 sm:top-4 sm:left-4 z-20 px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-[10px] font-mono font-bold text-white pointer-events-none">
+                        <div class="absolute top-2.5 left-2.5 sm:top-4 sm:left-4 z-20 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-[9px] sm:text-[10px] font-mono font-bold text-white pointer-events-none">
                             {{ sprintf('%02d', $gIdx + 1) }} / {{ sprintf('%02d', count($kknGallery)) }}
                         </div>
 
                         <!-- Caption Bottom Left -->
-                        <div class="absolute bottom-4 left-4 right-4 sm:bottom-6 sm:left-6 sm:right-6 z-20 text-left pointer-events-none space-y-0.5">
+                        <div class="absolute bottom-3 left-3 right-3 sm:bottom-6 sm:left-6 sm:right-6 z-20 text-left pointer-events-none space-y-0.5">
                             <h3 class="text-sm sm:text-lg font-extrabold text-white tracking-tight line-clamp-1">
                                 {{ $slide['title'] }}
                             </h3>

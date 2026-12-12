@@ -537,31 +537,31 @@
 
                 <!-- Desktop Menu Links -->
                 <div class="hidden md:flex items-center gap-2 lg:gap-3 font-semibold text-sm shrink-0">
-                    <a href="{{ route('home') }}" class="px-3.5 py-2 rounded-xl border-b-2 whitespace-nowrap transition-colors {{ request()->routeIs('home') ? 'bg-blue-600/30 text-sky-300 border-sky-400 shadow-xs' : 'border-transparent text-slate-200 hover:text-white hover:bg-white/10' }}">
+                    <a id="nav_menu_beranda" href="{{ route('home') }}" class="px-3.5 py-2 rounded-xl border-b-2 whitespace-nowrap transition-colors {{ request()->routeIs('home') ? 'bg-blue-600/30 text-sky-300 border-sky-400 shadow-xs' : 'border-transparent text-slate-200 hover:text-white hover:bg-white/10' }}">
                         Beranda
                     </a>
-                    <a href="{{ route('profile') }}" class="px-3.5 py-2 rounded-xl border-b-2 whitespace-nowrap transition-colors {{ request()->routeIs('profile') ? 'bg-blue-600/30 text-sky-300 border-sky-400 shadow-xs' : 'border-transparent text-slate-200 hover:text-white hover:bg-white/10' }}">
+                    <a id="nav_menu_profil" href="{{ route('profile') }}" class="px-3.5 py-2 rounded-xl border-b-2 whitespace-nowrap transition-colors {{ request()->routeIs('profile') ? 'bg-blue-600/30 text-sky-300 border-sky-400 shadow-xs' : 'border-transparent text-slate-200 hover:text-white hover:bg-white/10' }}">
                         Profil
                     </a>
-                    <a href="{{ route('news.index') }}" class="px-3.5 py-2 rounded-xl border-b-2 whitespace-nowrap transition-colors {{ request()->routeIs('news.*') ? 'bg-blue-600/30 text-sky-300 border-sky-400 shadow-xs' : 'border-transparent text-slate-200 hover:text-white hover:bg-white/10' }}">
+                    <a id="nav_menu_berita" href="{{ route('news.index') }}" class="px-3.5 py-2 rounded-xl border-b-2 whitespace-nowrap transition-colors {{ request()->routeIs('news.*') ? 'bg-blue-600/30 text-sky-300 border-sky-400 shadow-xs' : 'border-transparent text-slate-200 hover:text-white hover:bg-white/10' }}">
                         Berita
                     </a>
 
-                    <a href="{{ route('tourism.index') }}" class="px-3.5 py-2 rounded-xl border-b-2 whitespace-nowrap transition-colors {{ request()->routeIs('tourism.*') ? 'bg-blue-600/30 text-sky-300 border-sky-400 shadow-xs' : 'border-transparent text-slate-200 hover:text-white hover:bg-white/10' }}">
+                    <a id="nav_menu_pariwisata" href="{{ route('tourism.index') }}" class="px-3.5 py-2 rounded-xl border-b-2 whitespace-nowrap transition-colors {{ request()->routeIs('tourism.*') ? 'bg-blue-600/30 text-sky-300 border-sky-400 shadow-xs' : 'border-transparent text-slate-200 hover:text-white hover:bg-white/10' }}">
                         Pariwisata
                     </a>
 
-                    <a href="{{ route('services.index') }}" class="px-3.5 py-2 rounded-xl border-b-2 whitespace-nowrap transition-colors {{ request()->routeIs('services.*') ? 'bg-blue-600/30 text-sky-300 border-sky-400 shadow-xs' : 'border-transparent text-slate-200 hover:text-white hover:bg-white/10' }}">
+                    <a id="nav_menu_surat" href="{{ route('services.index') }}" class="px-3.5 py-2 rounded-xl border-b-2 whitespace-nowrap transition-colors {{ request()->routeIs('services.*') ? 'bg-blue-600/30 text-sky-300 border-sky-400 shadow-xs' : 'border-transparent text-slate-200 hover:text-white hover:bg-white/10' }}">
                         Surat
                     </a>
 
-                    <a href="{{ route('complaints.index') }}" class="px-3.5 py-2 rounded-xl border-b-2 whitespace-nowrap transition-colors {{ request()->routeIs('complaints.*') ? 'bg-blue-600/30 text-sky-300 border-sky-400 shadow-xs' : 'border-transparent text-slate-200 hover:text-white hover:bg-white/10' }}">
+                    <a id="nav_menu_pengaduan" href="{{ route('complaints.index') }}" class="px-3.5 py-2 rounded-xl border-b-2 whitespace-nowrap transition-colors {{ request()->routeIs('complaints.*') ? 'bg-blue-600/30 text-sky-300 border-sky-400 shadow-xs' : 'border-transparent text-slate-200 hover:text-white hover:bg-white/10' }}">
                         Pengaduan
                     </a>
 
                     <!-- Dropdown Kelurahan/Desa (Gerbang Portal Website se-Kecamatan) -->
                     <div class="relative" x-data="{ open: false }" @mouseenter="open = true" @mouseleave="open = false">
-                        <button type="button" @click="open = !open" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border-b-2 border-transparent whitespace-nowrap transition-colors text-slate-200 hover:text-white hover:bg-white/10">
+                        <button id="nav_menu_wilayah" type="button" @click="open = !open" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border-b-2 border-transparent whitespace-nowrap transition-colors text-slate-200 hover:text-white hover:bg-white/10">
                             <span>Kelurahan/Desa</span>
                             <i class="fa-solid fa-chevron-down text-[10px] text-slate-400 transition-transform duration-200" :class="open ? 'rotate-180' : ''"></i>
                         </button>
@@ -683,6 +683,7 @@
                 <div class="hidden md:flex items-center gap-2.5 shrink-0 whitespace-nowrap">
                     <!-- Toggle Mode Terang / Gelap (Desktop) -->
                     <button
+                        id="nav_theme_toggle_desktop"
                         type="button"
                         onclick="window.togglePublicTheme()"
                         class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-amber-300 flex items-center justify-center transition-all cursor-pointer shrink-0"
@@ -701,7 +702,7 @@
                             </a>
                         @endif
 
-                        <a href="{{ route('account.history') }}" class="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-xs transition-all shadow-xs flex items-center gap-1.5" title="Riwayat Permohonan & Aduan">
+                        <a id="nav_btn_history" href="{{ route('account.history') }}" class="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-xs transition-all shadow-xs flex items-center gap-1.5" title="Riwayat Permohonan & Aduan">
                             <i class="fa-solid fa-clock-rotate-left text-sky-300"></i>
                             <span>Riwayat</span>
                         </a>
@@ -709,6 +710,7 @@
                         <!-- DROPDOWN MENU AKUN & LOG OUT -->
                         <div class="relative" x-data="{ userMenuOpen: false }">
                             <button 
+                                id="nav_btn_account"
                                 type="button" 
                                 @click="userMenuOpen = !userMenuOpen" 
                                 @click.outside="userMenuOpen = false"
@@ -812,11 +814,11 @@
                             </div>
                         </div>
                     @else
-                        <a href="{{ route('login') }}" class="px-4 py-2 rounded-xl text-slate-200 hover:text-white hover:bg-white/10 font-semibold text-sm transition-all flex items-center gap-2">
+                        <a id="nav_btn_login" href="{{ route('login') }}" class="px-4 py-2 rounded-xl text-slate-200 hover:text-white hover:bg-white/10 font-semibold text-sm transition-all flex items-center gap-2">
                             <i class="fa-solid fa-arrow-right-to-bracket text-xs"></i>
                             <span>Masuk</span>
                         </a>
-                        <a href="{{ route('register') }}" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 hover:from-blue-500 hover:to-sky-400 text-white font-bold text-sm shadow-md shadow-blue-500/30 transition-all active:scale-95">
+                        <a id="nav_btn_register" href="{{ route('register') }}" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 hover:from-blue-500 hover:to-sky-400 text-white font-bold text-sm shadow-md shadow-blue-500/30 transition-all active:scale-95">
                             Daftar
                         </a>
                     @endauth
@@ -825,6 +827,7 @@
                 <!-- Mobile Theme Toggle & Hamburger Button -->
                 <div class="flex items-center gap-1.5 md:hidden">
                     <button
+                        id="nav_theme_toggle_mobile"
                         type="button"
                         onclick="window.togglePublicTheme()"
                         class="p-2 sm:p-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-slate-200 focus:outline-none transition-colors cursor-pointer"
@@ -835,6 +838,7 @@
                         <i class="fa-solid fa-sun text-base text-amber-300 hidden dark:inline"></i>
                     </button>
                     <button 
+                        id="nav_mobile_menu_btn"
                         @click="mobileMenuOpen = true" 
                         type="button" 
                         class="p-2 sm:p-2.5 rounded-xl text-slate-200 hover:text-white hover:bg-white/10 focus:outline-none transition-colors cursor-pointer"

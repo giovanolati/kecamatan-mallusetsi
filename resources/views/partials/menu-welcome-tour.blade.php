@@ -50,11 +50,23 @@
     $tourConfig = match (true) {
         // ================= WEBSITE PUBLIK =================
         $tourRoute === 'home' => [
-            'key' => 'public_home',
+            'key' => 'public_home_v2',
             'area' => 'Website Publik',
             'menu' => 'Beranda',
             'steps' => [
-                ['target' => '@nav', 'icon' => 'fa-compass', 'title' => 'Menu Navigasi Portal', 'desc' => 'Gunakan menu navigasi utama ini untuk membuka Profil Kecamatan, Berita, Pariwisata, Pengajuan Surat Online, Pengaduan, dan akun warga Anda.'],
+                ['target' => '#nav_menu_beranda', 'icon' => 'fa-house', 'title' => 'Menu Beranda', 'desc' => 'Menampilkan ringkasan informasi utama Kecamatan Mallusetasi, sorotan berita, jadwal loket, prakiraan cuaca, dan layanan cepat warga.'],
+                ['target' => '#nav_menu_profil', 'icon' => 'fa-landmark', 'title' => 'Menu Profil Kecamatan', 'desc' => 'Berisi visi misi, sejarah kecamatan, bagan struktur organisasi & daftar pejabat, peta wilayah 3 kelurahan & 5 desa, data kependudukan, serta FAQ.'],
+                ['target' => '#nav_menu_berita', 'icon' => 'fa-newspaper', 'title' => 'Menu Berita & Pengumuman', 'desc' => 'Menyajikan kabar kegiatan pemerintahan terbaru, agenda pembangunan, dan pengumuman resmi Kecamatan Mallusetasi.'],
+                ['target' => '#nav_menu_pariwisata', 'icon' => 'fa-umbrella-beach', 'title' => 'Menu Pariwisata', 'desc' => 'Jelajahi katalog destinasi wisata unggulan Kecamatan Mallusetasi lengkap dengan foto, jam buka, fasilitas, dan rute peta.'],
+                ['target' => '#nav_menu_surat', 'icon' => 'fa-file-signature', 'title' => 'Menu Surat Online', 'desc' => 'Ajukan permohonan surat (Rekomendasi Nikah & Izin Fasilitas Umum) secara daring dengan Tanda Tangan Elektronik (TTE) serta lacak statusnya.'],
+                ['target' => '#nav_menu_pengaduan', 'icon' => 'fa-bullhorn', 'title' => 'Menu Pengaduan Masyarakat', 'desc' => 'Sampaikan keluhan layanan atau laporan fasilitas umum disertai foto bukti, lalu pantau tindak lanjutnya menggunakan Nomor Tiket.'],
+                ['target' => '#nav_menu_wilayah', 'icon' => 'fa-globe', 'title' => 'Menu Kelurahan & Desa', 'desc' => 'Arahkan atau klik untuk membuka daftar tautan resmi website 3 Kelurahan dan 5 Desa se-Kecamatan Mallusetasi.'],
+                ['target' => '#nav_theme_toggle_desktop, #nav_theme_toggle_mobile', 'icon' => 'fa-circle-half-stroke', 'title' => 'Tombol Mode Terang / Gelap', 'desc' => 'Klik ikon bulan atau matahari ini kapan saja untuk mengganti tampilan seluruh halaman warga antara Mode Terang (Light) dan Mode Gelap (Dark).'],
+                ['target' => '#nav_mobile_menu_btn', 'icon' => 'fa-bars', 'title' => 'Tombol Menu Utama (Mobile)', 'desc' => 'Ketuk ikon garis tiga ini untuk membuka seluruh menu website (Beranda, Profil, Berita, Pariwisata, Surat Online, Pengaduan, Kelurahan & Desa) serta tombol Masuk, Daftar, atau Pengaturan Akun Anda.'],
+                ['target' => '#nav_btn_login', 'icon' => 'fa-right-to-bracket', 'title' => 'Tombol Masuk Akun', 'desc' => 'Klik untuk masuk ke akun warga menggunakan email/NIK/username atau akun Google Anda guna mengajukan surat dan memantau riwayat layanan.'],
+                ['target' => '#nav_btn_register', 'icon' => 'fa-user-plus', 'title' => 'Tombol Daftar Akun Warga', 'desc' => 'Belum memiliki akun? Klik tombol Daftar untuk membuat akun warga baru agar dapat mengakses layanan surat online resmi kecamatan.'],
+                ['target' => '#nav_btn_history', 'icon' => 'fa-clock-rotate-left', 'title' => 'Tombol Riwayat Layanan', 'desc' => 'Pintasan cepat untuk melihat seluruh riwayat permohonan surat dan laporan pengaduan Anda beserta status terbarunya.'],
+                ['target' => '#nav_btn_account', 'icon' => 'fa-user-gear', 'title' => 'Tombol Menu Akun Saya', 'desc' => 'Klik untuk membuka Profil Akun Saya (termasuk penghubungan Google Drive), Riwayat Permohonan, Ubah Kata Sandi, atau Keluar (Log Out).'],
                 ['target' => '#jadwal', 'icon' => 'fa-calendar-days', 'title' => 'Jadwal Pelayanan & Cuaca', 'desc' => 'Pantau jam operasional resmi loket Kantor Kecamatan Mallusetasi beserta informasi prakiraan cuaca terkini.'],
                 ['target' => '@cardof:#kontak form', 'icon' => 'fa-pen-to-square', 'title' => 'Formulir Kirim Pesan', 'desc' => 'Isi nama, email, topik, dan pesan pada kartu formulir ini lalu kirim untuk menghubungi petugas Kecamatan Mallusetasi secara langsung.'],
                 ['target' => '@chatbot', 'icon' => 'fa-headset', 'title' => 'Asisten Virtual SiMallu Bot', 'desc' => 'Klik ikon asisten di pojok kanan bawah kapan saja untuk bertanya mengenai syarat surat, jadwal pelayanan, atau informasi kecamatan.'],

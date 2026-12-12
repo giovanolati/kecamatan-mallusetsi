@@ -350,6 +350,12 @@ class LetterManageController extends Controller
             $letter = $pdfGenerator->generate($letter, $letterNumber, $adminNotes);
 
             try {
+                app(\App\Services\GoogleDriveService::class)->uploadLetterPdf($letter);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('[Google Drive] Gagal simpan PDF TTE ke Drive warga: ' . $e->getMessage());
+            }
+
+            try {
                 app(\App\Services\FonnteWhatsappService::class)->sendLetterApproved($letter);
             } catch (\Throwable $e) {
                 \Illuminate\Support\Facades\Log::warning('[Fonnte WA] Gagal kirim notifikasi surat disetujui: ' . $e->getMessage());
@@ -424,6 +430,12 @@ class LetterManageController extends Controller
 
         // Selalu setujui dan generate dokumen resmi PDF dengan QR Code TTE dan TTD Camat
         $letter = $pdfGenerator->generate($letter, $letterNumber, $adminNotes);
+
+        try {
+            app(\App\Services\GoogleDriveService::class)->uploadLetterPdf($letter);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('[Google Drive] Gagal simpan PDF TTE ke Drive warga: ' . $e->getMessage());
+        }
 
         try {
             app(\App\Services\FonnteWhatsappService::class)->sendLetterApproved($letter);

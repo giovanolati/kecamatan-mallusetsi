@@ -23,7 +23,7 @@
         </div>
 
         {{-- Kolom Kanan: Konten Form Profil --}}
-        <div class="lg:col-span-9" data-aos="fade-left" data-aos-duration="700">
+        <div class="lg:col-span-9 space-y-6" data-aos="fade-left" data-aos-duration="700">
             <div class="bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-10 shadow-xs">
                 
                 {{-- Header Box --}}
@@ -111,7 +111,7 @@
                     @csrf
 
                     {{-- Bagian Foto Profil --}}
-                    <div>
+                    <div id="profile_photo_section">
                         <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-3">
                             Foto Profil
                         </label>
@@ -423,7 +423,7 @@
                     </div>
 
                     {{-- Upload Foto KTP --}}
-                    <div class="space-y-3"
+                    <div id="profile_ktp_section" class="space-y-3"
                          x-data="{
                              ktpPreview: null,
                              existingKtp: '{{ $user->foto_ktp ?? '' }}',
@@ -540,6 +540,101 @@
 
                 </form>
 
+            </div>
+
+            {{-- Card Penghubungan Google Drive --}}
+            <div id="profile_google_drive_section" class="bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-10 shadow-xs space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-5">
+                    <div class="flex items-start gap-3.5">
+                        <div class="w-12 h-12 rounded-2xl {{ !empty($user->google_drive_connected) ? 'bg-emerald-50 border-emerald-200 text-emerald-600' : 'bg-blue-50 border-blue-200 text-blue-600' }} border flex items-center justify-center shrink-0 text-xl">
+                            <i class="fa-brands fa-google-drive"></i>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <h3 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">
+                                    Penyimpanan Google Drive
+                                </h3>
+                                @if(!empty($user->google_drive_connected))
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold">
+                                        <i class="fa-solid fa-circle-check text-[10px]"></i>
+                                        <span>Terhubung</span>
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-600 text-[11px] font-bold">
+                                        Belum Terhubung
+                                    </span>
+                                @endif
+                            </div>
+                            <p class="text-xs sm:text-sm text-slate-500 mt-1 leading-relaxed">
+                                Hubungkan akun Google Drive Anda agar setiap surat yang telah disahkan dengan <strong>Tanda Tangan Elektronik (TTE)</strong> oleh Camat otomatis tersimpan ke folder <strong>{{ $driveCreds['folder_name'] ?? 'Surat TTE Kecamatan Mallusetasi' }}</strong> di Google Drive Anda.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                @if(!($driveConfigured ?? false))
+                    <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-3">
+                        <i class="fa-solid fa-triangle-exclamation text-amber-600 mt-0.5"></i>
+                        <span>Integrasi Google Drive saat ini sedang dinonaktifkan atau belum dikonfigurasi oleh Administrator Kecamatan.</span>
+                    </div>
+                @elseif(!empty($user->google_drive_connected))
+                    <div class="p-4 sm:p-5 rounded-2xl bg-emerald-50/60 border border-emerald-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="space-y-1">
+                            <div class="text-xs font-bold text-emerald-950 flex items-center gap-2">
+                                <i class="fa-solid fa-cloud-arrow-up text-emerald-600"></i>
+                                <span>Akun Google Drive Aktif</span>
+                            </div>
+                            <div class="text-xs text-emerald-800">
+                                Terhubung ke: <strong class="font-mono">{{ $user->google_drive_email ?: $user->email }}</strong>
+                            </div>
+                            <div class="text-[11px] text-emerald-700/90">
+                                Dokumen PDF surat TTE yang diterbitkan admin akan langsung dicadangkan otomatis ke Google Drive Anda.
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                            <a
+                                href="{{ route('account.google-drive.connect') }}"
+                                class="px-4 py-2.5 rounded-xl bg-white hover:bg-emerald-100/70 border border-emerald-300 text-emerald-800 font-bold text-xs transition-all inline-flex items-center gap-2"
+                            >
+                                <i class="fa-solid fa-rotate text-[11px]"></i>
+                                <span>Ganti Akun Drive</span>
+                            </a>
+                            <button
+                                type="button"
+                                @click="showConfirmModal({
+                                    title: 'Putuskan Google Drive?',
+                                    message: 'Surat yang sudah tersimpan di Google Drive Anda tetap aman, namun surat TTE berikutnya tidak akan otomatis diunggah lagi sampai Anda menghubungkan ulang.',
+                                    confirmText: 'Ya, Putuskan',
+                                    confirmType: 'danger',
+                                    icon: 'fa-link-slash',
+                                    formAction: '{{ route('account.google-drive.disconnect') }}',
+                                    formMethod: 'POST'
+                                })"
+                                class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-xs transition-all inline-flex items-center gap-2 cursor-pointer"
+                            >
+                                <i class="fa-solid fa-link-slash text-[11px]"></i>
+                                <span>Putuskan</span>
+                            </button>
+                        </div>
+                    </div>
+                @else
+                    <div class="p-4 sm:p-5 rounded-2xl bg-[#F8FAFD] border border-blue-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="space-y-1">
+                            <div class="text-xs font-bold text-slate-900">Aktifkan Pencadangan Otomatis Surat TTE</div>
+                            <p class="text-[11px] text-slate-500 leading-relaxed">
+                                Portal hanya meminta izin akses folder khusus file aplikasi (<code>drive.file</code>) dan tidak membaca file pribadi Anda lainnya di Google Drive.
+                            </p>
+                        </div>
+                        <a
+                            href="{{ route('account.google-drive.connect') }}"
+                            class="px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md shadow-blue-500/20 transition-all inline-flex items-center justify-center gap-2 shrink-0"
+                        >
+                            <i class="fa-brands fa-google-drive text-sm"></i>
+                            <span>Hubungkan Google Drive</span>
+                        </a>
+                    </div>
+                @endif
             </div>
         </div>
 

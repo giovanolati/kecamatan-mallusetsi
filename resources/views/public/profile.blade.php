@@ -580,8 +580,8 @@
                             <div class="text-[10px] text-slate-400 font-mono">Pemerintah Kabupaten Barru</div>
                         </div>
                     </div>
-                    <p class="text-xs text-slate-600 leading-relaxed pt-2 border-t border-slate-100 break-words whitespace-pre-line" x-text="officialsData.camat?.desc || 'Memimpin penyelenggaraan pemerintahan kecamatan, pengoordinasian ketentraman masyarakat, dan Tanda Tangan Elektronik (TTE) perizinan.'">
-                        Memimpin penyelenggaraan pemerintahan kecamatan, pengoordinasian ketentraman masyarakat, dan Tanda Tangan Elektronik (TTE) perizinan.
+                    <p class="text-xs text-slate-600 leading-relaxed pt-2 border-t border-slate-100 break-words whitespace-pre-line" x-text="officialsData.camat?.desc || 'Membantu Bupati dalam memimpin dan melaksanakan urusan pemerintahan umum yang menjadi kewenangan daerah dan tugas pembantuan yang ditugaskan kepada Pemerintah Daerah berdasarkan peraturan yang ada untuk kelancaran tugas.'">
+                        Membantu Bupati dalam memimpin dan melaksanakan urusan pemerintahan umum yang menjadi kewenangan daerah dan tugas pembantuan yang ditugaskan kepada Pemerintah Daerah berdasarkan peraturan yang ada untuk kelancaran tugas.
                     </p>
                 </div>
 
@@ -597,8 +597,8 @@
                             <div class="text-[10px] text-slate-400 font-mono">Koordinator Pelayanan Paten</div>
                         </div>
                     </div>
-                    <p class="text-xs text-slate-600 leading-relaxed pt-2 border-t border-slate-100 break-words whitespace-pre-line" x-text="officialsData.sekcam?.desc || 'Mengoordinasikan urusan kesekretariatan, pembinaan kepegawaian, verifikasi berkas, dan penyusunan program kerja tahunan kecamatan.'">
-                        Mengoordinasikan urusan kesekretariatan, pembinaan kepegawaian, verifikasi berkas, dan penyusunan program kerja tahunan kecamatan.
+                    <p class="text-xs text-slate-600 leading-relaxed pt-2 border-t border-slate-100 break-words whitespace-pre-line" x-text="officialsData.sekcam?.desc || 'Memimpin dan melaksanakan penyiapan bahan dalam rangka penyelenggaraan dan koordinasi pelaksanaan subbagian perencanaan dan kepegawaian, umum dan keuangan serta memberikan pelayanan administrasi dan fungsional kepada semua unsur dalam lingkungan Kecamatan berdasarkan pedoman yang ada untuk kelancaran tugas.'">
+                        Memimpin dan melaksanakan penyiapan bahan dalam rangka penyelenggaraan dan koordinasi pelaksanaan subbagian perencanaan dan kepegawaian, umum dan keuangan serta memberikan pelayanan administrasi dan fungsional kepada semua unsur dalam lingkungan Kecamatan berdasarkan pedoman yang ada untuk kelancaran tugas.
                     </p>
                 </div>
 
@@ -624,8 +624,8 @@
                             <div class="text-[10px] text-slate-400 font-mono">Penatausahaan APBD</div>
                         </div>
                     </div>
-                    <p class="text-xs text-slate-600 leading-relaxed pt-2 border-t border-slate-100 break-words whitespace-pre-line" x-text="officialsData.subag_keuangan?.desc || 'Pengelolaan perbendaharaan, penyusunan laporan keuangan berkala, dan verifikasi pertanggungjawaban anggaran operasional kantor.'">
-                        Pengelolaan perbendaharaan, penyusunan laporan keuangan berkala, dan verifikasi pertanggungjawaban anggaran operasional kantor.
+                    <p class="text-xs text-slate-600 leading-relaxed pt-2 border-t border-slate-100 break-words whitespace-pre-line" x-text="officialsData.subag_keuangan?.desc || 'Memimpin dan melaksanakan administrasi keuangan atau penatausahaan keuangan meliputi pengelolaan urusan penyusunan anggaran, verifikasi, perbendaharaan, pembukuan, dan pelaporan keuangan berdasarkan peraturan yang ada untuk kelancaran tugas.'">
+                        Memimpin dan melaksanakan administrasi keuangan atau penatausahaan keuangan meliputi pengelolaan urusan penyusunan anggaran, verifikasi, perbendaharaan, pembukuan, dan pelaporan keuangan berdasarkan peraturan yang ada untuk kelancaran tugas.
                     </p>
                 </div>
 
@@ -644,8 +644,8 @@
                             <div class="text-[10px] text-slate-400 font-mono">Penyusunan Renja & Lakip</div>
                         </div>
                     </div>
-                    <p class="text-xs text-slate-600 leading-relaxed pt-2 border-t border-slate-100 break-words whitespace-pre-line" x-text="officialsData.subag_program?.desc || 'Perencanaan strategis Renstra/Renja kecamatan, integrasi Musrenbang desa, dan pelaporan evaluasi capaian kinerja berkala.'">
-                        Perencanaan strategis Renstra/Renja kecamatan, integrasi Musrenbang desa, dan pelaporan evaluasi capaian kinerja berkala.
+                    <p class="text-xs text-slate-600 leading-relaxed pt-2 border-t border-slate-100 break-words whitespace-pre-line" x-text="officialsData.subag_program?.desc || 'Memimpin dan melaksanakan penyiapan bahan, menghimpun, mengelola, dan melaksanakan administrasi urusan program, melakukan pembinaan, pengendalian, dan evaluasi pelaksanaan program dan pelaporan berdasarkan pedoman yang ada untuk kelancaran tugas.'">
+                        Memimpin dan melaksanakan penyiapan bahan, menghimpun, mengelola, dan melaksanakan administrasi urusan program, melakukan pembinaan, pengendalian, dan evaluasi pelaksanaan program dan pelaporan berdasarkan pedoman yang ada untuk kelancaran tugas.
                     </p>
                 </div>
 
@@ -664,8 +664,8 @@
                             <div class="text-[10px] text-slate-400 font-mono">Tata Kelola Surat & Kantor</div>
                         </div>
                     </div>
-                    <p class="text-xs text-slate-600 leading-relaxed pt-2 border-t border-slate-100 break-words whitespace-pre-line" x-text="officialsData.subag_umum?.desc || 'Pengelolaan persuratan masuk dan keluar, kearsipan dinas, pemeliharaan perlengkapan kantor, serta administrasi kepegawaian ASN.'">
-                        Pengelolaan persuratan masuk dan keluar, kearsipan dinas, pemeliharaan perlengkapan kantor, serta administrasi kepegawaian ASN.
+                    <p class="text-xs text-slate-600 leading-relaxed pt-2 border-t border-slate-100 break-words whitespace-pre-line" x-text="officialsData.subag_umum?.desc || 'Memimpin dan melaksanakan penyiapan bahan, menghimpun, mengelola, dan melaksanakan administrasi urusan ketatausahaan Kecamatan meliputi pengelolaan urusan rumah tangga, surat-menyurat, kearsipan, protokol, perjalanan dinas, tata laksana, perlengkapan, kepegawaian, dan tugas umum lainnya berdasarkan pedoman yang ada untuk kelancaran tugas.'">
+                        Memimpin dan melaksanakan penyiapan bahan, menghimpun, mengelola, dan melaksanakan administrasi urusan ketatausahaan Kecamatan meliputi pengelolaan urusan rumah tangga, surat-menyurat, kearsipan, protokol, perjalanan dinas, tata laksana, perlengkapan, kepegawaian, dan tugas umum lainnya berdasarkan pedoman yang ada untuk kelancaran tugas.
                     </p>
                 </div>
 
@@ -684,8 +684,8 @@
                             <div class="text-[10px] text-slate-400 font-mono">Bidang Kependudukan & Administrasi Desa</div>
                         </div>
                     </div>
-                    <p class="text-xs text-slate-600 leading-relaxed pt-2 border-t border-slate-100 break-words whitespace-pre-line" x-text="officialsData.seksi_pemerintahan?.desc || 'Pembinaan administrasi kelurahan/desa, fasilitasi pemilihan kepala desa, legalisasi kependudukan, serta perizinan umum.'">
-                        Pembinaan administrasi kelurahan/desa, fasilitasi pemilihan kepala desa, legalisasi kependudukan, serta perizinan umum.
+                    <p class="text-xs text-slate-600 leading-relaxed pt-2 border-t border-slate-100 break-words whitespace-pre-line" x-text="officialsData.seksi_pemerintahan?.desc || 'Memimpin dan melaksanakan perumusan kebijakan teknis, memberikan dukungan atas penyelenggaraan urusan pemerintahan daerah, membina, mengoordinasikan, dan melaksanakan program dan kegiatan di Seksi Tata Pemerintahan berdasarkan pedoman yang berlaku untuk kelancaran tugas.'">
+                        Memimpin dan melaksanakan perumusan kebijakan teknis, memberikan dukungan atas penyelenggaraan urusan pemerintahan daerah, membina, mengoordinasikan, dan melaksanakan program dan kegiatan di Seksi Tata Pemerintahan berdasarkan pedoman yang berlaku untuk kelancaran tugas.
                     </p>
                 </div>
 
@@ -704,8 +704,8 @@
                             <div class="text-[10px] text-slate-400 font-mono">Dana Desa & Kelembagaan</div>
                         </div>
                     </div>
-                    <p class="text-xs text-slate-600 leading-relaxed pt-2 border-t border-slate-100 break-words whitespace-pre-line" x-text="officialsData.seksi_pmd?.desc || 'Pendampingan pengelolaan keuangan desa, pemberdayaan lembaga kemasyarakatan, kegiatan gotong royong, dan program PKK.'">
-                        Pendampingan pengelolaan keuangan desa, pemberdayaan lembaga kemasyarakatan, kegiatan gotong royong, dan program PKK.
+                    <p class="text-xs text-slate-600 leading-relaxed pt-2 border-t border-slate-100 break-words whitespace-pre-line" x-text="officialsData.seksi_pmd?.desc || 'Memimpin dan melaksanakan penyiapan bahan penyusunan kebijakan teknis, membina, mengoordinasikan, dan melaksanakan program dan kegiatan di Seksi Pemberdayaan Masyarakat dan Desa berdasarkan pedoman yang ada untuk kelancaran tugas.'">
+                        Memimpin dan melaksanakan penyiapan bahan penyusunan kebijakan teknis, membina, mengoordinasikan, dan melaksanakan program dan kegiatan di Seksi Pemberdayaan Masyarakat dan Desa berdasarkan pedoman yang ada untuk kelancaran tugas.
                     </p>
                 </div>
 
@@ -724,8 +724,8 @@
                             <div class="text-[10px] text-slate-400 font-mono">Trantibum & Linmas</div>
                         </div>
                     </div>
-                    <p class="text-xs text-slate-600 leading-relaxed pt-2 border-t border-slate-100 break-words whitespace-pre-line" x-text="officialsData.seksi_trantibum?.desc || 'Penegakan Perda Kabupaten Barru, pembinaan satuan Linmas, penertiban ketertiban umum wilayah pantai, dan mediasi konflik warga.'">
-                        Penegakan Perda Kabupaten Barru, pembinaan satuan Linmas, penertiban ketertiban umum wilayah pantai, dan mediasi konflik warga.
+                    <p class="text-xs text-slate-600 leading-relaxed pt-2 border-t border-slate-100 break-words whitespace-pre-line" x-text="officialsData.seksi_trantibum?.desc || 'Memimpin dan melaksanakan penyiapan bahan penyusunan kebijakan teknis, membina, mengoordinasikan, dan melaksanakan program dan kegiatan di Seksi Ketenteraman dan Ketertiban.'">
+                        Memimpin dan melaksanakan penyiapan bahan penyusunan kebijakan teknis, membina, mengoordinasikan, dan melaksanakan program dan kegiatan di Seksi Ketenteraman dan Ketertiban.
                     </p>
                 </div>
 
@@ -744,8 +744,8 @@
                             <div class="text-[10px] text-slate-400 font-mono">Infrastruktur & UMKM Maritim</div>
                         </div>
                     </div>
-                    <p class="text-xs text-slate-600 leading-relaxed pt-2 border-t border-slate-100 break-words whitespace-pre-line" x-text="officialsData.seksi_ekbang?.desc || 'Monitoring pembangunan sarana umum, fasilitasi izin usaha mikro kecil (IUMK), dan pendampingan nelayan serta pedagang pesisir.'">
-                        Monitoring pembangunan sarana umum, fasilitasi izin usaha mikro kecil (IUMK), dan pendampingan nelayan serta pedagang pesisir.
+                    <p class="text-xs text-slate-600 leading-relaxed pt-2 border-t border-slate-100 break-words whitespace-pre-line" x-text="officialsData.seksi_ekbang?.desc || 'Memimpin dan melaksanakan penyiapan bahan penyusunan kebijakan teknis, membina, mengoordinasikan, dan melaksanakan program dan kegiatan di Seksi Perekonomian dan Pembangunan berdasarkan pedoman yang berlaku untuk kelancaran tugas.'">
+                        Memimpin dan melaksanakan penyiapan bahan penyusunan kebijakan teknis, membina, mengoordinasikan, dan melaksanakan program dan kegiatan di Seksi Perekonomian dan Pembangunan berdasarkan pedoman yang berlaku untuk kelancaran tugas.
                     </p>
                 </div>
 

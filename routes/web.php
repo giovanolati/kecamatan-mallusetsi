@@ -126,6 +126,9 @@ Route::post('/chatbot/chat', [\App\Http\Controllers\Public\ChatbotController::cl
 Route::prefix('akun')->name('account.')->middleware(['jwt.auth', 'prevent.admin.public'])->group(function () {
     Route::get('/profil', [AccountController::class, 'profile'])->name('profile');
     Route::match(['post', 'put'], '/profil', [AccountController::class, 'updateProfile'])->name('profile.update');
+    Route::get('/google-drive/connect', [AccountController::class, 'connectGoogleDrive'])->name('google-drive.connect');
+    Route::get('/google-drive/callback', [AccountController::class, 'googleDriveCallback'])->name('google-drive.callback');
+    Route::post('/google-drive/disconnect', [AccountController::class, 'disconnectGoogleDrive'])->name('google-drive.disconnect');
     Route::get('/kata-sandi', [AccountController::class, 'password'])->name('password');
     Route::post('/kata-sandi/kirim-otp', [AccountController::class, 'sendPasswordChangeOtp'])->middleware('throttle:10,1')->name('password.send-otp');
     Route::post('/kata-sandi/perbarui', [AccountController::class, 'updatePassword'])->middleware('throttle:10,1')->name('password.update');

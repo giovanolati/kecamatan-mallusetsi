@@ -38,6 +38,12 @@ class User extends Authenticatable
         'rt',
         'rw',
         'google_id',
+        'google_drive_connected',
+        'google_drive_email',
+        'google_drive_access_token',
+        'google_drive_refresh_token',
+        'google_drive_token_expires_at',
+        'google_drive_folder_id',
         'avatar',
     ];
 
@@ -45,6 +51,8 @@ class User extends Authenticatable
         'password',
         'remember_token',
         'two_factor_secret',
+        'google_drive_access_token',
+        'google_drive_refresh_token',
     ];
 
     protected function casts(): array
@@ -54,6 +62,10 @@ class User extends Authenticatable
             'tanggal_lahir' => 'date',
             'password' => 'hashed',
             'two_factor_enabled_at' => 'datetime',
+            'google_drive_connected' => 'boolean',
+            'google_drive_token_expires_at' => 'datetime',
+            'google_drive_access_token' => 'encrypted',
+            'google_drive_refresh_token' => 'encrypted',
         ];
     }
 

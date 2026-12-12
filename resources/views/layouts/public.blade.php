@@ -1013,19 +1013,19 @@
             </div>
 
             <!-- Copyright Line & Tombol Kembali ke Atas -->
-            <div class="pt-6 flex flex-col sm:flex-row justify-between items-center gap-4 text-[11px] text-slate-400 text-center sm:text-left">
+            <div class="pt-6 flex flex-col sm:flex-row justify-between items-center gap-3.5 sm:gap-4 text-[11px] text-slate-400 text-center sm:text-left">
                 <div class="order-2 sm:order-1">&copy; {{ date('Y') }} {{ $sharedProfile->nama_kantor ?? 'Kecamatan Mallusetasi' }}. Seluruh Hak Dilindungi.</div>
-                <div class="order-1 sm:order-2 flex flex-col sm:flex-row items-center gap-3 sm:gap-4 w-full sm:w-auto">
+                <div class="contents sm:flex sm:flex-row sm:items-center sm:gap-4 sm:order-2">
                     <button
                         type="button"
                         onclick="window.scrollTo({ top: 0, behavior: 'smooth' });"
                         title="Kembali ke paling atas"
                         aria-label="Kembali ke paling atas"
-                        class="sm:order-2 w-10 h-10 rounded-full bg-white/10 hover:bg-sky-500 border border-white/20 hover:border-sky-400 text-sky-300 hover:text-white flex items-center justify-center shadow-lg transition-all duration-200 hover:-translate-y-0.5 cursor-pointer shrink-0"
+                        class="order-1 sm:order-2 w-10 h-10 rounded-full bg-white/10 hover:bg-sky-500 border border-white/20 hover:border-sky-400 text-sky-300 hover:text-white flex items-center justify-center shadow-lg transition-all duration-200 hover:-translate-y-0.5 cursor-pointer shrink-0"
                     >
                         <i class="fa-solid fa-arrow-up text-sm"></i>
                     </button>
-                    <div class="sm:order-1 inline-flex flex-wrap justify-center items-center gap-1.5 text-slate-400">
+                    <div class="order-3 sm:order-1 inline-flex flex-wrap justify-center items-center gap-1.5 text-slate-400">
                         <span>Powered by</span>
                         <a href="{{ route('kkn.undipa') }}" class="font-semibold text-slate-200 hover:text-white hover:underline transition-colors">KKN TEMATIK UNIVERSITAS DIPA MAKASSAR 2026</a>
                     </div>

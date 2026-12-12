@@ -44,6 +44,9 @@ class LetterRequest extends Model
         'revision_notes',
         'letter_number',
         'pdf_file_path',
+        'google_drive_file_id',
+        'google_drive_file_url',
+        'google_drive_synced_at',
         'tte_hash',
         'approved_at',
         'admin_notes',
@@ -64,6 +67,7 @@ class LetterRequest extends Model
         return [
             'birth_date' => 'date',
             'approved_at' => 'datetime',
+            'google_drive_synced_at' => 'datetime',
             'form_data' => 'array',
         ];
     }

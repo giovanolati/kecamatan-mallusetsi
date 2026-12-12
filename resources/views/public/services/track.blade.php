@@ -292,11 +292,17 @@
                                         <p class="text-xs text-slate-600 mt-0.5">Surat permohonan Anda telah selesai diproses dan siap diunduh.</p>
                                     </div>
                                 </div>
-                                <div class="flex items-center gap-2.5 shrink-0">
+                                <div class="flex flex-wrap items-center gap-2.5 shrink-0">
                                     <a href="{{ route('services.download-pdf', $letter->tracking_code) }}" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-500/20 flex items-center justify-center gap-2 transition-all">
                                         <i class="fa-solid fa-download text-sm"></i>
                                         <span>Unduh PDF</span>
                                     </a>
+                                    @if(!empty($letter->google_drive_file_url) && auth()->check() && (string) auth()->id() === (string) $letter->user_id)
+                                        <a href="{{ $letter->google_drive_file_url }}" target="_blank" rel="noopener noreferrer" class="w-full sm:w-auto px-5 py-3 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-300 text-emerald-800 font-bold text-xs shadow-xs flex items-center justify-center gap-2 transition-all">
+                                            <i class="fa-brands fa-google-drive text-sm"></i>
+                                            <span>Buka di Google Drive</span>
+                                        </a>
+                                    @endif
                                 </div>
                             </div>
                         @endif

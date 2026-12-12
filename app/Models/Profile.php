@@ -147,6 +147,11 @@ class Profile extends Model
             'max_login_attempts' => '5',
             'citizen_idle_logout_enabled' => true,
             'citizen_idle_timeout_minutes' => 15,
+            'google_drive_enabled' => true,
+            'google_drive_client_id' => '',
+            'google_drive_client_secret_enc' => '',
+            'google_drive_api_key_enc' => '',
+            'google_drive_folder_name' => 'Surat TTE Kecamatan Mallusetasi',
             'hero_rotation_speed' => 6,
             'village_urls' => [
                 'palanro' => 'https://palanro.barrukab.go.id',

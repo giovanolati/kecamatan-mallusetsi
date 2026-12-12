@@ -54,6 +54,8 @@ class AccountController extends Controller
                 'foto_ktp' => $fotoKtp,
                 'initials' => $initials ?: 'WM',
                 'pekerjaan' => $auth->pekerjaan ?: '',
+                'google_drive_connected' => (bool) ($auth->google_drive_connected ?? false),
+                'google_drive_email' => $auth->google_drive_email ?: '',
             ];
         }
 
@@ -79,11 +81,13 @@ class AccountController extends Controller
     /**
      * Profil Pribadi — Pengaturan data diri pengguna.
      */
-    public function profile()
+    public function profile(\App\Services\GoogleDriveService $driveService)
     {
         $user = $this->getActiveUserData();
+        $driveCreds = $driveService->getCredentials();
+        $driveConfigured = $driveService->isConfigured();
 
-        return view('public.account.profile', compact('user'));
+        return view('public.account.profile', compact('user', 'driveCreds', 'driveConfigured'));
     }
 
     /**
@@ -1044,6 +1048,121 @@ class AccountController extends Controller
             'letters' => $letters,
             'complaints' => $complaints,
         ]);
+    }
+
+    /**
+     * Arahkan warga ke layar persetujuan OAuth Google Drive.
+     */
+    public function connectGoogleDrive(Request $request, \App\Services\GoogleDriveService $driveService): RedirectResponse
+    {
+        $authUser = Auth::user();
+        if (! $authUser) {
+            return redirect()->route('login');
+        }
+
+        if (! $driveService->isConfigured()) {
+            return redirect()->route('account.profile')
+                ->with('error', 'Integrasi Google Drive belum diaktifkan atau belum dikonfigurasi oleh Administrator.');
+        }
+
+        $state = \Illuminate\Support\Str::random(40);
+        $request->session()->put('google_drive_oauth_state', $state);
+
+        return redirect()->away($driveService->getAuthorizationUrl($state));
+    }
+
+    /**
+     * Callback OAuth Google Drive untuk menyimpan token akses & refresh token warga.
+     */
+    public function googleDriveCallback(Request $request, \App\Services\GoogleDriveService $driveService): RedirectResponse
+    {
+        $authUser = Auth::user();
+        if (! $authUser) {
+            return redirect()->route('login');
+        }
+
+        if ($request->filled('error')) {
+            return redirect()->route('account.profile')
+                ->with('error', 'Penghubungan Google Drive dibatalkan atau ditolak oleh pengguna.');
+        }
+
+        $expectedState = (string) $request->session()->pull('google_drive_oauth_state', '');
+        $incomingState = (string) $request->input('state', '');
+        if ($expectedState === '' || ! hash_equals($expectedState, $incomingState)) {
+            return redirect()->route('account.profile')
+                ->with('error', 'Sesi otorisasi Google Drive tidak valid atau telah kedaluwarsa. Silakan coba kembali.');
+        }
+
+        $code = (string) $request->input('code', '');
+        if ($code === '') {
+            return redirect()->route('account.profile')
+                ->with('error', 'Kode otorisasi Google Drive tidak ditemukan.');
+        }
+
+        try {
+            $tokenData = $driveService->exchangeCodeForTokens($code);
+            $accessToken = (string) ($tokenData['access_token'] ?? '');
+            if ($accessToken === '') {
+                throw new \RuntimeException('Access token Google Drive kosong.');
+            }
+
+            $driveEmail = $driveService->fetchUserEmail($accessToken)
+                ?: ($authUser->email ?: $authUser->alamat_email);
+
+            $authUser->google_drive_connected = true;
+            $authUser->google_drive_email = $driveEmail;
+            $authUser->google_drive_access_token = $accessToken;
+            if (! empty($tokenData['refresh_token'])) {
+                $authUser->google_drive_refresh_token = $tokenData['refresh_token'];
+            }
+            $authUser->google_drive_token_expires_at = now()->addSeconds(max(60, (int) ($tokenData['expires_in'] ?? 3500)));
+            $authUser->save();
+
+            // Siapkan folder tujuan otomatis di Google Drive warga
+            $creds = $driveService->getCredentials();
+            $driveService->ensureTargetFolder($authUser, $accessToken, $creds['folder_name']);
+
+            \App\Models\ActivityLog::record(
+                $authUser,
+                'Hubungkan Google Drive',
+                'Akun Google Drive (' . ($driveEmail ?: '-') . ') berhasil dihubungkan untuk penyimpanan otomatis surat TTE.',
+                'profil',
+                $request
+            );
+
+            return redirect()->route('account.profile')
+                ->with('success', 'Google Drive (' . ($driveEmail ?: 'Akun Google') . ') berhasil dihubungkan! Setiap surat Anda yang selesai di-TTE akan otomatis tersimpan ke Google Drive.');
+        } catch (\Throwable $e) {
+            Log::error('[Google Drive] Gagal callback OAuth: ' . $e->getMessage());
+
+            return redirect()->route('account.profile')
+                ->with('error', 'Gagal menghubungkan Google Drive. Pastikan Redirect URI dan kredensial Google Cloud sudah sesuai.');
+        }
+    }
+
+    /**
+     * Putuskan hubungan akun Google Drive warga.
+     */
+    public function disconnectGoogleDrive(Request $request, \App\Services\GoogleDriveService $driveService): RedirectResponse
+    {
+        $authUser = Auth::user();
+        if (! $authUser) {
+            return redirect()->route('login');
+        }
+
+        $oldEmail = $authUser->google_drive_email;
+        $driveService->disconnect($authUser);
+
+        \App\Models\ActivityLog::record(
+            $authUser,
+            'Putuskan Google Drive',
+            'Penghubungan akun Google Drive (' . ($oldEmail ?: '-') . ') telah diputuskan oleh pengguna.',
+            'profil',
+            $request
+        );
+
+        return redirect()->route('account.profile')
+            ->with('success', 'Penghubungan Google Drive berhasil diputuskan.');
     }
 }
 

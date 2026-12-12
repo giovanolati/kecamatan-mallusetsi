@@ -198,11 +198,45 @@
 
         // ================= PENGATURAN AKUN WARGA =================
         $tourRoute === 'account.profile' => [
-            'key' => 'account_profile',
+            'key' => 'account_profile_v2',
             'area' => 'Pengaturan Akun',
             'menu' => 'Profil Pribadi',
             'steps' => [
-                ['target' => '@formcard', 'icon' => 'fa-user-pen', 'title' => 'Kartu Formulir Profil Pribadi', 'desc' => 'Lengkapi foto profil, identitas kependudukan (NIK, nama, domisili, WhatsApp), unggah foto KTP, lalu simpan perubahan pada kartu formulir ini. Data utama otomatis dikunci setelah akun divalidasi admin.'],
+                ['target' => '#profile_photo_section', 'icon' => 'fa-camera', 'title' => 'Input: Foto Profil Akun', 'desc' => 'Klik Ubah Foto Profil untuk mengunggah foto wajah Anda (format JPG, PNG, atau WebP maks. 2 MB) lengkap dengan fitur potong gambar, atau klik Hapus Foto bila ingin menggantinya.'],
+                [
+                    'target' => '@field:main form input[name="nama"]',
+                    'icon' => $isCitizenVerified ? 'fa-lock' : 'fa-user',
+                    'title' => $isCitizenVerified ? 'Input: Nama Lengkap (Terkunci)' : 'Input: Nama Lengkap',
+                    'desc' => $isCitizenVerified
+                        ? 'Nama Lengkap Anda telah divalidasi admin dan dikunci secara sistem agar sesuai data KTP resmi. Hanya dapat diubah jika validasi akun dicabut oleh admin.'
+                        : 'Isi Nama Lengkap sesuai KTP Anda (wajib diisi). Setelah akun divalidasi oleh admin kecamatan, kolom ini akan otomatis dikunci demi keamanan data layanan.',
+                ],
+                ['target' => '@field:main form input[name="username"]', 'icon' => 'fa-at', 'title' => 'Input: Username', 'desc' => 'Isi atau ubah username unik Anda yang digunakan untuk identitas akun di Portal Kecamatan Mallusetasi.'],
+                ['target' => '@field:main form input[name="email"]', 'icon' => 'fa-envelope', 'title' => 'Input: Alamat Email', 'desc' => 'Masukkan alamat email aktif (wajib diisi) untuk menerima kode OTP perubahan kata sandi serta pemberitahuan resmi akun Anda.'],
+                [
+                    'target' => '@field:main form input[name="no_wa"]',
+                    'icon' => $isCitizenVerified ? 'fa-lock' : 'fa-brands fa-whatsapp',
+                    'title' => $isCitizenVerified ? 'Input: Nomor Telepon / WhatsApp (Terkunci)' : 'Input: Nomor Telepon / WhatsApp',
+                    'desc' => $isCitizenVerified
+                        ? 'Nomor WhatsApp profil telah divalidasi oleh admin dan dikunci secara sistem untuk penerima notifikasi resmi status surat, pengaduan, serta OTP.'
+                        : 'Masukkan nomor WhatsApp aktif (hanya angka, contoh: 0812xxxxxxxx) untuk menerima notifikasi status surat, pengaduan, dan kode OTP. Akan dikunci setelah akun divalidasi.',
+                ],
+                [
+                    'target' => '@field:main form input[name="nik"]',
+                    'icon' => $isCitizenVerified ? 'fa-lock' : 'fa-id-card',
+                    'title' => $isCitizenVerified ? 'Input: NIK 16 Digit (Terkunci)' : 'Input: Nomor Induk Kependudukan (NIK)',
+                    'desc' => $isCitizenVerified
+                        ? 'NIK 16 digit Anda telah diverifikasi admin dan dikunci secara sistem untuk menjamin keabsahan pengajuan surat ber-TTE.'
+                        : 'Masukkan tepat 16 digit angka NIK sesuai KTP Anda. NIK wajib diisi dengan benar agar akun dapat divalidasi admin dan disinkronkan ke layanan surat online.',
+                ],
+                ['target' => '@field:main form input[name="pekerjaan"]', 'icon' => 'fa-briefcase', 'title' => 'Input: Pekerjaan / Profesi', 'desc' => 'Tuliskan pekerjaan atau profesi Anda sesuai KTP (contoh: Wiraswasta, Pegawai Swasta, ASN, Petani, atau Mahasiswa).'],
+                ['target' => '@field:main form select[name="desa"]', 'icon' => 'fa-map-pin', 'title' => 'Input: Kelurahan / Desa', 'desc' => 'Pilih kelurahan atau desa domisili Anda di wilayah Kecamatan Mallusetasi (3 Kelurahan atau 5 Desa).'],
+                ['target' => '@field:main form input[name="rt"]', 'icon' => 'fa-hashtag', 'title' => 'Input: Nomor RT', 'desc' => 'Masukkan nomor RT domisili Anda (maksimal 3 digit angka, otomatis diformat seperti 001).'],
+                ['target' => '@field:main form input[name="rw"]', 'icon' => 'fa-hashtag', 'title' => 'Input: Nomor RW', 'desc' => 'Masukkan nomor RW domisili Anda (maksimal 3 digit angka, otomatis diformat seperti 001).'],
+                ['target' => '@field:main form textarea[name="alamat"]', 'icon' => 'fa-house', 'title' => 'Input: Alamat Lengkap Domisili', 'desc' => 'Tuliskan alamat domisili lengkap Anda saat ini (nama jalan, nomor rumah, lorong, atau dusun/lingkungan).'],
+                ['target' => '#profile_ktp_section', 'icon' => 'fa-address-card', 'title' => 'Input: Unggah Foto KTP', 'desc' => 'Klik Pilih/Ganti Foto KTP dan unggah foto KTP yang jelas serta tidak buram (JPG, PNG, atau WebP maks. 3 MB) sebagai syarat wajib validasi akun warga oleh admin.'],
+                ['target' => 'main form button[type="submit"]', 'icon' => 'fa-floppy-disk', 'title' => 'Tombol Simpan Perubahan', 'desc' => 'Setelah seluruh data dan foto KTP diperiksa benar, klik Simpan Perubahan agar profil Anda tersimpan dan siap digunakan pada layanan kecamatan.'],
+                ['target' => '#profile_google_drive_section', 'icon' => 'fa-brands fa-google-drive', 'title' => 'Penghubungan Google Drive Otomatis', 'desc' => 'Hubungkan akun Google Drive Anda di kartu ini agar setiap surat yang telah selesai ditandatangani elektronik (TTE) oleh Camat otomatis tersimpan ke Google Drive Anda.'],
             ],
         ],
         $tourRoute === 'account.password' => [

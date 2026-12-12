@@ -285,6 +285,17 @@
                             <span>Unduh PDF Resmi</span>
                         </a>
                     </div>
+                    @if(!empty($letter->google_drive_file_url))
+                        <div class="pt-2 border-t border-white/15 flex items-center justify-between gap-2 text-[11px] text-emerald-100">
+                            <span class="inline-flex items-center gap-1.5 font-semibold">
+                                <i class="fa-brands fa-google-drive text-amber-300"></i>
+                                <span>Tersimpan di Google Drive pemohon</span>
+                            </span>
+                            <a href="{{ $letter->google_drive_file_url }}" target="_blank" rel="noopener noreferrer" class="underline font-bold text-white hover:text-amber-200 shrink-0">
+                                Lihat File
+                            </a>
+                        </div>
+                    @endif
                 </div>
             @endif
 

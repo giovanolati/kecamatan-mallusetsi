@@ -1192,13 +1192,14 @@ class DashboardController extends Controller
     /**
      * Halaman Laporan & Sistem: Pengaturan Sistem
      */
-    public function settings(MailConfigService $mailConfig): View
+    public function settings(MailConfigService $mailConfig, \App\Services\GoogleDriveService $driveService): View
     {
         $profile = $this->getOrCreateProfile();
         $settings = $profile->settings;
         $smtpStatus = $mailConfig->getStatusSummary($profile);
+        $driveCreds = $driveService->getCredentials($profile);
 
-        return view('admin.settings.index', compact('settings', 'profile', 'smtpStatus'));
+        return view('admin.settings.index', compact('settings', 'profile', 'smtpStatus', 'driveCreds'));
     }
 
     /**
@@ -1231,6 +1232,11 @@ class DashboardController extends Controller
             'max_login_attempts' => ['required', 'integer', 'min:1', 'max:20'],
             'citizen_idle_logout_enabled' => ['nullable'],
             'citizen_idle_timeout_minutes' => ['nullable', 'integer', 'min:1', 'max:1440'],
+            'google_drive_enabled' => ['nullable'],
+            'google_drive_client_id' => ['nullable', 'string', 'max:255'],
+            'google_drive_client_secret' => ['nullable', 'string', 'max:255'],
+            'google_drive_api_key' => ['nullable', 'string', 'max:255'],
+            'google_drive_folder_name' => ['nullable', 'string', 'max:120'],
             'village_urls' => ['nullable', 'array'],
             'village_urls.*' => ['nullable', 'url', 'max:255'],
             'social_urls' => ['nullable', 'array'],
@@ -1284,6 +1290,21 @@ class DashboardController extends Controller
             $validated['smtp_app_password_enc'] = $mailConfig->encryptPassword($request->input('smtp_app_password'));
         }
         unset($validated['smtp_app_password']);
+
+        $driveService = app(\App\Services\GoogleDriveService::class);
+        $validated['google_drive_enabled'] = $request->boolean('google_drive_enabled');
+        $validated['google_drive_client_id'] = trim((string) ($validated['google_drive_client_id'] ?? ($existing['google_drive_client_id'] ?? '')));
+        $validated['google_drive_folder_name'] = trim((string) ($validated['google_drive_folder_name'] ?? '')) ?: ($existing['google_drive_folder_name'] ?? 'Surat TTE Kecamatan Mallusetasi');
+
+        if ($request->filled('google_drive_client_secret')) {
+            $validated['google_drive_client_secret_enc'] = $driveService->encryptValue($request->input('google_drive_client_secret'));
+        }
+        unset($validated['google_drive_client_secret']);
+
+        if ($request->filled('google_drive_api_key')) {
+            $validated['google_drive_api_key_enc'] = $driveService->encryptValue($request->input('google_drive_api_key'));
+        }
+        unset($validated['google_drive_api_key']);
 
         if (isset($validated['village_urls']) && is_array($validated['village_urls'])) {
             $defaultUrls = $existing['village_urls'] ?? [];

@@ -1014,7 +1014,15 @@
 
             <!-- Copyright Line & Tombol Kembali ke Atas -->
             <div class="pt-6 flex flex-col sm:flex-row justify-between items-center gap-3.5 sm:gap-4 text-[11px] text-slate-400 text-center sm:text-left">
-                <div class="order-2 sm:order-1">&copy; {{ date('Y') }} {{ $sharedProfile->nama_kantor ?? 'Kecamatan Mallusetasi' }}. Seluruh Hak Dilindungi.</div>
+                <div class="order-2 sm:order-1 flex flex-wrap items-center justify-center sm:justify-start gap-x-3 gap-y-1">
+                    <span>&copy; {{ date('Y') }} {{ $sharedProfile->nama_kantor ?? 'Kecamatan Mallusetasi' }}. Seluruh Hak Dilindungi.</span>
+                    <span class="hidden sm:inline text-white/20">|</span>
+                    <span class="inline-flex items-center gap-2.5 text-[11px]">
+                        <a href="{{ route('legal.privacy') }}" class="text-slate-300 hover:text-white hover:underline transition-colors">Kebijakan Privasi</a>
+                        <span class="text-white/25">&bull;</span>
+                        <a href="{{ route('legal.terms') }}" class="text-slate-300 hover:text-white hover:underline transition-colors">Syarat &amp; Ketentuan</a>
+                    </span>
+                </div>
                 <div class="contents sm:flex sm:flex-row sm:items-center sm:gap-4 sm:order-2">
                     <button
                         type="button"

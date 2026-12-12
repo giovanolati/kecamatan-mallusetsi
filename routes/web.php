@@ -102,6 +102,10 @@ Route::middleware(['prevent.admin.public', 'markdown.negotiate'])->group(functio
 
     // Halaman Kredit Pengembang KKN Tematik UNDIPA Makassar 2026
     Route::view('/kkn-undipa-2026', 'public.kkn-undipa')->name('kkn.undipa');
+
+    // Halaman Legal Publik (Kebijakan Privasi & Syarat Ketentuan untuk Google OAuth Consent Screen)
+    Route::view('/kebijakan-privasi', 'public.legal.privacy-policy')->name('legal.privacy');
+    Route::view('/syarat-ketentuan', 'public.legal.terms-of-service')->name('legal.terms');
 });
 
 // Validasi Keaslian Tanda Tangan Elektronik (TTE)

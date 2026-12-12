@@ -494,6 +494,11 @@
     }
 }
 /* Nonaktifkan sementara offset transform AOS agar koordinat spotlight 100% presisi & tidak terpotong header sticky */
+html.spotlight-scroll-locked,
+body.spotlight-tour-active {
+    overscroll-behavior: none !important;
+    touch-action: none !important;
+}
 body.spotlight-tour-active [data-aos] {
     opacity: 1 !important;
     transform: none !important;
@@ -524,6 +529,7 @@ body.spotlight-tour-in-main header.sticky {
     backdrop-filter: blur(3.5px);
     -webkit-backdrop-filter: blur(3.5px);
     pointer-events: auto;
+    touch-action: none;
 }
 #spotlightFallbackSvg {
     position: fixed;
@@ -533,6 +539,7 @@ body.spotlight-tour-in-main header.sticky {
     min-height: 100vh;
     z-index: 100010 !important;
     pointer-events: auto;
+    touch-action: none;
 }
 #spotlightHighlightRing {
     position: fixed;
@@ -1018,6 +1025,8 @@ document.addEventListener('DOMContentLoaded', function () {
     let isShowingDone = false;
     let settleRafId = null;
     let settleEndTime = 0;
+    let isProgrammaticScroll = false;
+    let lockedScrollY = 0;
     let elevatedEl = null;
     let elevatedAncestors = [];
 
@@ -1355,14 +1364,21 @@ document.addEventListener('DOMContentLoaded', function () {
     const startSettleTracking = (durationMs = 520) => {
         if (settleRafId) cancelAnimationFrame(settleRafId);
         cancelMorph();
+        isProgrammaticScroll = true;
         settleEndTime = performance.now() + durationMs;
         const tick = (now) => {
-            if (!isTourOpen) return;
+            if (!isTourOpen) {
+                isProgrammaticScroll = false;
+                return;
+            }
+            lockedScrollY = window.scrollY;
             updateSpotlightGeometry(false);
             if (now < settleEndTime) {
                 settleRafId = requestAnimationFrame(tick);
             } else {
                 settleRafId = null;
+                isProgrammaticScroll = false;
+                lockedScrollY = window.scrollY;
             }
         };
         settleRafId = requestAnimationFrame(tick);
@@ -1372,6 +1388,8 @@ document.addEventListener('DOMContentLoaded', function () {
         elevateActiveTarget(el);
 
         if (!el || isFixedOrSticky(el)) {
+            isProgrammaticScroll = false;
+            lockedScrollY = window.scrollY;
             requestAnimationFrame(() => updateSpotlightGeometry(true));
             return;
         }
@@ -1389,9 +1407,12 @@ document.addEventListener('DOMContentLoaded', function () {
                 ? Math.max(0, absTop - Math.max(safeTop + 16, vh * 0.22))
                 : Math.max(0, absTop - safeTop);
 
+            isProgrammaticScroll = true;
             window.scrollTo({ top: Math.round(desiredTop), behavior: 'smooth' });
-            startSettleTracking(550);
+            startSettleTracking(560);
         } else {
+            isProgrammaticScroll = false;
+            lockedScrollY = window.scrollY;
             requestAnimationFrame(() => updateSpotlightGeometry(true));
         }
     };
@@ -1453,7 +1474,9 @@ document.addEventListener('DOMContentLoaded', function () {
         if (markCompleted) saveTourDone();
         cancelMorph();
         lastBox = null;
+        isProgrammaticScroll = false;
         clearElevatedTarget();
+        document.documentElement.classList.remove('spotlight-scroll-locked');
         document.body.classList.remove('spotlight-tour-active');
         isTourOpen = false;
         isShowingDone = false;
@@ -1468,13 +1491,16 @@ document.addEventListener('DOMContentLoaded', function () {
     const startTour = () => {
         if (isTourDone()) return;
 
+        document.documentElement.classList.add('spotlight-scroll-locked');
         document.body.classList.add('spotlight-tour-active');
         activeSteps = buildActiveSteps();
         if (!activeSteps.length) {
+            document.documentElement.classList.remove('spotlight-scroll-locked');
             document.body.classList.remove('spotlight-tour-active');
             return;
         }
 
+        lockedScrollY = window.scrollY;
         currentIndex = 0;
         isTourOpen = true;
         isShowingDone = false;
@@ -1503,16 +1529,38 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
-    const onViewportChange = () => {
+    // Kunci seluruh scroll manual (wheel, trackpad, touch swipe, scrollbar) selama welcome tour aktif
+    const blockManualScroll = (e) => {
+        if (!isTourOpen) return;
+        e.preventDefault();
+        e.stopPropagation();
+    };
+    window.addEventListener('wheel', blockManualScroll, { passive: false, capture: true });
+    window.addEventListener('touchmove', blockManualScroll, { passive: false, capture: true });
+
+    const onScrollAttempt = () => {
+        if (!isTourOpen) return;
+        if (!isProgrammaticScroll && Math.abs(window.scrollY - lockedScrollY) > 1) {
+            window.scrollTo({ top: lockedScrollY, behavior: 'instant' });
+            return;
+        }
+        cancelMorph();
+        updateSpotlightGeometry(false);
+    };
+    const onResizeViewport = () => {
         if (!isTourOpen) return;
         cancelMorph();
         updateSpotlightGeometry(false);
     };
-    window.addEventListener('scroll', onViewportChange, { passive: true });
-    window.addEventListener('resize', onViewportChange, { passive: true });
+    window.addEventListener('scroll', onScrollAttempt, { passive: true });
+    window.addEventListener('resize', onResizeViewport, { passive: true });
 
     document.addEventListener('keydown', (e) => {
         if (!isTourOpen) return;
+        if (['Space', ' ', 'PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
+            e.preventDefault();
+            return;
+        }
         if (e.key === 'Escape') {
             closeTour(true);
         } else if (!isShowingDone && e.key === 'ArrowRight') {

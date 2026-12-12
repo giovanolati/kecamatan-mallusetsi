@@ -1122,16 +1122,23 @@ class AccountController extends Controller
             $creds = $driveService->getCredentials();
             $driveService->ensureTargetFolder($authUser, $accessToken, $creds['folder_name']);
 
+            // Sinkronkan otomatis seluruh surat yang sudah ber-TTE sebelumnya ke Google Drive warga
+            $syncStats = $driveService->syncPendingLettersForUser($authUser);
+
             \App\Models\ActivityLog::record(
                 $authUser,
                 'Hubungkan Google Drive',
-                'Akun Google Drive (' . ($driveEmail ?: '-') . ') berhasil dihubungkan untuk penyimpanan otomatis surat TTE.',
+                'Akun Google Drive (' . ($driveEmail ?: '-') . ') berhasil dihubungkan untuk penyimpanan otomatis surat TTE' . ($syncStats['synced'] > 0 ? " ({$syncStats['synced']} surat lama ikut disinkronkan)." : '.'),
                 'profil',
                 $request
             );
 
+            $extraMsg = $syncStats['synced'] > 0
+                ? " {$syncStats['synced']} dokumen surat TTE Anda sebelumnya juga langsung tersimpan ke Google Drive."
+                : '';
+
             return redirect()->route('account.profile')
-                ->with('success', 'Google Drive (' . ($driveEmail ?: 'Akun Google') . ') berhasil dihubungkan! Setiap surat Anda yang selesai di-TTE akan otomatis tersimpan ke Google Drive.');
+                ->with('success', 'Google Drive (' . ($driveEmail ?: 'Akun Google') . ') berhasil dihubungkan! Setiap surat Anda yang selesai di-TTE akan otomatis tersimpan ke Google Drive.' . $extraMsg);
         } catch (\Throwable $e) {
             Log::error('[Google Drive] Gagal callback OAuth: ' . $e->getMessage());
 

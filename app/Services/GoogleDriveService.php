@@ -241,22 +241,41 @@ class GoogleDriveService
     }
 
     /**
-     * Unggah file PDF surat yang sudah di-TTE ke Google Drive warga pemohon.
+     * Unggah file PDF asli surat yang sudah di-TTE ke Google Drive warga pemohon (tanpa konversi format).
      */
-    public function uploadLetterPdf(LetterRequest $letter): array
+    public function uploadLetterPdf(LetterRequest $letter, bool $force = false): array
     {
         $profile = Profile::first();
         if (! $this->isConfigured($profile)) {
             return ['uploaded' => false, 'reason' => 'not_configured'];
         }
 
+        if (! $force && ! empty($letter->google_drive_file_id)) {
+            return [
+                'uploaded' => true,
+                'already_synced' => true,
+                'file_id' => $letter->google_drive_file_id,
+                'file_url' => $letter->google_drive_file_url,
+            ];
+        }
+
         $user = $letter->user;
+        if (! $user && ! empty($letter->nik)) {
+            $user = User::whereHas('masyarakat', fn ($q) => $q->where('nik', $letter->nik))->first();
+        }
         if (! $user || ! $user->google_drive_connected) {
             return ['uploaded' => false, 'reason' => 'user_not_connected'];
         }
 
-        if (empty($letter->pdf_file_path) || ! Storage::disk('public')->exists($letter->pdf_file_path)) {
+        if ($letter->status !== 'completed' || empty($letter->pdf_file_path) || ! Storage::disk('public')->exists($letter->pdf_file_path)) {
             return ['uploaded' => false, 'reason' => 'pdf_missing'];
+        }
+
+        $fullPath = Storage::disk('public')->path($letter->pdf_file_path);
+        $pdfContent = file_get_contents($fullPath);
+        if ($pdfContent === false || ! str_starts_with(ltrim($pdfContent), '%PDF-')) {
+            Log::warning('[Google Drive] File bukan PDF biner valid, upload dibatalkan untuk surat ' . ($letter->tracking_code ?? $letter->id_letter_request));
+            return ['uploaded' => false, 'reason' => 'invalid_pdf_binary'];
         }
 
         $accessToken = $this->refreshAccessTokenIfNeeded($user, $profile);
@@ -267,19 +286,14 @@ class GoogleDriveService
         $creds = $this->getCredentials($profile);
         $folderId = $this->ensureTargetFolder($user, $accessToken, $creds['folder_name']);
 
-        $fullPath = Storage::disk('public')->path($letter->pdf_file_path);
-        $pdfContent = file_get_contents($fullPath);
-        if ($pdfContent === false) {
-            return ['uploaded' => false, 'reason' => 'pdf_unreadable'];
-        }
-
+        // Samakan format nama file dengan unduhan PDF resmi di portal: Surat_{tracking_code}.pdf
         $safeTracking = preg_replace('/[^A-Za-z0-9_-]/', '-', (string) ($letter->tracking_code ?: $letter->id_letter_request));
-        $safeName = Str::slug((string) ($letter->applicant_name ?: 'Warga'), '_');
-        $driveFileName = "Surat_TTE_{$safeTracking}_{$safeName}.pdf";
+        $driveFileName = "Surat_{$safeTracking}.pdf";
 
         $metadata = [
             'name' => $driveFileName,
-            'description' => 'Dokumen resmi bertanda tangan elektronik (TTE) dari Portal Kecamatan Mallusetasi. Nomor Surat: ' . ($letter->letter_number ?? '-'),
+            'mimeType' => 'application/pdf',
+            'description' => 'Dokumen PDF resmi bertanda tangan elektronik (TTE) Kecamatan Mallusetasi. Nomor Surat: ' . ($letter->letter_number ?? '-'),
         ];
         if (! empty($folderId)) {
             $metadata['parents'] = [$folderId];
@@ -290,14 +304,15 @@ class GoogleDriveService
             . "Content-Type: application/json; charset=UTF-8\r\n\r\n"
             . json_encode($metadata, JSON_UNESCAPED_UNICODE) . "\r\n"
             . "--{$boundary}\r\n"
-            . "Content-Type: application/pdf\r\n\r\n"
+            . "Content-Type: application/pdf\r\n"
+            . "Content-Transfer-Encoding: binary\r\n\r\n"
             . $pdfContent . "\r\n"
             . "--{$boundary}--";
 
         $uploadRes = $this->http()
             ->withToken($accessToken)
             ->withBody($multipartBody, "multipart/related; boundary={$boundary}")
-            ->post(self::DRIVE_UPLOAD_URL . '?uploadType=multipart&fields=id,name,webViewLink');
+            ->post(self::DRIVE_UPLOAD_URL . '?uploadType=multipart&fields=id,name,mimeType,webViewLink');
 
         if (! $uploadRes->successful()) {
             Log::warning('[Google Drive] Gagal mengunggah PDF TTE surat ' . ($letter->tracking_code ?? $letter->id_letter_request) . ': ' . $uploadRes->body());
@@ -319,6 +334,68 @@ class GoogleDriveService
             'file_id' => $fileId,
             'file_url' => $webViewLink,
         ];
+    }
+
+    /**
+     * Sinkronkan seluruh surat yang sudah ber-TTE milik warga ke Google Drive-nya.
+     */
+    public function syncPendingLettersForUser(User $user): array
+    {
+        if (! $user->google_drive_connected || ! $this->isConfigured()) {
+            return ['synced' => 0, 'failed' => 0];
+        }
+
+        $userId = $user->id_user ?? $user->id;
+        $userNik = $user->masyarakat?->nik ?: null;
+
+        $letters = LetterRequest::query()
+            ->where('status', 'completed')
+            ->whereNotNull('pdf_file_path')
+            ->where(function ($q) {
+                $q->whereNull('google_drive_file_id')->orWhere('google_drive_file_id', '');
+            })
+            ->where(function ($q) use ($userId, $userNik) {
+                $q->where('user_id', $userId);
+                if (! empty($userNik)) {
+                    $q->orWhere('nik', $userNik);
+                }
+            })
+            ->get();
+
+        $synced = 0;
+        $failed = 0;
+        foreach ($letters as $letter) {
+            $res = $this->uploadLetterPdf($letter);
+            if (! empty($res['uploaded'])) {
+                $synced++;
+            } else {
+                $failed++;
+            }
+        }
+
+        return ['synced' => $synced, 'failed' => $failed];
+    }
+
+    /**
+     * Sinkronkan semua surat yang sudah ber-TTE dari seluruh warga yang menghubungkan Google Drive.
+     */
+    public function syncAllPendingLetters(): array
+    {
+        if (! $this->isConfigured()) {
+            return ['synced' => 0, 'failed' => 0];
+        }
+
+        $users = User::where('google_drive_connected', true)->get();
+        $totalSynced = 0;
+        $totalFailed = 0;
+
+        foreach ($users as $user) {
+            $res = $this->syncPendingLettersForUser($user);
+            $totalSynced += $res['synced'];
+            $totalFailed += $res['failed'];
+        }
+
+        return ['synced' => $totalSynced, 'failed' => $totalFailed];
     }
 
     public function disconnect(User $user): void

@@ -104,44 +104,42 @@
     will-change: opacity, transform;
 }
 
-/* Animasi 3D Flip Cepat Atas Bawah Kanan Kiri Foto Camat */
-.camat-flip-perspective {
-    perspective: 900px;
+/* Animasi Jedag Jedug Foto Camat */
+.camat-jedag-jedug {
+    animation: camat-jedag-jedug-beat 0.55s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    will-change: transform, filter, box-shadow;
 }
 
-.camat-flip-card {
-    position: relative;
-    transform-style: preserve-3d;
-    animation: camat-continuous-flip 1.1s linear infinite;
-    will-change: transform;
-}
-
-.camat-flip-face {
-    position: absolute;
-    inset: 0;
-    backface-visibility: hidden;
-    -webkit-backface-visibility: hidden;
-}
-
-.camat-flip-face-back {
-    transform: rotateY(180deg);
-}
-
-@keyframes camat-continuous-flip {
+@keyframes camat-jedag-jedug-beat {
     0% {
-        transform: rotateX(0deg) rotateY(0deg);
+        transform: scale(1) rotate(0deg) translateY(0);
+        filter: brightness(1) saturate(1);
+        box-shadow: 0 0 18px rgba(59, 130, 246, 0.45);
     }
-    25% {
-        transform: rotateX(180deg) rotateY(180deg);
+    18% {
+        transform: scale(1.09) rotate(-3.5deg) translateY(-6px);
+        filter: brightness(1.18) saturate(1.35) hue-rotate(-10deg);
+        box-shadow: 0 0 30px rgba(236, 72, 153, 0.75);
     }
-    50% {
-        transform: rotateX(360deg) rotateY(180deg);
+    36% {
+        transform: scale(0.95) rotate(2.5deg) translateY(3px);
+        filter: brightness(0.98) saturate(1.1);
+        box-shadow: 0 0 14px rgba(14, 165, 233, 0.5);
     }
-    75% {
-        transform: rotateX(180deg) rotateY(360deg);
+    54% {
+        transform: scale(1.08) rotate(3.5deg) translateY(-5px);
+        filter: brightness(1.2) saturate(1.4) hue-rotate(12deg);
+        box-shadow: 0 0 32px rgba(34, 211, 238, 0.8);
+    }
+    74% {
+        transform: scale(0.97) rotate(-2deg) translateY(2px);
+        filter: brightness(1.02) saturate(1.1);
+        box-shadow: 0 0 16px rgba(168, 85, 247, 0.55);
     }
     100% {
-        transform: rotateX(360deg) rotateY(360deg);
+        transform: scale(1) rotate(0deg) translateY(0);
+        filter: brightness(1) saturate(1);
+        box-shadow: 0 0 18px rgba(59, 130, 246, 0.45);
     }
 }
 
@@ -150,7 +148,7 @@
     .hero-smoky-layer-2,
     .hero-smoky-puff,
     .hero-slide-bg,
-    .camat-flip-card {
+    .camat-jedag-jedug {
         animation: none !important;
         transition: opacity 300ms ease !important;
         transform: none !important;
@@ -706,31 +704,16 @@
             <!-- Card Kiri: Sambutan Pak Camat -->
             <div class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl sm:rounded-3xl p-5 sm:p-7 shadow-xs flex flex-col sm:flex-row gap-5 sm:gap-6 items-center" data-aos="fade-up" data-aos-duration="800">
                 <!-- Foto Avatar Camat -->
-                <div class="flex justify-center shrink-0 camat-flip-perspective" data-aos="zoom-in" data-aos-duration="700" data-aos-delay="150">
-                    <div class="w-60 sm:w-56 h-64 sm:h-[272px] camat-flip-card">
-                        <!-- Sisi Depan -->
-                        <div class="camat-flip-face rounded-3xl bg-[#D6E6F9] overflow-hidden shadow-sm flex items-center justify-center">
-                            @if(isset($profil) && $profil->foto_camat_url)
-                                <img src="{{ $profil->foto_camat_url }}" alt="{{ $namaCamatHome }}" class="w-full h-full object-cover object-top">
-                            @else
-                                <img src="{{ asset('images/anonymous-avatar.png') }}" alt="Camat Mallusetasi" class="w-full h-full object-cover">
-                            @endif
-                            <div class="absolute bottom-2 left-2 right-2 bg-[#0B2247]/90 text-white px-2 py-2 rounded-2xl backdrop-blur-xs text-center">
-                                <div class="font-bold text-[9.5px] sm:text-[10px] leading-snug tracking-tight whitespace-nowrap overflow-hidden text-ellipsis">{{ $namaCamatHome }}</div>
-                                <div class="text-[9.5px] text-slate-300 mt-0.5">Camat Mallusetasi</div>
-                            </div>
-                        </div>
-                        <!-- Sisi Belakang (agar saat berputar 360 derajat foto tetap menghadap depan dan tidak terbalik) -->
-                        <div class="camat-flip-face camat-flip-face-back rounded-3xl bg-[#D6E6F9] overflow-hidden shadow-sm flex items-center justify-center" aria-hidden="true">
-                            @if(isset($profil) && $profil->foto_camat_url)
-                                <img src="{{ $profil->foto_camat_url }}" alt="{{ $namaCamatHome }}" class="w-full h-full object-cover object-top">
-                            @else
-                                <img src="{{ asset('images/anonymous-avatar.png') }}" alt="Camat Mallusetasi" class="w-full h-full object-cover">
-                            @endif
-                            <div class="absolute bottom-2 left-2 right-2 bg-[#0B2247]/90 text-white px-2 py-2 rounded-2xl backdrop-blur-xs text-center">
-                                <div class="font-bold text-[9.5px] sm:text-[10px] leading-snug tracking-tight whitespace-nowrap overflow-hidden text-ellipsis">{{ $namaCamatHome }}</div>
-                                <div class="text-[9.5px] text-slate-300 mt-0.5">Camat Mallusetasi</div>
-                            </div>
+                <div class="flex justify-center shrink-0" data-aos="zoom-in" data-aos-duration="700" data-aos-delay="150">
+                    <div class="w-60 sm:w-56 h-64 sm:h-[272px] rounded-3xl bg-[#D6E6F9] overflow-hidden shadow-sm relative flex items-center justify-center camat-jedag-jedug">
+                        @if(isset($profil) && $profil->foto_camat_url)
+                            <img src="{{ $profil->foto_camat_url }}" alt="{{ $namaCamatHome }}" class="w-full h-full object-cover object-top">
+                        @else
+                            <img src="{{ asset('images/anonymous-avatar.png') }}" alt="Camat Mallusetasi" class="w-full h-full object-cover">
+                        @endif
+                        <div class="absolute bottom-2 left-2 right-2 bg-[#0B2247]/90 text-white px-2 py-2 rounded-2xl backdrop-blur-xs text-center">
+                            <div class="font-bold text-[9.5px] sm:text-[10px] leading-snug tracking-tight whitespace-nowrap overflow-hidden text-ellipsis">{{ $namaCamatHome }}</div>
+                            <div class="text-[9.5px] text-slate-300 mt-0.5">Camat Mallusetasi</div>
                         </div>
                     </div>
                 </div>

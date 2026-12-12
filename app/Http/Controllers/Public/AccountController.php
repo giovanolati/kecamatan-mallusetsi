@@ -83,11 +83,35 @@ class AccountController extends Controller
      */
     public function profile(\App\Services\GoogleDriveService $driveService)
     {
-        $user = $this->getActiveUserData();
+        $authUser = Auth::user();
         $driveCreds = $driveService->getCredentials();
         $driveConfigured = $driveService->isConfigured();
+        $drivePendingCount = 0;
+        $driveSyncedCount = 0;
 
-        return view('public.account.profile', compact('user', 'driveCreds', 'driveConfigured'));
+        if ($authUser && $driveConfigured) {
+            if ($authUser->google_drive_connected) {
+                try {
+                    if ($driveService->countPendingLettersForUser($authUser) > 0) {
+                        $driveService->syncPendingLettersForUser($authUser);
+                    }
+                } catch (\Throwable $e) {
+                    Log::warning('[Google Drive] Auto-sync saat buka profil gagal: ' . $e->getMessage());
+                }
+                $driveSyncedCount = $driveService->countSyncedLettersForUser($authUser);
+            }
+            $drivePendingCount = $driveService->countPendingLettersForUser($authUser);
+        }
+
+        $user = $this->getActiveUserData();
+
+        return view('public.account.profile', compact(
+            'user',
+            'driveCreds',
+            'driveConfigured',
+            'drivePendingCount',
+            'driveSyncedCount'
+        ));
     }
 
     /**
@@ -1145,6 +1169,50 @@ class AccountController extends Controller
             return redirect()->route('account.profile')
                 ->with('error', 'Gagal menghubungkan Google Drive. Pastikan Redirect URI dan kredensial Google Cloud sudah sesuai.');
         }
+    }
+
+    /**
+     * Sinkronkan manual surat yang sudah ber-TTE ke Google Drive warga dari halaman Profil.
+     */
+    public function syncGoogleDrive(Request $request, \App\Services\GoogleDriveService $driveService): RedirectResponse
+    {
+        $authUser = Auth::user();
+        if (! $authUser) {
+            return redirect()->route('login');
+        }
+
+        if (! $authUser->google_drive_connected) {
+            return redirect()->route('account.profile')
+                ->with('error', 'Hubungkan akun Google Drive Anda terlebih dahulu sebelum menyinkronkan surat.');
+        }
+
+        if (! $driveService->isConfigured()) {
+            return redirect()->route('account.profile')
+                ->with('error', 'Integrasi Google Drive belum diaktifkan oleh Administrator.');
+        }
+
+        $stats = $driveService->syncPendingLettersForUser($authUser);
+
+        if ($stats['synced'] > 0) {
+            \App\Models\ActivityLog::record(
+                $authUser,
+                'Sinkronisasi Google Drive',
+                "{$stats['synced']} dokumen PDF surat TTE berhasil disinkronkan ke Google Drive.",
+                'profil',
+                $request
+            );
+
+            return redirect()->route('account.profile')
+                ->with('success', "{$stats['synced']} dokumen PDF surat TTE berhasil disimpan ke Google Drive Anda.");
+        }
+
+        if ($stats['failed'] > 0) {
+            return redirect()->route('account.profile')
+                ->with('warning', 'Sebagian surat gagal disinkronkan ke Google Drive. Coba hubungkan ulang akun Google Drive Anda jika izin akses berubah.');
+        }
+
+        return redirect()->route('account.profile')
+            ->with('success', 'Seluruh surat ber-TTE Anda sudah tersimpan rapi di Google Drive.');
     }
 
     /**

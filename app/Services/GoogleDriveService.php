@@ -337,6 +337,50 @@ class GoogleDriveService
     }
 
     /**
+     * Hitung jumlah surat ber-TTE milik warga yang belum tersimpan di Google Drive.
+     */
+    public function countPendingLettersForUser(User $user): int
+    {
+        $userId = $user->id_user ?? $user->id;
+        $userNik = $user->masyarakat?->nik ?: null;
+
+        return LetterRequest::query()
+            ->where('status', 'completed')
+            ->whereNotNull('pdf_file_path')
+            ->where(function ($q) {
+                $q->whereNull('google_drive_file_id')->orWhere('google_drive_file_id', '');
+            })
+            ->where(function ($q) use ($userId, $userNik) {
+                $q->where('user_id', $userId);
+                if (! empty($userNik)) {
+                    $q->orWhere('nik', $userNik);
+                }
+            })
+            ->count();
+    }
+
+    /**
+     * Hitung jumlah surat ber-TTE milik warga yang sudah tersimpan di Google Drive.
+     */
+    public function countSyncedLettersForUser(User $user): int
+    {
+        $userId = $user->id_user ?? $user->id;
+        $userNik = $user->masyarakat?->nik ?: null;
+
+        return LetterRequest::query()
+            ->where('status', 'completed')
+            ->whereNotNull('google_drive_file_id')
+            ->where('google_drive_file_id', '!=', '')
+            ->where(function ($q) use ($userId, $userNik) {
+                $q->where('user_id', $userId);
+                if (! empty($userNik)) {
+                    $q->orWhere('nik', $userNik);
+                }
+            })
+            ->count();
+    }
+
+    /**
      * Sinkronkan seluruh surat yang sudah ber-TTE milik warga ke Google Drive-nya.
      */
     public function syncPendingLettersForUser(User $user): array

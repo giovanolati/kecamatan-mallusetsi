@@ -589,10 +589,29 @@
                             </div>
                             <div class="text-[11px] text-emerald-700/90">
                                 Dokumen PDF surat TTE yang diterbitkan admin akan langsung dicadangkan otomatis ke Google Drive Anda.
+                                @if(($driveSyncedCount ?? 0) > 0)
+                                    <span class="font-bold">({{ $driveSyncedCount }} surat sudah tersimpan di Drive)</span>
+                                @endif
                             </div>
+                            @if(($drivePendingCount ?? 0) > 0)
+                                <div class="text-[11px] font-bold text-amber-800 bg-amber-100/80 border border-amber-300/80 rounded-lg px-2.5 py-1 inline-flex items-center gap-1.5 mt-1">
+                                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                                    <span>Terdapat {{ $drivePendingCount }} surat TTE sebelumnya yang belum tersimpan ke Google Drive.</span>
+                                </div>
+                            @endif
                         </div>
 
                         <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                            <form action="{{ route('account.google-drive.sync') }}" method="POST" class="inline">
+                                @csrf
+                                <button
+                                    type="submit"
+                                    class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition-all inline-flex items-center gap-2 cursor-pointer"
+                                >
+                                    <i class="fa-solid fa-cloud-arrow-up text-[11px]"></i>
+                                    <span>{{ ($drivePendingCount ?? 0) > 0 ? 'Sinkronkan Surat (' . $drivePendingCount . ')' : 'Sinkronkan Surat ke Drive' }}</span>
+                                </button>
+                            </form>
                             <a
                                 href="{{ route('account.google-drive.connect') }}"
                                 class="px-4 py-2.5 rounded-xl bg-white hover:bg-emerald-100/70 border border-emerald-300 text-emerald-800 font-bold text-xs transition-all inline-flex items-center gap-2"
@@ -625,6 +644,12 @@
                             <p class="text-[11px] text-slate-500 leading-relaxed">
                                 Portal hanya meminta izin akses folder khusus file aplikasi (<code>drive.file</code>) dan tidak membaca file pribadi Anda lainnya di Google Drive.
                             </p>
+                            @if(($drivePendingCount ?? 0) > 0)
+                                <div class="text-[11px] font-bold text-blue-700 bg-blue-50 border border-blue-200 rounded-lg px-2.5 py-1 inline-flex items-center gap-1.5 mt-1">
+                                    <i class="fa-solid fa-file-pdf"></i>
+                                    <span>{{ $drivePendingCount }} surat TTE Anda yang sudah terbit siap langsung disinkronkan setelah terhubung.</span>
+                                </div>
+                            @endif
                         </div>
                         <a
                             href="{{ route('account.google-drive.connect') }}"

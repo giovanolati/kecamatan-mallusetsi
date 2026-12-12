@@ -104,15 +104,15 @@
     will-change: opacity, transform;
 }
 
-/* Animasi 3D Flip Terus Menerus Foto Camat */
+/* Animasi 3D Flip Cepat Atas Bawah Kanan Kiri Foto Camat */
 .camat-flip-perspective {
-    perspective: 1100px;
+    perspective: 900px;
 }
 
 .camat-flip-card {
     position: relative;
     transform-style: preserve-3d;
-    animation: camat-continuous-flip 6.5s ease-in-out infinite;
+    animation: camat-continuous-flip 1.1s linear infinite;
     will-change: transform;
 }
 
@@ -128,14 +128,20 @@
 }
 
 @keyframes camat-continuous-flip {
-    0%, 18% {
-        transform: rotateY(0deg);
+    0% {
+        transform: rotateX(0deg) rotateY(0deg);
     }
-    42%, 68% {
-        transform: rotateY(180deg);
+    25% {
+        transform: rotateX(180deg) rotateY(180deg);
     }
-    92%, 100% {
-        transform: rotateY(360deg);
+    50% {
+        transform: rotateX(360deg) rotateY(180deg);
+    }
+    75% {
+        transform: rotateX(180deg) rotateY(360deg);
+    }
+    100% {
+        transform: rotateX(360deg) rotateY(360deg);
     }
 }
 

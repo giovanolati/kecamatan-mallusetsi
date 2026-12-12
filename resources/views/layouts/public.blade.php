@@ -67,10 +67,23 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/aos/2.3.4/aos.css">
 
     <!-- Tailwind CSS (CDN fallback + Vite build) -->
+    <script>
+        (function () {
+            try {
+                var t = localStorage.getItem('mallusetasi_public_theme');
+                if (t === 'dark') {
+                    document.documentElement.classList.add('dark');
+                } else {
+                    document.documentElement.classList.remove('dark');
+                }
+            } catch (e) {}
+        })();
+    </script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
+            darkMode: 'class',
             theme: {
                 extend: {
                     fontFamily: {
@@ -221,6 +234,234 @@
         input[type="password"]::-ms-reveal,
         input[type="password"]::-ms-clear {
             display: none !important;
+        }
+
+        /* ============================================================ */
+        /* TEMA GELAP (DARK MODE) KONSISTEN UNTUK SELURUH HALAMAN WARGA */
+        /* ============================================================ */
+        html.dark {
+            color-scheme: dark;
+        }
+        html.dark body {
+            background-color: #071121 !important;
+            color: #e2e8f0 !important;
+        }
+        html.dark .from-\[\#F8FAFC\] {
+            --tw-gradient-from: #071121 var(--tw-gradient-from-position) !important;
+            --tw-gradient-to: rgb(7 17 33 / 0) var(--tw-gradient-to-position) !important;
+            --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important;
+        }
+        html.dark .via-\[\#F8FAFC\]\/75 {
+            --tw-gradient-via: rgb(7 17 33 / 0.75) var(--tw-gradient-via-position) !important;
+            --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-via), var(--tw-gradient-to) !important;
+        }
+
+        /* Permukaan Card Utama & Sekunder */
+        html.dark .bg-white,
+        html.dark .bg-white\/95,
+        html.dark .bg-white\/90,
+        html.dark .bg-white\/85,
+        html.dark .bg-white\/80 {
+            background-color: #0e1a2e !important;
+        }
+        html.dark .bg-\[\#F8FAFC\],
+        html.dark .bg-\[\#F8FAFD\],
+        html.dark .bg-\[\#F4F8FD\],
+        html.dark .bg-\[\#FBFDFF\],
+        html.dark .bg-slate-50,
+        html.dark .bg-slate-50\/50,
+        html.dark .bg-slate-50\/70,
+        html.dark .bg-slate-50\/80,
+        html.dark .bg-slate-100,
+        html.dark .bg-slate-100\/80,
+        html.dark .bg-gray-50,
+        html.dark .bg-gray-100 {
+            background-color: #15253f !important;
+        }
+        html.dark .bg-\[\#D6E6F9\] {
+            background-color: #162a4a !important;
+        }
+        html.dark .bg-\[\#EEF4FB\],
+        html.dark .bg-blue-50,
+        html.dark .bg-blue-50\/40,
+        html.dark .bg-blue-50\/50,
+        html.dark .bg-blue-50\/70,
+        html.dark .bg-sky-50,
+        html.dark .bg-sky-50\/70 {
+            background-color: rgba(37, 99, 235, 0.16) !important;
+        }
+        html.dark .bg-emerald-50,
+        html.dark .bg-emerald-50\/40,
+        html.dark .bg-emerald-50\/60,
+        html.dark .bg-emerald-50\/80,
+        html.dark .bg-emerald-100,
+        html.dark .bg-teal-50 {
+            background-color: rgba(16, 185, 129, 0.14) !important;
+        }
+        html.dark .bg-amber-50,
+        html.dark .bg-amber-50\/70,
+        html.dark .bg-amber-100,
+        html.dark .bg-amber-100\/80 {
+            background-color: rgba(245, 158, 11, 0.14) !important;
+        }
+        html.dark .bg-rose-50,
+        html.dark .bg-rose-50\/40,
+        html.dark .bg-rose-50\/50,
+        html.dark .bg-rose-50\/70,
+        html.dark .bg-rose-100 {
+            background-color: rgba(244, 63, 94, 0.14) !important;
+        }
+        html.dark .bg-indigo-50,
+        html.dark .bg-purple-50,
+        html.dark .bg-cyan-50 {
+            background-color: rgba(99, 102, 241, 0.16) !important;
+        }
+        html.dark .from-emerald-50.to-teal-50 {
+            background-image: linear-gradient(to right, rgba(16, 185, 129, 0.16), rgba(20, 184, 166, 0.12)) !important;
+        }
+        html.dark .from-slate-50.to-blue-50\/40 {
+            background-image: linear-gradient(to bottom right, #15253f, rgba(37, 99, 235, 0.14)) !important;
+        }
+
+        /* Hover Surfaces */
+        html.dark .hover\:bg-slate-50:hover,
+        html.dark .hover\:bg-slate-100:hover,
+        html.dark .hover\:bg-blue-50:hover,
+        html.dark .hover\:bg-emerald-50:hover,
+        html.dark .hover\:bg-rose-50:hover {
+            background-color: #1c3152 !important;
+        }
+
+        /* Tipografi Kontras Tinggi */
+        html.dark .text-slate-950,
+        html.dark .text-slate-900,
+        html.dark .text-gray-900,
+        html.dark .text-\[\#0B2247\] {
+            color: #f8fafc !important;
+        }
+        html.dark .text-slate-800,
+        html.dark .text-gray-800 {
+            color: #e2e8f0 !important;
+        }
+        html.dark .text-slate-700,
+        html.dark .text-gray-700 {
+            color: #cbd5e1 !important;
+        }
+        html.dark .text-slate-600,
+        html.dark .text-gray-600,
+        html.dark .text-slate-500 {
+            color: #94a3b8 !important;
+        }
+        html.dark .text-blue-900,
+        html.dark .text-blue-800,
+        html.dark .text-blue-700,
+        html.dark .text-blue-600 {
+            color: #60a5fa !important;
+        }
+        html.dark .text-emerald-950,
+        html.dark .text-emerald-900,
+        html.dark .text-emerald-800,
+        html.dark .text-emerald-700 {
+            color: #34d399 !important;
+        }
+        html.dark .text-amber-950,
+        html.dark .text-amber-900,
+        html.dark .text-amber-800,
+        html.dark .text-amber-700 {
+            color: #fbbf24 !important;
+        }
+        html.dark .text-rose-950,
+        html.dark .text-rose-900,
+        html.dark .text-rose-800,
+        html.dark .text-rose-700 {
+            color: #fb7185 !important;
+        }
+        html.dark .text-indigo-700,
+        html.dark .text-purple-700,
+        html.dark .text-cyan-700 {
+            color: #a5b4fc !important;
+        }
+        /* Pertahankan teks putih pada tombol dan badge solid berwarna */
+        html.dark .bg-blue-600,
+        html.dark .bg-blue-700,
+        html.dark .bg-emerald-600,
+        html.dark .bg-emerald-700,
+        html.dark .bg-rose-600,
+        html.dark .bg-amber-600,
+        html.dark .bg-sky-600,
+        html.dark .bg-indigo-600 {
+            color: #ffffff !important;
+        }
+        html.dark .bg-\[\#0B2247\] a.bg-white,
+        html.dark .bg-\[\#0B2247\] button.bg-white {
+            background-color: #1e3a5f !important;
+            color: #ffffff !important;
+            border: 1px solid rgba(56, 189, 248, 0.35) !important;
+        }
+        html.dark .bg-\[\#0B2247\] a.bg-white:hover,
+        html.dark .bg-\[\#0B2247\] button.bg-white:hover {
+            background-color: #254a78 !important;
+        }
+
+        /* Border & Divider */
+        html.dark .border-slate-100,
+        html.dark .border-slate-200,
+        html.dark .border-slate-200\/80,
+        html.dark .border-slate-200\/90,
+        html.dark .border-slate-300,
+        html.dark .divide-slate-100 > * + *,
+        html.dark .divide-slate-200 > * + * {
+            border-color: rgba(148, 163, 184, 0.18) !important;
+        }
+        html.dark .border-blue-100,
+        html.dark .border-blue-100\/70,
+        html.dark .border-blue-200,
+        html.dark .border-blue-200\/80,
+        html.dark .border-blue-200\/90,
+        html.dark .border-blue-300 {
+            border-color: rgba(59, 130, 246, 0.32) !important;
+        }
+        html.dark .border-emerald-200,
+        html.dark .border-emerald-200\/80,
+        html.dark .border-emerald-200\/90,
+        html.dark .border-emerald-300 {
+            border-color: rgba(16, 185, 129, 0.34) !important;
+        }
+        html.dark .border-amber-200,
+        html.dark .border-amber-300 {
+            border-color: rgba(245, 158, 11, 0.34) !important;
+        }
+        html.dark .border-rose-200,
+        html.dark .border-rose-300 {
+            border-color: rgba(244, 63, 94, 0.34) !important;
+        }
+
+        /* Input, Select, Textarea & Tabel */
+        html.dark main input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="file"]),
+        html.dark main select,
+        html.dark main textarea,
+        html.dark [data-service="SiMallu Bot"] input,
+        html.dark [data-service="SiMallu Bot"] textarea {
+            background-color: #0a1526 !important;
+            color: #f1f5f9 !important;
+            border-color: rgba(148, 163, 184, 0.28) !important;
+        }
+        html.dark main input:disabled,
+        html.dark main select:disabled,
+        html.dark main textarea:disabled {
+            background-color: #08101e !important;
+            color: #94a3b8 !important;
+        }
+        html.dark main input::placeholder,
+        html.dark main textarea::placeholder {
+            color: #64748b !important;
+        }
+        html.dark main table tbody tr:hover {
+            background-color: rgba(30, 58, 95, 0.35) !important;
+        }
+        html.dark code {
+            background-color: rgba(30, 58, 95, 0.55) !important;
+            color: #7dd3fc !important;
         }
     </style>
     @stack('styles')
@@ -439,7 +680,19 @@
                 </div>
 
                 <!-- Right Action Buttons -->
-                <div class="hidden md:flex items-center gap-3 shrink-0 whitespace-nowrap">
+                <div class="hidden md:flex items-center gap-2.5 shrink-0 whitespace-nowrap">
+                    <!-- Toggle Mode Terang / Gelap (Desktop) -->
+                    <button
+                        type="button"
+                        onclick="window.togglePublicTheme()"
+                        class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-amber-300 flex items-center justify-center transition-all cursor-pointer shrink-0"
+                        title="Ganti Mode Tampilan (Terang / Gelap)"
+                        aria-label="Ganti Mode Tampilan Terang atau Gelap"
+                    >
+                        <i class="fa-solid fa-moon text-sm text-sky-300 dark:hidden"></i>
+                        <i class="fa-solid fa-sun text-sm text-amber-300 hidden dark:inline"></i>
+                    </button>
+
                     @auth
                         @if(auth()->user()->isAdmin())
                             <a href="{{ route('admin.dashboard') }}" class="px-3 py-1.5 rounded-xl bg-sky-500/20 text-sky-300 border border-sky-400/30 text-xs font-bold hover:bg-sky-500/30 transition-all flex items-center gap-1.5 shadow-xs" title="Panel Administrator">
@@ -569,8 +822,18 @@
                     @endauth
                 </div>
 
-                <!-- Mobile Hamburger Button -->
-                <div class="flex items-center md:hidden">
+                <!-- Mobile Theme Toggle & Hamburger Button -->
+                <div class="flex items-center gap-1.5 md:hidden">
+                    <button
+                        type="button"
+                        onclick="window.togglePublicTheme()"
+                        class="p-2 sm:p-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-slate-200 focus:outline-none transition-colors cursor-pointer"
+                        title="Ganti Mode Tampilan (Terang / Gelap)"
+                        aria-label="Ganti Mode Tampilan Terang atau Gelap"
+                    >
+                        <i class="fa-solid fa-moon text-base text-sky-300 dark:hidden"></i>
+                        <i class="fa-solid fa-sun text-base text-amber-300 hidden dark:inline"></i>
+                    </button>
                     <button 
                         @click="mobileMenuOpen = true" 
                         type="button" 
@@ -1045,6 +1308,16 @@
 
     <!-- AOS (Animate On Scroll) JS (Local first, CDN fallback) -->
     <script src="{{ asset('vendor/aos/aos.js') }}"></script>
+    <script>
+        window.togglePublicTheme = function () {
+            var root = document.documentElement;
+            var isDark = root.classList.toggle('dark');
+            try {
+                localStorage.setItem('mallusetasi_public_theme', isDark ? 'dark' : 'light');
+            } catch (e) {}
+            window.dispatchEvent(new CustomEvent('mallusetasi:theme-changed', { detail: { theme: isDark ? 'dark' : 'light' } }));
+        };
+    </script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/aos/2.3.4/aos.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
